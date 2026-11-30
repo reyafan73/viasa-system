@@ -1,0 +1,24 @@
+# REGLAS INTERNAS PERMANENTES PARA SESIONES DE ANTIGRAVITY - VIASA SYSTEM
+# Panadería y Pastelería Nueva Viasa, C.A. (RIF: J-31163165-8)
+
+[VERSIONING_ARCHITECTURE]
+root_directory = "C:\\Users\\Usuario\\.gemini\\antigravity\\scratch\\VIASA_System"
+cross_version_pollution = "STRICTLY_FORBIDDEN"
+v1_0_shared_paths = "STRICTLY_FORBIDDEN"
+visible_console_windows = "STRICTLY_FORBIDDEN"
+mandatory_launcher_type = "VBSCRIPT_HIDDEN_MODE_0"
+
+[PROTOCOL_NEW_VERSIONS]
+# Cada vez que el usuario solicite crear o migrar a una nueva versión (ej. VIASA System V2.0):
+# 1. Clonar la versión estable más reciente en una carpeta independiente:
+#    C:\Users\Usuario\.gemini\antigravity\scratch\VIASA_System\VIASA_System_V[NUMERO_VERSION]
+#    (sin modificar ni borrar versiones anteriores).
+# 2. Asignarle un puerto local propio y exclusivo (ej. 3005 para V1.5, 3010 para V2.0).
+# 3. Crear OBLIGATORIAMENTE un lanzador silencioso VBScript:
+#    lanzador_silencioso_v[VERSION].vbs
+#    utilizando WScript.Shell.Run(..., 0, False) para garantizar ejecución 100% oculta
+#    sin ventanas visibles de CMD ni PowerShell ni íconos en la barra de tareas.
+# 4. Crear automáticamente en el Escritorio de Windows (%USERPROFILE%\Desktop) un acceso directo
+#    independiente llamado 'VIASA System V[NUMERO_VERSION].lnk' apuntando exclusivamente a:
+#    wscript.exe "<RUTA_VERSION>\lanzador_silencioso_v[VERSION].vbs"
+#    con el ícono oficial redondo de Panadería Nueva Viasa (favicon.ico).

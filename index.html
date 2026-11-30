@@ -191,6 +191,10 @@
                         <i class="fa-solid fa-gauge-high"></i>
                         <span>Panel Principal</span>
                     </div>
+                    <div class="nav-item" data-view="kpi-financiero" id="nav-item-kpi-financiero" style="border-left: 2px solid #10b981; background: rgba(16, 185, 129, 0.08);">
+                        <i class="fa-solid fa-table-columns" style="color: #34d399;"></i>
+                        <span style="color: #d1fae5; font-weight: 800;">📊 Tablas KPI Mensuales</span>
+                    </div>
                     <div class="nav-item" data-view="agenda-operaciones" id="nav-item-agenda-operaciones" style="border-left: 2px solid #f59e0b; background: rgba(245, 158, 11, 0.08);">
                         <i class="fa-solid fa-calendar-days" style="color: #f59e0b;"></i>
                         <span style="color: #fde68a; font-weight: 800;">Agenda y Operaciones</span>
@@ -373,6 +377,11 @@
             <!-- VISTA: AGENDA Y OPERACIONES (AGENDA MAESTRA Y CRONOGRAMA CORPORATIVO) -->
             <section class="view-container" id="view-agenda-operaciones">
                 <div id="agenda-operaciones-root"></div>
+            </section>
+
+            <!-- VISTA: CENTRO KPI FINANCIERO (INGRESOS, EGRESOS Y BALANCE MENSUAL) -->
+            <section class="view-container" id="view-kpi-financiero">
+                <div id="kpi-financiero-root"></div>
             </section>
 
             <!-- VISTA: GESTIÓN DE GUARDIAS, CAMPO Y VANGUARDIA OPERATIVA -->
@@ -7773,6 +7782,7 @@
     <script src="assets/js/productos-nueva-viasa-engine.js?v=3.0.0"></script>
     <script src="assets/js/carnets-personal-engine.js?v=3.1.0"></script>
     <script src="assets/js/agenda-operaciones-engine.js?v=1.0.0"></script>
+    <script src="assets/js/kpi-financiero-engine.js?v=1.6.0"></script>
     <script src="assets/js/supabase-cloud.js"></script>
     <script src="assets/js/auth.js"></script>
     <script src="assets/js/app.js?v=3.1.0"></script>

@@ -1676,6 +1676,14 @@
                     roles: ['admin', 'caja']
                 },
                 {
+                    id: 'kpi-financiero',
+                    title: 'Tablas KPI Mensuales',
+                    desc: 'Ingresos, egresos deductivos y confrontación diaria día 01 al 31 con archivo histórico por meses.',
+                    icon: 'fa-table-columns',
+                    color: '#10b981',
+                    roles: ['admin', 'caja']
+                },
+                {
                     id: 'produccion',
                     title: 'Fórmulas y Horneado',
                     desc: 'Cálculo de rendimiento por saco de harina y porcentaje panadero.',
@@ -2427,6 +2435,7 @@
                 if (viewName === 'productos-nueva-viasa') { if (window.ViasaProductosExclusivosEngine) window.ViasaProductosExclusivosEngine.render(); }
                 if (viewName === 'carnets-personal') { if (window.ViasaCarnetsEngine) window.ViasaCarnetsEngine.render(); }
                 if (viewName === 'agenda-operaciones') { if (window.ViasaAgendaEngine) window.ViasaAgendaEngine.render(); }
+                if (viewName === 'kpi-financiero') { if (window.ViasaKpiFinancieroEngine) window.ViasaKpiFinancieroEngine.render(); }
             } catch (errView) {
                 console.error(`[switchView] Error al renderizar vista "${viewName}":`, errView);
                 if (window.ViasaErrorBoundary) {

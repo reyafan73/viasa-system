@@ -30,3 +30,4 @@ backups/
 
 .vercel
 .env*
+VIASA_System_V*/
