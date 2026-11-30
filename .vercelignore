@@ -1,0 +1,23 @@
+# Excluir versiones de respaldo, escritorios locales y multimedia pesada
+VIASA_System_V*/
+viasa-system-v1-master-backup/
+backups/
+node_modules/
+.git/
+
+# Multimedia pesada y respaldos locales
+*.mp4
+*.avi
+*.mov
+*.zip
+*.log
+
+# Scripts locales de Windows
+*.bat
+*.vbs
+*.ps1
+*.lnk
+
+# Documentos internos
+VERSIONING_PROTOCOL.md
+.antigravityrules
