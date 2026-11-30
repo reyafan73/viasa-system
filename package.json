@@ -8,7 +8,7 @@
     "xlsx": "^0.18.5"
   },
   "engines": {
-    "node": "20.x"
+    "node": "26.x"
   },
   "scripts": {
     "dev": "npx --yes serve . -l 3000",
