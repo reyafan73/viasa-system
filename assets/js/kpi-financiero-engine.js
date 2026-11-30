@@ -701,7 +701,7 @@
         cambiarNivelPopover(nuevoNivel) {
             if (['dias', 'meses', 'anios'].includes(nuevoNivel)) {
                 this.popoverNivel = nuevoNivel;
-                this.render();
+                return this.render();
             }
         },
 
@@ -1021,7 +1021,7 @@
                         <button type="button" class="kf-pop-day dimmed" onclick="ViasaKpiFinancieroEngine.seleccionarDiaOtroMes(${prevAnio}, ${prevMes}, ${diaNum})" title="${diaNum} ${MESES_NOMBRE_CORTO[prevMes-1]} ${prevAnio}">
                             <span class="kf-pop-day-num">${diaNum}</span>
                             <div class="kf-pop-dots"></div>
-                        </div>
+                        </button>
                     `;
                 }
 
@@ -1084,7 +1084,7 @@
                         <button type="button" class="kf-pop-day dimmed" onclick="ViasaKpiFinancieroEngine.seleccionarDiaOtroMes(${nextAnio}, ${nextMes}, ${d})" title="${d} ${MESES_NOMBRE_CORTO[nextMes-1]} ${nextAnio}">
                             <span class="kf-pop-day-num">${d}</span>
                             <div class="kf-pop-dots"></div>
-                        </div>
+                        </button>
                     `;
                 }
 
