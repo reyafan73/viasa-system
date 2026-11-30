@@ -577,6 +577,32 @@
             this.seleccionarModoTemporal('mes', null);
         },
 
+        posicionarPopover() {
+            if (typeof document === 'undefined') return;
+            const pop = document.getElementById('viasa-kpi-calendar-popover');
+            const trigger = document.getElementById('kf-period-master-trigger') || document.querySelector('.kf-period-master-wrap');
+            if (!pop || !trigger) return;
+
+            const rect = trigger.getBoundingClientRect();
+            const popWidth = 328;
+            const top = rect.bottom + 6;
+            let left = rect.right - popWidth;
+
+            if (left < 10) left = 10;
+            if (typeof window !== 'undefined' && window.innerWidth) {
+                if (left + popWidth > window.innerWidth - 10) {
+                    left = window.innerWidth - popWidth - 10;
+                }
+            }
+
+            pop.style.position = 'fixed';
+            pop.style.zIndex = '99999';
+            pop.style.width = `${popWidth}px`;
+            pop.style.top = `${Math.round(top)}px`;
+            pop.style.left = `${Math.round(left)}px`;
+            pop.style.display = 'block';
+        },
+
         toggleCalendarioPopover(event) {
             if (event) {
                 event.stopPropagation();
@@ -584,7 +610,7 @@
             }
             this.popoverAbierto = !this.popoverAbierto;
             if (this.popoverAbierto) {
-                this.popoverNivel = 'dias'; // Siempre inicia en nivel 'dias' al abrir
+                this.popoverNivel = 'dias';
                 this.popoverAnioNav = this.temporalState.anio;
                 this.popoverMesNav = this.temporalState.mes;
                 this.popoverDecadaNav = Math.floor(this.temporalState.anio / 10) * 10;
@@ -593,10 +619,83 @@
         },
 
         cerrarCalendarioPopover() {
-            if (!this.popoverAbierto) return;
             this.popoverAbierto = false;
-            const pop = (typeof document !== 'undefined') ? document.getElementById('viasa-kpi-calendar-popover') : null;
-            if (pop) pop.classList.remove('open');
+            if (typeof document === 'undefined') return;
+            const pop = document.getElementById('viasa-kpi-calendar-popover');
+            if (pop) {
+                pop.classList.remove('open');
+                pop.style.display = 'none';
+            }
+        },
+
+        _montarPopoverPortal(mensual, diasMap, tasa, rangoInfo, ingRango, egrRango) {
+            if (typeof document === 'undefined') return;
+
+            let pop = document.getElementById('viasa-kpi-calendar-popover');
+            if (!pop) {
+                pop = document.createElement('div');
+                pop.id = 'viasa-kpi-calendar-popover';
+                pop.className = 'kf-popover-container';
+                pop.style.display = 'none';
+                pop.addEventListener('click', (e) => e.stopPropagation());
+                document.body.appendChild(pop);
+            }
+
+            pop.innerHTML = this.renderPopoverContenidoHTML(mensual, diasMap, tasa, rangoInfo, ingRango, egrRango);
+            this._previewDefaultHTML = this.generarPreviewHTML(rangoInfo, ingRango, egrRango, tasa);
+
+            if (this.popoverAbierto) {
+                pop.classList.add('open');
+                this.posicionarPopover();
+            } else {
+                pop.classList.remove('open');
+                pop.style.display = 'none';
+            }
+
+            this._adjuntarListenersPopover();
+        },
+
+        _adjuntarListenersPopover() {
+            if (this._listenersAttached || typeof document === 'undefined') return;
+            this._listenersAttached = true;
+
+            const onKeyEscape = (e) => {
+                if (e.key === 'Escape' && this.popoverAbierto) {
+                    this.cerrarCalendarioPopover();
+                }
+            };
+            if (typeof document.addEventListener === 'function') {
+                document.addEventListener('keydown', onKeyEscape);
+            }
+            if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+                window.addEventListener('keydown', onKeyEscape);
+            }
+
+            const onClickOutside = (e) => {
+                if (!this.popoverAbierto) return;
+                const pop = document.getElementById('viasa-kpi-calendar-popover');
+                const trigger = document.getElementById('kf-period-master-trigger');
+                const wrap = document.querySelector('.kf-period-master-wrap');
+                if (pop && !pop.contains(e.target) && (!trigger || !trigger.contains(e.target)) && (!wrap || !wrap.contains(e.target))) {
+                    this.cerrarCalendarioPopover();
+                }
+            };
+            if (typeof document.addEventListener === 'function') {
+                document.addEventListener('click', onClickOutside);
+            }
+
+            if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+                window.addEventListener('resize', () => {
+                    if (this.popoverAbierto) {
+                        this.posicionarPopover();
+                    }
+                });
+                window.addEventListener('scroll', () => {
+                    if (this.popoverAbierto) {
+                        this.posicionarPopover();
+                    }
+                }, true);
+            }
         },
 
         cambiarNivelPopover(nuevoNivel) {
@@ -838,6 +937,15 @@
         },
 
         renderPopoverCalendarioFlotante(mensual, diasMap, tasa, rangoInfo, ingRango, egrRango) {
+            const contenido = this.renderPopoverContenidoHTML(mensual, diasMap, tasa, rangoInfo, ingRango, egrRango);
+            return `
+                <div id="viasa-kpi-calendar-popover" class="kf-popover-container ${this.popoverAbierto ? 'open' : ''}" style="${this.popoverAbierto ? 'display:block;' : 'display:none;'}">
+                    ${contenido}
+                </div>
+            `;
+        },
+
+        renderPopoverContenidoHTML(mensual, diasMap, tasa, rangoInfo, ingRango, egrRango) {
             const hoy = getLocalDateStr();
             const pfHoy = parseFechaLocalYYYYMMDD(hoy) || { anio: 2026, mes: 11, dia: 18 };
             const hoyDia = pfHoy.dia;
@@ -910,7 +1018,7 @@
                 for (let i = primerDiaSemana - 1; i >= 0; i--) {
                     const diaNum = diasMesPrevio - i;
                     celdasHTML += `
-                        <div class="kf-pop-day dimmed" onclick="ViasaKpiFinancieroEngine.seleccionarDiaOtroMes(${prevAnio}, ${prevMes}, ${diaNum})" title="${diaNum} ${MESES_NOMBRE_CORTO[prevMes-1]} ${prevAnio}">
+                        <button type="button" class="kf-pop-day dimmed" onclick="ViasaKpiFinancieroEngine.seleccionarDiaOtroMes(${prevAnio}, ${prevMes}, ${diaNum})" title="${diaNum} ${MESES_NOMBRE_CORTO[prevMes-1]} ${prevAnio}">
                             <span class="kf-pop-day-num">${diaNum}</span>
                             <div class="kf-pop-dots"></div>
                         </div>
@@ -957,14 +1065,14 @@
                     const clsNoOps = dMetricas.opsCount === 0 ? 'no-ops' : '';
 
                     celdasHTML += `
-                        <div class="kf-pop-day ${clsHoy} ${clsActive} ${clsQ} ${clsNoOps}"
+                        <button type="button" class="kf-pop-day ${clsHoy} ${clsActive} ${clsQ} ${clsNoOps}"
                              onmouseenter="ViasaKpiFinancieroEngine.hoverDiaPopover(${anioNav}, ${mesNav}, ${d})"
                              onmouseleave="ViasaKpiFinancieroEngine.leaveDiaPopover()"
                              onclick="ViasaKpiFinancieroEngine.seleccionarDiaPopover(${anioNav}, ${mesNav}, ${d})"
                              title="Día ${d} de ${nombreMesLargo} ${anioNav}">
                             <span class="kf-pop-day-num">${d}</span>
                             ${dotsHTML}
-                        </div>
+                        </button>
                     `;
                 }
 
@@ -973,7 +1081,7 @@
                 const celdasRestantes = 42 - celdasUsadas;
                 for (let d = 1; d <= celdasRestantes; d++) {
                     celdasHTML += `
-                        <div class="kf-pop-day dimmed" onclick="ViasaKpiFinancieroEngine.seleccionarDiaOtroMes(${nextAnio}, ${nextMes}, ${d})" title="${d} ${MESES_NOMBRE_CORTO[nextMes-1]} ${nextAnio}">
+                        <button type="button" class="kf-pop-day dimmed" onclick="ViasaKpiFinancieroEngine.seleccionarDiaOtroMes(${nextAnio}, ${nextMes}, ${d})" title="${d} ${MESES_NOMBRE_CORTO[nextMes-1]} ${nextAnio}">
                             <span class="kf-pop-day-num">${d}</span>
                             <div class="kf-pop-dots"></div>
                         </div>
@@ -994,10 +1102,10 @@
                     const tieneDatos = this.mesTieneOperaciones(anioNav, m);
                     const esActivo = (m === mesNav && anioNav === this.temporalState.anio);
                     mesesHTML += `
-                        <div class="kf-pop-cell-3x4 ${esActivo ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarMesPopover(${m})">
+                        <button type="button" class="kf-pop-cell-3x4 ${esActivo ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarMesPopover(${m})">
                             <span>${MESES_NOMBRE_CORTO[m - 1]}</span>
                             <div class="kf-pop-dots">${tieneDatos ? '<span class="kf-pop-dot gold"></span>' : ''}</div>
-                        </div>
+                        </button>
                     `;
                 }
                 cuerpoNivelHTML = `<div class="kf-pop-grid-3x4">${mesesHTML}</div>`;
@@ -1007,10 +1115,10 @@
                     const tieneDatos = this.anioTieneOperaciones(y);
                     const esActivo = (y === anioNav);
                     aniosHTML += `
-                        <div class="kf-pop-cell-3x4 ${esActivo ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarAnioPopover(${y})">
+                        <button type="button" class="kf-pop-cell-3x4 ${esActivo ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarAnioPopover(${y})">
                             <span>${y}</span>
                             <div class="kf-pop-dots">${tieneDatos ? '<span class="kf-pop-dot gold"></span>' : ''}</div>
-                        </div>
+                        </button>
                     `;
                 }
                 cuerpoNivelHTML = `<div class="kf-pop-grid-3x4">${aniosHTML}</div>`;
@@ -1019,28 +1127,26 @@
             this._previewDefaultHTML = this.generarPreviewHTML(rangoInfo, ingRango, egrRango, tasa);
 
             return `
-                <div id="viasa-kpi-calendar-popover" class="kf-popover-container ${this.popoverAbierto ? 'open' : ''}" onclick="event.stopPropagation()">
-                    <div class="kf-pop-hdr">
-                        ${headerTituloHTML}
-                        <div class="kf-pop-hdr-nav">
-                            ${headerNavBtnsHTML}
-                        </div>
+                <div class="kf-pop-hdr">
+                    ${headerTituloHTML}
+                    <div class="kf-pop-hdr-nav">
+                        ${headerNavBtnsHTML}
                     </div>
+                </div>
 
-                    <div class="kf-pop-body">
-                        ${cuerpoNivelHTML}
+                <div class="kf-pop-body">
+                    ${cuerpoNivelHTML}
+                </div>
+
+                <div class="kf-pop-footer">
+                    <div class="kf-pop-preview-bar" id="kf-pop-preview-bar">
+                        ${this._previewDefaultHTML}
                     </div>
-
-                    <div class="kf-pop-footer">
-                        <div class="kf-pop-preview-bar" id="kf-pop-preview-bar">
-                            ${this._previewDefaultHTML}
-                        </div>
-                        <div class="kf-pop-shortcuts">
-                            <button type="button" class="kf-pop-shortcut-pill ${(this.temporalState.modo === 'dia' && this.temporalState.diaSeleccionado === hoyDia && this.mesSeleccionado === `${hoyAnio}-${String(hoyMes).padStart(2,'0')}`) ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarAtajoHoy()" title="Ir al día de hoy">Hoy</button>
-                            <button type="button" class="kf-pop-shortcut-pill ${this.temporalState.modo === 'q1' ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarAtajoQuincena('q1')" title="1ra Quincena (1–15)">1ra Q (1–15)</button>
-                            <button type="button" class="kf-pop-shortcut-pill ${this.temporalState.modo === 'q2' ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarAtajoQuincena('q2')" title="2da Quincena (16–fin)">2da Q (16–fin)</button>
-                            <button type="button" class="kf-pop-shortcut-pill ${this.temporalState.modo === 'mes' ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarAtajoMes()" title="Ver mes completo">Todo el Mes</button>
-                        </div>
+                    <div class="kf-pop-shortcuts">
+                        <button type="button" class="kf-pop-shortcut-pill ${(this.temporalState.modo === 'dia' && this.temporalState.diaSeleccionado === hoyDia && this.mesSeleccionado === `${hoyAnio}-${String(hoyMes).padStart(2,'0')}`) ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarAtajoHoy()" title="Ir al día de hoy">Hoy</button>
+                        <button type="button" class="kf-pop-shortcut-pill ${this.temporalState.modo === 'q1' ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarAtajoQuincena('q1')" title="1ra Quincena (1–15)">1ra Q (1–15)</button>
+                        <button type="button" class="kf-pop-shortcut-pill ${this.temporalState.modo === 'q2' ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarAtajoQuincena('q2')" title="2da Quincena (16–fin)">2da Q (16–fin)</button>
+                        <button type="button" class="kf-pop-shortcut-pill ${this.temporalState.modo === 'mes' ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarAtajoMes()" title="Ver mes completo">Todo el Mes</button>
                     </div>
                 </div>
             `;
@@ -3085,9 +3191,6 @@
                                     ${rangoInfo.esFiltroActivo ? `<span class="kf-period-clear-btn" onclick="ViasaKpiFinancieroEngine.limpiarFiltroPeriodo(event)" title="Restablecer a todo el mes">✕</span>` : `<i class="fa-solid fa-chevron-down kf-period-caret"></i>`}
                                 </button>
                                 <button type="button" class="kf-period-nav-btn next" onclick="ViasaKpiFinancieroEngine.navegarMesOffset(1)" title="Mes siguiente">›</button>
-
-                                <!-- WIDGET FLOTANTE CORPORATIVO (ESTILO WINDOWS FLYOUT) -->
-                                ${this.renderPopoverCalendarioFlotante(mensual, diasMap, tasa, rangoInfo, ingRango, egrRango)}
                             </div>
 
                             <button type="button" class="kf-btn-green" onclick="ViasaKpiFinancieroEngine.abrirModalRegistro('ingreso')">
@@ -3123,6 +3226,9 @@
                     </div>
                 </div>
             `;
+
+            // Montar portal del popover como hijo directo de document.body (CERO estiramiento de cabecera)
+            this._montarPopoverPortal(mensual, diasMap, tasa, rangoInfo, ingRango, egrRango);
         },
 
         // ======================================================================
