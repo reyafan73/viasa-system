@@ -53,6 +53,7 @@
         'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
         'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
     ];
+    const MESES_NOMBRE_COMPLETO = MESES_NOMBRE;
 
     const MESES_NOMBRE_CORTO = [
         'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
@@ -405,6 +406,14 @@
         // ======================================================================
         // TAREA 1: ESTADO TEMPORAL UNIFICADO (CENTRO KPI FINANCIERO)
         // ======================================================================
+        popoverAbierto: false,
+        popoverNivel: 'dias', // 'dias' | 'meses' | 'anios'
+        popoverAnioNav: 2026,
+        popoverMesNav: 11,
+        popoverDecadaNav: 2020,
+        _previewDefaultHTML: '',
+        _listenersAttached: false,
+
         temporalState: {
             anio: 2026,
             mes: 11,
@@ -544,6 +553,499 @@
         // ======================================================================
         // CONTROLADORES TEMPORALES (CALENDARIO, QUINCENAS, DRILL-DOWN)
         // ======================================================================
+
+        // ======================================================================
+        // TAREA 1, 2, 3 Y 4: BOTÓN MAESTRO DE PERÍODO Y POPOVER FLOTANTE (ESTILO WINDOWS)
+        // ======================================================================
+        navegarMesOffset(delta) {
+            let y = this.temporalState.anio;
+            let m = this.temporalState.mes + delta;
+            while (m < 1) { m += 12; y--; }
+            while (m > 12) { m -= 12; y++; }
+            this.popoverAnioNav = y;
+            this.popoverMesNav = m;
+            this.popoverDecadaNav = Math.floor(y / 10) * 10;
+            const nuevoMes = `${y}-${String(m).padStart(2, '0')}`;
+            this.cambiarMes(nuevoMes);
+        },
+
+        limpiarFiltroPeriodo(event) {
+            if (event) {
+                event.stopPropagation();
+                if (typeof event.preventDefault === 'function') event.preventDefault();
+            }
+            this.seleccionarModoTemporal('mes', null);
+        },
+
+        toggleCalendarioPopover(event) {
+            if (event) {
+                event.stopPropagation();
+                if (typeof event.preventDefault === 'function') event.preventDefault();
+            }
+            this.popoverAbierto = !this.popoverAbierto;
+            if (this.popoverAbierto) {
+                this.popoverNivel = 'dias'; // Siempre inicia en nivel 'dias' al abrir
+                this.popoverAnioNav = this.temporalState.anio;
+                this.popoverMesNav = this.temporalState.mes;
+                this.popoverDecadaNav = Math.floor(this.temporalState.anio / 10) * 10;
+            }
+            this.render();
+        },
+
+        cerrarCalendarioPopover() {
+            if (!this.popoverAbierto) return;
+            this.popoverAbierto = false;
+            const pop = (typeof document !== 'undefined') ? document.getElementById('viasa-kpi-calendar-popover') : null;
+            if (pop) pop.classList.remove('open');
+        },
+
+        cambiarNivelPopover(nuevoNivel) {
+            if (['dias', 'meses', 'anios'].includes(nuevoNivel)) {
+                this.popoverNivel = nuevoNivel;
+                this.render();
+            }
+        },
+
+        navegarPopoverMes(delta) {
+            let m = this.popoverMesNav + delta;
+            let y = this.popoverAnioNav;
+            while (m < 1) { m += 12; y--; }
+            while (m > 12) { m -= 12; y++; }
+            this.popoverMesNav = m;
+            this.popoverAnioNav = y;
+            this.popoverDecadaNav = Math.floor(y / 10) * 10;
+            this.render();
+        },
+
+        navegarPopoverAnio(delta) {
+            this.popoverAnioNav += delta;
+            this.popoverDecadaNav = Math.floor(this.popoverAnioNav / 10) * 10;
+            this.render();
+        },
+
+        navegarPopoverDecada(delta) {
+            this.popoverDecadaNav = (this.popoverDecadaNav || Math.floor(this.popoverAnioNav / 10) * 10) + delta;
+            this.render();
+        },
+
+        seleccionarMesPopover(mesNum) {
+            const m = parseInt(mesNum, 10);
+            this.popoverMesNav = m;
+            this.temporalState.mes = m;
+            this.temporalState.anio = this.popoverAnioNav;
+            this.mesSeleccionado = `${this.popoverAnioNav}-${String(m).padStart(2, '0')}`;
+            this.temporalState.modo = 'mes';
+            this.temporalState.diaSeleccionado = null;
+            this.temporalState.paginaActual = 1;
+            this.popoverNivel = 'dias'; // Pasa automáticamente a 'dias' dentro del mismo panel
+            this.guardarEstado();
+            this.actualizarTriadaDashboard();
+            this.render();
+        },
+
+        seleccionarAnioPopover(anioNum) {
+            const y = parseInt(anioNum, 10);
+            this.popoverAnioNav = y;
+            this.popoverNivel = 'meses'; // Pasa automáticamente a 'meses'
+            this.render();
+        },
+
+        seleccionarDiaPopover(anio, mes, dia) {
+            const d = parseInt(dia, 10);
+            const m = parseInt(mes, 10);
+            const y = parseInt(anio, 10);
+
+            const nuevoMes = `${y}-${String(m).padStart(2, '0')}`;
+            this.mesSeleccionado = nuevoMes;
+            this.temporalState.anio = y;
+            this.temporalState.mes = m;
+
+            if (this.temporalState.modo === 'dia' && this.temporalState.diaSeleccionado === d) {
+                // Segundo clic sobre el mismo día: vuelve a Todo el Mes
+                this.temporalState.modo = 'mes';
+                this.temporalState.diaSeleccionado = null;
+                this.temporalState.vistaTabla = 'resumen_diario';
+            } else {
+                this.temporalState.modo = 'dia';
+                this.temporalState.diaSeleccionado = d;
+                this.temporalState.vistaTabla = 'detallada';
+            }
+            this.temporalState.paginaActual = 1;
+            this.guardarEstado();
+            this.actualizarTriadaDashboard();
+            this.cerrarCalendarioPopover();
+            this.render();
+        },
+
+        seleccionarDiaOtroMes(anio, mes, dia) {
+            this.seleccionarDiaPopover(anio, mes, dia);
+        },
+
+        seleccionarAtajoHoy() {
+            const hoy = getLocalDateStr();
+            const pf = parseFechaLocalYYYYMMDD(hoy);
+            if (!pf) return;
+            this.mesSeleccionado = pf.mesCod;
+            this.temporalState.anio = pf.anio;
+            this.temporalState.mes = pf.mes;
+            this.temporalState.modo = 'dia';
+            this.temporalState.diaSeleccionado = pf.dia;
+            this.temporalState.vistaTabla = 'detallada';
+            this.temporalState.paginaActual = 1;
+            this.guardarEstado();
+            this.actualizarTriadaDashboard();
+            this.cerrarCalendarioPopover();
+            this.render();
+        },
+
+        seleccionarAtajoQuincena(q) {
+            this.temporalState.modo = q;
+            this.temporalState.diaSeleccionado = null;
+            this.temporalState.vistaTabla = 'detallada';
+            this.temporalState.paginaActual = 1;
+            this.guardarEstado();
+            this.actualizarTriadaDashboard();
+            this.cerrarCalendarioPopover();
+            this.render();
+        },
+
+        seleccionarAtajoMes() {
+            this.temporalState.modo = 'mes';
+            this.temporalState.diaSeleccionado = null;
+            this.temporalState.vistaTabla = 'resumen_diario';
+            this.temporalState.paginaActual = 1;
+            this.guardarEstado();
+            this.actualizarTriadaDashboard();
+            this.cerrarCalendarioPopover();
+            this.render();
+        },
+
+        obtenerMetricasDia(anio, mes, dia) {
+            const fechaPrefix = `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+            const tasa = this.getTasaBCV();
+            let ingUSD = 0;
+            let egrUSD = 0;
+            let opsCount = 0;
+
+            (this.ingresosManuales || []).forEach(it => {
+                if (it && it.fecha === fechaPrefix) {
+                    ingUSD += (Number(it.montoUSD) || 0);
+                    opsCount++;
+                }
+            });
+            (this.egresosManuales || []).forEach(it => {
+                if (it && it.fecha === fechaPrefix) {
+                    egrUSD += (Number(it.montoUSD) || 0);
+                    opsCount++;
+                }
+            });
+
+            if (typeof window !== 'undefined' && Array.isArray(window.ViasaDatabase?.ventas)) {
+                window.ViasaDatabase.ventas.forEach(v => {
+                    const pf = parseFechaLocalYYYYMMDD(v?.fecha);
+                    if (pf && pf.fechaNorm === fechaPrefix) {
+                        ingUSD += (Number(v.totalUSD) || 0);
+                        opsCount++;
+                    }
+                });
+            }
+
+            ingUSD = r2(ingUSD);
+            egrUSD = r2(egrUSD);
+            const netoUSD = r2(ingUSD - egrUSD);
+            return { ingUSD, egrUSD, netoUSD, opsCount, ingBs: r2(ingUSD * tasa), egrBs: r2(egrUSD * tasa) };
+        },
+
+        mesTieneOperaciones(anio, mes) {
+            const prefix = `${anio}-${String(mes).padStart(2, '0')}`;
+            if ((this.ingresosManuales || []).some(it => it && it.fecha && String(it.fecha).startsWith(prefix))) return true;
+            if ((this.egresosManuales || []).some(it => it && it.fecha && String(it.fecha).startsWith(prefix))) return true;
+            if (typeof window !== 'undefined' && Array.isArray(window.ViasaDatabase?.ventas)) {
+                return window.ViasaDatabase.ventas.some(v => v && v.fecha && String(v.fecha).startsWith(prefix));
+            }
+            return false;
+        },
+
+        anioTieneOperaciones(anio) {
+            const prefix = `${anio}-`;
+            if ((this.ingresosManuales || []).some(it => it && it.fecha && String(it.fecha).startsWith(prefix))) return true;
+            if ((this.egresosManuales || []).some(it => it && it.fecha && String(it.fecha).startsWith(prefix))) return true;
+            if (typeof window !== 'undefined' && Array.isArray(window.ViasaDatabase?.ventas)) {
+                return window.ViasaDatabase.ventas.some(v => v && v.fecha && String(v.fecha).startsWith(prefix));
+            }
+            return false;
+        },
+
+        hoverDiaPopover(anio, mes, dia) {
+            if (typeof document === 'undefined') return;
+            const bar = document.getElementById('kf-pop-preview-bar');
+            if (!bar) return;
+            const dMetricas = this.obtenerMetricasDia(anio, mes, dia);
+            const tasa = this.getTasaBCV();
+            const fechaObj = new Date(anio, mes - 1, dia);
+            const diasNombres = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+            const diaNom = diasNombres[fechaObj.getDay()] || 'Día';
+            const mesNom = MESES_NOMBRE_CORTO[mes - 1] || '';
+
+            let linea2 = '';
+            if (this.activeTab === 'tab1_ingresos') {
+                linea2 = `Ingresos: ${fmtUSD(dMetricas.ingUSD)} &bull; ${fmtBs(dMetricas.ingBs)}`;
+            } else if (this.activeTab === 'tab2_egresos') {
+                linea2 = `Egresos: ${fmtUSD(dMetricas.egrUSD)} &bull; ${fmtBs(dMetricas.egrBs)}`;
+            } else {
+                const neto = dMetricas.netoUSD;
+                linea2 = `Ing: ${fmtUSD(dMetricas.ingUSD)} &bull; Egr: ${fmtUSD(dMetricas.egrUSD)} &bull; Neto: <strong style="color:${neto >= 0 ? '#2ECC71' : '#E86A58'};">${neto >= 0 ? '+' : ''}${fmtUSD(neto)}</strong>`;
+            }
+
+            bar.innerHTML = `
+                <div class="kf-pop-prev-line1">
+                    <span>${diaNom} ${dia} ${mesNom} ${anio}</span>
+                    <span class="kf-pop-prev-badge">${dMetricas.opsCount} ops</span>
+                </div>
+                <div class="kf-pop-prev-line2">${linea2}</div>
+            `;
+        },
+
+        leaveDiaPopover() {
+            if (typeof document === 'undefined') return;
+            const bar = document.getElementById('kf-pop-preview-bar');
+            if (!bar || !this._previewDefaultHTML) return;
+            bar.innerHTML = this._previewDefaultHTML;
+        },
+
+        generarPreviewHTML(rangoInfo, ingRango, egrRango, tasa) {
+            const ingUSD = r2((ingRango || []).reduce((a, x) => a + x.montoUSD, 0));
+            const egrUSD = r2((egrRango || []).reduce((a, x) => a + x.montoUSD, 0));
+            const netoUSD = r2(ingUSD - egrUSD);
+            const totalOps = (ingRango ? ingRango.length : 0) + (egrRango ? egrRango.length : 0);
+
+            let linea2 = '';
+            if (this.activeTab === 'tab1_ingresos') {
+                linea2 = `Ingresos: ${fmtUSD(ingUSD)} &bull; ${fmtBs(ingUSD * tasa)}`;
+            } else if (this.activeTab === 'tab2_egresos') {
+                linea2 = `Egresos: ${fmtUSD(egrUSD)} &bull; ${fmtBs(egrUSD * tasa)}`;
+            } else {
+                linea2 = `Ing: ${fmtUSD(ingUSD)} &bull; Egr: ${fmtUSD(egrUSD)} &bull; Neto: <strong style="color:${netoUSD >= 0 ? '#2ECC71' : '#E86A58'};">${netoUSD >= 0 ? '+' : ''}${fmtUSD(netoUSD)}</strong>`;
+            }
+
+            return `
+                <div class="kf-pop-prev-line1">
+                    <span>${escHtml(rangoInfo.etiqueta)}</span>
+                    <span class="kf-pop-prev-badge">${totalOps} ops</span>
+                </div>
+                <div class="kf-pop-prev-line2">${linea2}</div>
+            `;
+        },
+
+        renderPopoverCalendarioFlotante(mensual, diasMap, tasa, rangoInfo, ingRango, egrRango) {
+            const hoy = getLocalDateStr();
+            const pfHoy = parseFechaLocalYYYYMMDD(hoy) || { anio: 2026, mes: 11, dia: 18 };
+            const hoyDia = pfHoy.dia;
+            const hoyMes = pfHoy.mes;
+            const hoyAnio = pfHoy.anio;
+
+            const anioNav = this.popoverAnioNav || this.temporalState.anio;
+            const mesNav = this.popoverMesNav || this.temporalState.mes;
+            const nombreMesLargo = MESES_NOMBRE_COMPLETO[mesNav - 1] || 'Mes';
+            const decadaInicio = this.popoverDecadaNav || Math.floor(anioNav / 10) * 10;
+            const decadaFin = decadaInicio + 11;
+
+            // 1. Cabecera del popover
+            let headerTituloHTML = '';
+            let headerNavBtnsHTML = '';
+
+            if (this.popoverNivel === 'dias') {
+                headerTituloHTML = `
+                    <button type="button" class="kf-pop-hdr-title" onclick="ViasaKpiFinancieroEngine.cambiarNivelPopover('meses')" title="Ver meses de ${anioNav}">
+                        <span>${nombreMesLargo} de ${anioNav}</span>
+                        <i class="fa-solid fa-chevron-down kf-pop-hdr-arrow"></i>
+                    </button>
+                `;
+                headerNavBtnsHTML = `
+                    <button type="button" class="kf-pop-nav-arrow" onclick="ViasaKpiFinancieroEngine.navegarPopoverMes(-1)" title="Mes anterior">▲</button>
+                    <button type="button" class="kf-pop-nav-arrow" onclick="ViasaKpiFinancieroEngine.navegarPopoverMes(1)" title="Mes siguiente">▼</button>
+                `;
+            } else if (this.popoverNivel === 'meses') {
+                headerTituloHTML = `
+                    <button type="button" class="kf-pop-hdr-title" onclick="ViasaKpiFinancieroEngine.cambiarNivelPopover('anios')" title="Ver años (${decadaInicio} – ${decadaFin})">
+                        <span>${anioNav}</span>
+                        <i class="fa-solid fa-chevron-down kf-pop-hdr-arrow"></i>
+                    </button>
+                `;
+                headerNavBtnsHTML = `
+                    <button type="button" class="kf-pop-nav-arrow" onclick="ViasaKpiFinancieroEngine.navegarPopoverAnio(-1)" title="Año anterior">▲</button>
+                    <button type="button" class="kf-pop-nav-arrow" onclick="ViasaKpiFinancieroEngine.navegarPopoverAnio(1)" title="Año siguiente">▼</button>
+                `;
+            } else {
+                headerTituloHTML = `
+                    <div class="kf-pop-hdr-title no-click">
+                        <span>${decadaInicio} – ${decadaFin}</span>
+                    </div>
+                `;
+                headerNavBtnsHTML = `
+                    <button type="button" class="kf-pop-nav-arrow" onclick="ViasaKpiFinancieroEngine.navegarPopoverDecada(-12)" title="Década anterior">▲</button>
+                    <button type="button" class="kf-pop-nav-arrow" onclick="ViasaKpiFinancieroEngine.navegarPopoverDecada(12)" title="Década siguiente">▼</button>
+                `;
+            }
+
+            // 2. Cuerpo según el nivel
+            let cuerpoNivelHTML = '';
+
+            if (this.popoverNivel === 'dias') {
+                const primerDiaSemana = new Date(anioNav, mesNav - 1, 1).getDay(); // 0 = Domingo
+                const diasMesActual = new Date(anioNav, mesNav, 0).getDate();
+                const diasMesPrevio = new Date(anioNav, mesNav - 1, 0).getDate();
+
+                let prevMes = mesNav - 1;
+                let prevAnio = anioNav;
+                if (prevMes < 1) { prevMes = 12; prevAnio--; }
+
+                let nextMes = mesNav + 1;
+                let nextAnio = anioNav;
+                if (nextMes > 12) { nextMes = 1; nextAnio++; }
+
+                let celdasHTML = '';
+
+                // Celdas del mes anterior
+                for (let i = primerDiaSemana - 1; i >= 0; i--) {
+                    const diaNum = diasMesPrevio - i;
+                    celdasHTML += `
+                        <div class="kf-pop-day dimmed" onclick="ViasaKpiFinancieroEngine.seleccionarDiaOtroMes(${prevAnio}, ${prevMes}, ${diaNum})" title="${diaNum} ${MESES_NOMBRE_CORTO[prevMes-1]} ${prevAnio}">
+                            <span class="kf-pop-day-num">${diaNum}</span>
+                            <div class="kf-pop-dots"></div>
+                        </div>
+                    `;
+                }
+
+                // Celdas del mes actual
+                for (let d = 1; d <= diasMesActual; d++) {
+                    const esHoy = (d === hoyDia && mesNav === hoyMes && anioNav === hoyAnio);
+                    const isSelected = (this.temporalState.modo === 'dia' && this.temporalState.diaSeleccionado === d && mesNav === this.temporalState.mes && anioNav === this.temporalState.anio);
+                    const isInQ1 = (this.temporalState.modo === 'q1' && d <= 15 && mesNav === this.temporalState.mes && anioNav === this.temporalState.anio);
+                    const isInQ2 = (this.temporalState.modo === 'q2' && d >= 16 && mesNav === this.temporalState.mes && anioNav === this.temporalState.anio);
+
+                    const dMetricas = (mesNav === this.temporalState.mes && anioNav === this.temporalState.anio && diasMap)
+                        ? {
+                            ingUSD: diasMap.get(d)?.ingresosUSD || 0,
+                            egrUSD: diasMap.get(d)?.egresosUSD || 0,
+                            netoUSD: r2((diasMap.get(d)?.ingresosUSD || 0) - (diasMap.get(d)?.egresosUSD || 0)),
+                            opsCount: diasMap.get(d)?.opsTotal || 0
+                          }
+                        : this.obtenerMetricasDia(anioNav, mesNav, d);
+
+                    let dotsHTML = '';
+                    if (dMetricas.opsCount > 0) {
+                        if (this.activeTab === 'tab1_ingresos') {
+                            const nDots = dMetricas.opsCount >= 3 || dMetricas.ingUSD > 500 ? 3 : (dMetricas.opsCount >= 2 || dMetricas.ingUSD > 150 ? 2 : 1);
+                            dotsHTML = `<div class="kf-pop-dots">${'<span class="kf-pop-dot green"></span>'.repeat(nDots)}</div>`;
+                        } else if (this.activeTab === 'tab2_egresos') {
+                            const nDots = dMetricas.opsCount >= 3 || dMetricas.egrUSD > 300 ? 3 : (dMetricas.opsCount >= 2 || dMetricas.egrUSD > 100 ? 2 : 1);
+                            dotsHTML = `<div class="kf-pop-dots">${'<span class="kf-pop-dot red"></span>'.repeat(nDots)}</div>`;
+                        } else {
+                            let colorCls = 'gold';
+                            if (dMetricas.netoUSD > 0) colorCls = 'green';
+                            else if (dMetricas.netoUSD < 0) colorCls = 'red';
+                            dotsHTML = `<div class="kf-pop-dots"><span class="kf-pop-dot ${colorCls}"></span></div>`;
+                        }
+                    } else {
+                        dotsHTML = '<div class="kf-pop-dots"></div>';
+                    }
+
+                    const clsHoy = esHoy ? 'hoy' : '';
+                    const clsActive = isSelected ? 'active' : '';
+                    const clsQ = (isInQ1 || isInQ2) ? 'in-q' : '';
+                    const clsNoOps = dMetricas.opsCount === 0 ? 'no-ops' : '';
+
+                    celdasHTML += `
+                        <div class="kf-pop-day ${clsHoy} ${clsActive} ${clsQ} ${clsNoOps}"
+                             onmouseenter="ViasaKpiFinancieroEngine.hoverDiaPopover(${anioNav}, ${mesNav}, ${d})"
+                             onmouseleave="ViasaKpiFinancieroEngine.leaveDiaPopover()"
+                             onclick="ViasaKpiFinancieroEngine.seleccionarDiaPopover(${anioNav}, ${mesNav}, ${d})"
+                             title="Día ${d} de ${nombreMesLargo} ${anioNav}">
+                            <span class="kf-pop-day-num">${d}</span>
+                            ${dotsHTML}
+                        </div>
+                    `;
+                }
+
+                // Celdas del mes siguiente hasta 42
+                const celdasUsadas = primerDiaSemana + diasMesActual;
+                const celdasRestantes = 42 - celdasUsadas;
+                for (let d = 1; d <= celdasRestantes; d++) {
+                    celdasHTML += `
+                        <div class="kf-pop-day dimmed" onclick="ViasaKpiFinancieroEngine.seleccionarDiaOtroMes(${nextAnio}, ${nextMes}, ${d})" title="${d} ${MESES_NOMBRE_CORTO[nextMes-1]} ${nextAnio}">
+                            <span class="kf-pop-day-num">${d}</span>
+                            <div class="kf-pop-dots"></div>
+                        </div>
+                    `;
+                }
+
+                cuerpoNivelHTML = `
+                    <div class="kf-pop-weekdays">
+                        <span>Do</span><span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sa</span>
+                    </div>
+                    <div class="kf-pop-days-grid">
+                        ${celdasHTML}
+                    </div>
+                `;
+            } else if (this.popoverNivel === 'meses') {
+                let mesesHTML = '';
+                for (let m = 1; m <= 12; m++) {
+                    const tieneDatos = this.mesTieneOperaciones(anioNav, m);
+                    const esActivo = (m === mesNav && anioNav === this.temporalState.anio);
+                    mesesHTML += `
+                        <div class="kf-pop-cell-3x4 ${esActivo ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarMesPopover(${m})">
+                            <span>${MESES_NOMBRE_CORTO[m - 1]}</span>
+                            <div class="kf-pop-dots">${tieneDatos ? '<span class="kf-pop-dot gold"></span>' : ''}</div>
+                        </div>
+                    `;
+                }
+                cuerpoNivelHTML = `<div class="kf-pop-grid-3x4">${mesesHTML}</div>`;
+            } else {
+                let aniosHTML = '';
+                for (let y = decadaInicio; y <= decadaFin; y++) {
+                    const tieneDatos = this.anioTieneOperaciones(y);
+                    const esActivo = (y === anioNav);
+                    aniosHTML += `
+                        <div class="kf-pop-cell-3x4 ${esActivo ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarAnioPopover(${y})">
+                            <span>${y}</span>
+                            <div class="kf-pop-dots">${tieneDatos ? '<span class="kf-pop-dot gold"></span>' : ''}</div>
+                        </div>
+                    `;
+                }
+                cuerpoNivelHTML = `<div class="kf-pop-grid-3x4">${aniosHTML}</div>`;
+            }
+
+            this._previewDefaultHTML = this.generarPreviewHTML(rangoInfo, ingRango, egrRango, tasa);
+
+            return `
+                <div id="viasa-kpi-calendar-popover" class="kf-popover-container ${this.popoverAbierto ? 'open' : ''}" onclick="event.stopPropagation()">
+                    <div class="kf-pop-hdr">
+                        ${headerTituloHTML}
+                        <div class="kf-pop-hdr-nav">
+                            ${headerNavBtnsHTML}
+                        </div>
+                    </div>
+
+                    <div class="kf-pop-body">
+                        ${cuerpoNivelHTML}
+                    </div>
+
+                    <div class="kf-pop-footer">
+                        <div class="kf-pop-preview-bar" id="kf-pop-preview-bar">
+                            ${this._previewDefaultHTML}
+                        </div>
+                        <div class="kf-pop-shortcuts">
+                            <button type="button" class="kf-pop-shortcut-pill ${(this.temporalState.modo === 'dia' && this.temporalState.diaSeleccionado === hoyDia && this.mesSeleccionado === `${hoyAnio}-${String(hoyMes).padStart(2,'0')}`) ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarAtajoHoy()" title="Ir al día de hoy">Hoy</button>
+                            <button type="button" class="kf-pop-shortcut-pill ${this.temporalState.modo === 'q1' ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarAtajoQuincena('q1')" title="1ra Quincena (1–15)">1ra Q (1–15)</button>
+                            <button type="button" class="kf-pop-shortcut-pill ${this.temporalState.modo === 'q2' ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarAtajoQuincena('q2')" title="2da Quincena (16–fin)">2da Q (16–fin)</button>
+                            <button type="button" class="kf-pop-shortcut-pill ${this.temporalState.modo === 'mes' ? 'active' : ''}" onclick="ViasaKpiFinancieroEngine.seleccionarAtajoMes()" title="Ver mes completo">Todo el Mes</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        },
+
         seleccionarModoTemporal(modo, dia = null) {
             this.temporalState.modo = modo;
             this.temporalState.diaSeleccionado = (modo === 'dia' && dia) ? parseInt(dia, 10) : null;
@@ -2516,7 +3018,26 @@
                 ? ingRango.length 
                 : (this.activeTab === 'tab2_egresos' ? egrRango.length : (ingRango.length + egrRango.length));
 
+            const mesCorto = MESES_NOMBRE_CORTO[this.temporalState.mes - 1] || 'Mes';
+            const mesLargo = MESES_NOMBRE_COMPLETO[this.temporalState.mes - 1] || 'Mes';
+            let etiquetaBotonMaestro = `${mesLargo} ${this.temporalState.anio} · Mes completo`;
+            let esFiltroActivo = false;
+            if (this.temporalState.modo === 'dia' && this.temporalState.diaSeleccionado) {
+                esFiltroActivo = true;
+                const d = this.temporalState.diaSeleccionado;
+                const opsC = diasMap?.get(d)?.opsTotal || 0;
+                etiquetaBotonMaestro = `${d} ${mesCorto} ${this.temporalState.anio} · ${opsC} ops`;
+            } else if (this.temporalState.modo === 'q1') {
+                esFiltroActivo = true;
+                etiquetaBotonMaestro = `1ra Quincena ${mesCorto} ${this.temporalState.anio}`;
+            } else if (this.temporalState.modo === 'q2') {
+                esFiltroActivo = true;
+                etiquetaBotonMaestro = `2da Quincena ${mesCorto} ${this.temporalState.anio}`;
+            }
+
             const rangoInfo = {
+                etiquetaBotonMaestro,
+                esFiltroActivo,
                 modo: this.temporalState.modo,
                 diaSeleccionado: this.temporalState.diaSeleccionado,
                 fechaNorm,
@@ -2555,13 +3076,20 @@
                         </div>
 
                         <div class="kf-hdr-controls">
-                            <div class="kf-month-picker-wrap">
-                                <label for="kf-select-mes">Mes del Archivo:</label>
-                                <select id="kf-select-mes" class="kf-select" onchange="ViasaKpiFinancieroEngine.cambiarMes(this.value)">
-                                    ${mesesLista.map(m => `<option value="${m}" ${m === mes ? 'selected' : ''}>${nombreMes(m)}</option>`).join('')}
-                                </select>
-                                <input type="month" value="${mes}" onchange="ViasaKpiFinancieroEngine.cambiarMes(this.value)" title="Seleccionar cualquier mes o año del calendario" class="kf-month-input" />
+                            <!-- BOTÓN MAESTRO DE PERÍODO UNIFICADO -->
+                            <div class="kf-period-master-wrap">
+                                <button type="button" class="kf-period-nav-btn prev" onclick="ViasaKpiFinancieroEngine.navegarMesOffset(-1)" title="Mes anterior">‹</button>
+                                <button type="button" class="kf-period-master-btn ${rangoInfo.esFiltroActivo ? 'active-filter' : ''}" id="kf-period-master-trigger" onclick="ViasaKpiFinancieroEngine.toggleCalendarioPopover(event)" title="Abrir calendario corporativo">
+                                    <i class="fa-solid fa-calendar-days" style="color:${rangoInfo.esFiltroActivo ? '#D4AF37' : '#C88A2B'};"></i>
+                                    <span id="kf-period-master-label">${rangoInfo.etiquetaBotonMaestro}</span>
+                                    ${rangoInfo.esFiltroActivo ? `<span class="kf-period-clear-btn" onclick="ViasaKpiFinancieroEngine.limpiarFiltroPeriodo(event)" title="Restablecer a todo el mes">✕</span>` : `<i class="fa-solid fa-chevron-down kf-period-caret"></i>`}
+                                </button>
+                                <button type="button" class="kf-period-nav-btn next" onclick="ViasaKpiFinancieroEngine.navegarMesOffset(1)" title="Mes siguiente">›</button>
+
+                                <!-- WIDGET FLOTANTE CORPORATIVO (ESTILO WINDOWS FLYOUT) -->
+                                ${this.renderPopoverCalendarioFlotante(mensual, diasMap, tasa, rangoInfo, ingRango, egrRango)}
                             </div>
+
                             <button type="button" class="kf-btn-green" onclick="ViasaKpiFinancieroEngine.abrirModalRegistro('ingreso')">
                                 <i class="fa-solid fa-plus"></i> Ingreso
                             </button>
@@ -2585,10 +3113,7 @@
                     </div>
 
                     <!-- PÍLDORA / BARRA DE CONTEXTO TEMPORAL ACTIVO -->
-                    ${this.renderBarraContextoTemporal(rangoInfo)}
-
-                    <!-- WIDGET DE CALENDARIO FINANCIERO CON MAPA DE CALOR (HEATMAP) -->
-                    ${this.renderWidgetCalendario(mensual, diasMap, maxIngresoDiaUSD, maxEgresoDiaUSD)}
+                    
 
                     <!-- BARRA UNIFICADA DE EXPORTACIÓN MULTI-FORMATO E IMPRESIÓN SINCRONIZADA -->
                     ${this.renderBarraExportacionImpresion(mensual, rangoInfo)}
