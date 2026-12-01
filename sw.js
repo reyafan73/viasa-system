@@ -11,7 +11,7 @@
  *  5. Control de Versiones -> skipWaiting + clientsClaim + NotificaciÃ³n Interactiva
  */
 
-const SW_VERSION = '4.14.1';
+const SW_VERSION = '4.14.2';
 const STATIC_CACHE = `viasa-static-v${SW_VERSION}`;
 const DYNAMIC_CACHE = `viasa-dynamic-v${SW_VERSION}`;
 const MEDIA_CACHE = `viasa-media-v${SW_VERSION}`;
@@ -22,7 +22,7 @@ const APP_SHELL_ASSETS = [
     './manifest.json',
     './favicon.png',
     './assets/css/main.css',
-    './assets/css/main.css?v=2.9.5',
+    './assets/css/main.css?v=3.2.2',
     './assets/js/storage-engine.js',
     './assets/js/viasa-media-storage-service.js',
     './assets/js/database.js',
@@ -40,11 +40,13 @@ const APP_SHELL_ASSETS = [
     './assets/js/contabilidad-crud-engine.js',
     './assets/js/contabilidad-crud-engine.js?v=2.9.5',
     './assets/js/productos-nueva-viasa-engine.js',
-    './assets/js/productos-nueva-viasa-engine.js?v=3.0.0',
+    './assets/js/productos-nueva-viasa-engine.js?v=3.1.0',
+    './assets/js/global-save-engine.js',
+    './assets/js/global-save-engine.js?v=1.6.0',
     './assets/js/supabase-cloud.js',
     './assets/js/auth.js',
     './assets/js/app.js',
-    './assets/js/app.js?v=2.9.5',
+    './assets/js/app.js?v=3.2.0',
     './assets/icons/favicon-16x16.png',
     './assets/icons/favicon-32x32.png',
     './assets/icons/favicon-48x48.png',

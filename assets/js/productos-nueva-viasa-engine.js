@@ -3039,8 +3039,6 @@
                         </div>
                         ${alerta ? `<div class="pnv-alert">⚠️ Alerta de rentabilidad: el margen de ganancia está por debajo del objetivo de ${fmtNum(p.margenObjetivoPct)}%. Revise el costo de insumos o ajuste el PVP.</div>` : '<div class="pnv-hint" style="color:#4ade80;">✔ El margen de ganancia cumple con el objetivo establecido.</div>'}
                         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-                            <button type="button" class="pnv-btn pnv-btn-gold pnv-btn-sm" onclick="ViasaProductosExclusivosEngine.cambiarFoto('${esc(p.id)}')"><i class="fa-solid fa-camera"></i> Subir / Cambiar Foto</button>
-                            <button type="button" class="pnv-btn pnv-btn-ghost pnv-btn-sm" style="color:#FBBF24;border-color:rgba(251,191,36,0.35);" onclick="ViasaProductosExclusivosEngine.cambiarBarcodeDirecto('${esc(p.id)}')"><i class="fa-solid fa-barcode"></i> Asignar Imagen Código Barras</button>
                             ${p.insumosReceta.length ? `<button type="button" class="pnv-btn pnv-btn-ghost pnv-btn-sm" onclick="ViasaProductosExclusivosEngine.aplicarCostoReceta()"><i class="fa-solid fa-arrows-rotate"></i> Aplicar costo de receta a la ficha</button>` : ''}
                             <button type="button" class="pnv-btn pnv-btn-ghost pnv-btn-sm" onclick="ViasaProductosExclusivosEngine.imprimirFicha()"><i class="fa-solid fa-print"></i> Imprimir Ficha Técnica PDF</button>
                         </div>

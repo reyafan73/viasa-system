@@ -1400,6 +1400,7 @@
                 const nameEl = document.getElementById('hdr-user-name');
                 const roleEl = document.getElementById('hdr-user-role');
                 const avatarEl = document.getElementById('hdr-user-avatar');
+                const masterBadgeEl = document.getElementById('hdr-master-role-badge');
 
                 if (nameEl) nameEl.textContent = activeUser.nombreCompleto || activeUser.username || 'Master Senior';
                 if (roleEl) {
@@ -1408,6 +1409,14 @@
                         : { badge: 'Master Senior', color: '#c88a2b' };
                     roleEl.textContent = rInfo ? rInfo.badge : (activeUser.rol ? activeUser.rol.toUpperCase() : 'MASTER SENIOR');
                     roleEl.style.color = rInfo ? rInfo.color : '#c88a2b';
+                }
+                if (masterBadgeEl) {
+                    const rInfo = (window.ViasaAuth && typeof window.ViasaAuth.getRoleInfo === 'function')
+                        ? window.ViasaAuth.getRoleInfo(activeUser.rol)
+                        : { badge: 'Master Senior' };
+                    const lblTxt = String((rInfo && rInfo.badge) || activeUser.rol || 'MASTER SENIOR').toUpperCase();
+                    const spanBadge = masterBadgeEl.querySelector('span');
+                    if (spanBadge) spanBadge.textContent = lblTxt;
                 }
                 if (avatarEl) avatarEl.className = `fa-solid ${activeUser.avatar || 'fa-crown'}`;
 
@@ -19479,9 +19488,6 @@
                             <button type="button" class="btn-gold" onclick="ViasaApp.guardarTasasConfig()" style="padding: 10px 22px; font-weight: 700; display: flex; align-items: center; gap: 8px; cursor: pointer;">
                                 <i class="fa-solid fa-floppy-disk"></i> Guardar y Aplicar Tasas Manuales
                             </button>
-                            <button type="button" class="btn-secondary" onclick="ViasaApp.sincronizarTasasEnTiempoReal(true)" style="padding: 10px 18px; display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                                <i class="fa-solid fa-cloud-arrow-down"></i> Forzar Re-Sincronización Web
-                            </button>
                         </div>
                     </div>
 
@@ -19686,18 +19692,12 @@
                     <!-- Respaldos y Seguridad del Sistema -->
                     <div style="background: var(--bg-card); border: 1.5px solid #10b981; border-radius: 14px; padding: 24px;">
                         <h3 style="color: var(--accent-wheat); margin-top: 0; margin-bottom: 12px; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
-                            <i class="fa-solid fa-box-archive" style="color: #34d399;"></i> Guardado General y Casillero de Respaldos de VIASA System
+                            <i class="fa-solid fa-box-archive" style="color: #34d399;"></i> Copias de Seguridad Portables y Continuidad de Negocio
                         </h3>
                         <p style="font-size: 0.83rem; color: var(--text-secondary); margin-bottom: 16px;">
-                            Guarde el estado completo de todos los módulos del programa y resguarde las copias de seguridad generales en el <strong>Casillero de Respaldos Generales</strong> (acceso exclusivo para Master Senior, Gerente General y Gerente Administrativa).
+                            El <strong>Guardado General</strong> (atributos e IndexedDB) y el acceso al <strong>Casillero de Respaldos</strong> están disponibles permanentemente en la barra superior global. Desde aquí puede descargar un respaldo directo portable en formato <code>.JSON</code>.
                         </p>
                         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                            <button type="button" class="btn-gold" onclick="ViasaApp.ejecutarGuardadoGeneralYRespaldo()" style="padding: 10px 20px; display: flex; align-items: center; gap: 8px; cursor: pointer; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #fff; font-weight: 800;">
-                                <i class="fa-solid fa-floppy-disk"></i> Ejecutar Guardado General y Respaldar en Casillero
-                            </button>
-                            <button type="button" class="btn-secondary" onclick="ViasaApp.switchView('casillero-respaldos')" style="padding: 10px 20px; display: flex; align-items: center; gap: 8px; cursor: pointer; border-color: #f59e0b; color: #fde68a;">
-                                <i class="fa-solid fa-box-archive" style="color: #fbbf24;"></i> Abrir Casillero de Respaldos Generales
-                            </button>
                             <button type="button" class="btn-secondary" onclick="window.ViasaStorage.descargarBackupArchivo()" style="padding: 10px 20px; display: flex; align-items: center; gap: 8px; cursor: pointer;">
                                 <i class="fa-solid fa-download"></i> Descargar Copia Directa (.JSON)
                             </button>
@@ -20474,6 +20474,9 @@
         },
 
         async ejecutarGuardadoGeneralYRespaldo(desdeFormularioCasillero = false) {
+            if (!desdeFormularioCasillero && typeof window.handleGlobalSave === 'function') {
+                return await window.handleGlobalSave(false, { origen: 'BOTON_CABECERA' });
+            }
             if (!window.ViasaAuth.canManageBackups()) {
                 alert('⛔ Acción restringida: El botón de Guardado General y el Casillero de Respaldos son exclusivos para Master Senior, Gerente General y Gerente Administrativa.');
                 return;
@@ -20623,10 +20626,6 @@
                                 <i class="fa-solid fa-file-import"></i> Importar Archivo (.JSON) al Casillero
                             </label>
                             <input type="file" id="input-importar-respaldo-casillero" accept=".json,application/json" style="display: none;" onchange="ViasaApp.importarArchivoRespaldoExterno(event)">
-                            
-                            <button type="button" class="btn-gold" onclick="ViasaApp.ejecutarGuardadoGeneralYRespaldo(true)" style="padding: 11px 20px; font-size: 0.86rem; font-weight: 900; display: flex; align-items: center; gap: 8px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #ffffff; border: 1.5px solid #34d399; box-shadow: 0 4px 16px rgba(16, 185, 129, 0.4); cursor: pointer;">
-                                <i class="fa-solid fa-floppy-disk"></i> Guardar Todo y Archivar en Casillero
-                            </button>
                         </div>
                     </div>
 
