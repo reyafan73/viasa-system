@@ -1426,6 +1426,8 @@
                         ? window.ViasaAuth.canManageBackups()
                         : true;
                     hdrBackupGroup.style.display = canBackup ? 'flex' : 'none';
+                    const hdrDivider = document.getElementById('hdr-topbar-divider');
+                    if (hdrDivider) hdrDivider.style.display = canBackup ? 'block' : 'none';
                 }
 
                 // Actualizar bienvenida en Fila 2
