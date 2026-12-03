@@ -36,7 +36,7 @@
     <link rel="shortcut icon" type="image/png" href="assets/icons/favicon-32x32.png">
 
     <!-- Estilos Principales -->
-    <link rel="stylesheet" href="assets/css/main.css?v=3.2.3">
+    <link rel="stylesheet" href="assets/css/main.css?v=4.15.0">
 </head>
 <body>
 
@@ -670,96 +670,113 @@
                 </div>
             </section>
 
-            <!-- VISTA 1: PUNTO DE VENTA (POS) TÁCTIL DE ALTA VELOCIDAD -->
+            <!-- VISTA 1: PUNTO DE VENTA (POS) BOUTIQUE DE ALTA VELOCIDAD -->
             <section class="view-container" id="view-pos">
                 <div class="pos-layout">
-                    
-                    <!-- Panel Izquierdo: Catálogo y Productos -->
+
+                    <!-- Panel Izquierdo: Barra Única, Riel de Categorías y Grilla Inteligente -->
                     <div class="pos-catalog-panel">
-                        <div class="pos-top-toolbar">
-                            <input type="text" class="pos-search-input" id="pos-search" placeholder="🔍 Buscar por nombre, pan, dulce o escanear código de barras..." oninput="ViasaApp.filtrarPorBusqueda(this.value)" onkeydown="ViasaApp.handleBarcodeInput(event)">
-                            
-                            <!-- Indicador LED Estado Escáner Láser Hardware USB / Bluetooth -->
-                            <div class="pos-scanner-status-led" title="Escáner Láser USB/Bluetooth Activo en todo momento (Lectura Automática)">
-                                <span class="scanner-led-dot pulse-green"></span>
-                                <span>Láser / QR Listo</span>
+
+                        <!-- TAREA 1: BARRA DE COMANDO ÚNICA (48px) -->
+                        <div class="pos-cmd-bar">
+                            <div class="pos-search-shell">
+                                <i class="fa-solid fa-magnifying-glass pos-search-icon" aria-hidden="true"></i>
+                                <input type="text" class="pos-search-field" id="pos-search" placeholder="Buscar por nombre, código o escanear... [F2]" autocomplete="off" oninput="ViasaApp.filtrarPorBusqueda(this.value)" onkeydown="ViasaApp.handleBarcodeInput(event)">
+                                <button type="button" class="pos-search-clear-btn" id="pos-search-clear" onclick="ViasaApp.limpiarBusquedaPOS()" title="Limpiar búsqueda [Esc]" aria-label="Limpiar búsqueda" hidden>&times;</button>
+                                <div class="pos-search-inline-actions">
+                                    <button type="button" class="pos-inline-tool-btn" id="btn-pos-scanner" onclick="ViasaApp.abrirLectorCamaraPOS()" title="Escáner Láser Hardware Listo • Clic para Lector Cámara Barras / QR [F4]">
+                                        <span class="pos-live-dot" aria-hidden="true"></span>
+                                        <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+                                        <span>Lector / QR</span>
+                                    </button>
+                                    <button type="button" class="pos-inline-tool-btn" id="btn-pos-vision" onclick="ViasaApp.abrirReconocimientoVisual()" title="Reconocimiento Visual IA de Panes y Dulces con Cámara">
+                                        <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                                        <span>IA Visión</span>
+                                    </button>
+                                </div>
                             </div>
 
-                            <!-- Botón Lector Óptico con Cámara en Vivo (Barras 1D / QR 2D) -->
-                            <button type="button" class="btn-scanner-cam-pos" onclick="ViasaApp.abrirLectorCamaraPOS()" title="Escanear Código de Barras o QR con la Cámara del Dispositivo">
-                                <i class="fa-solid fa-expand"></i>
-                                <span>📷 Lector Barras / QR</span>
-                            </button>
-
-                            <!-- Botón de Reconocimiento Visual con Cámara (IA Local) -->
-                            <button type="button" class="btn-vision-ai-pos" onclick="ViasaApp.abrirReconocimientoVisual()" title="Reconocimiento Visual IA de Panes y Dulces con Cámara">
-                                <i class="fa-solid fa-camera-retro"></i>
-                                <span>IA Visión</span>
-                            </button>
-
-                            <!-- Selector de Modo de Moneda en POS -->
-                            <div class="pos-currency-mode-selector" title="Modo de visualización de precios en mostrador">
-                                <button type="button" class="curr-pill-btn active" data-curr="dual" onclick="ViasaApp.cambiarModoMonedaPOS('dual')">Dual ($/Bs)</button>
-                                <button type="button" class="curr-pill-btn" data-curr="usd" onclick="ViasaApp.cambiarModoMonedaPOS('usd')">USD ($)</button>
-                                <button type="button" class="curr-pill-btn" data-curr="ves" onclick="ViasaApp.cambiarModoMonedaPOS('ves')">VES (Bs)</button>
+                            <div class="pos-currency-mode-selector" role="group" aria-label="Moneda en mostrador" title="Modo de visualización de precios en mostrador">
+                                <button type="button" class="curr-pill-btn active" data-curr="dual" onclick="ViasaApp.cambiarModoMonedaPOS('dual')">Dual</button>
+                                <button type="button" class="curr-pill-btn" data-curr="usd" onclick="ViasaApp.cambiarModoMonedaPOS('usd')">$</button>
+                                <button type="button" class="curr-pill-btn" data-curr="ves" onclick="ViasaApp.cambiarModoMonedaPOS('ves')">Bs</button>
                             </div>
-                        </div>
 
-                        <!-- Barra de Comandos: Gestión Rápida de Productos y Rubros (Categorías) -->
-                        <div class="pos-commands-toolbar">
-                            <div style="display: flex; align-items: center; gap: 8px;">
-                                <span style="font-size: 0.75rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
-                                    <i class="fa-solid fa-layer-group" style="color: #f59e0b;"></i> Rubros &amp; Catálogo
-                                </span>
-                            </div>
-                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <button type="button" class="btn-pos-cmd-action" onclick="ViasaApp.abrirModalPOSAgregarProductoRubro('producto')" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #000; font-weight: 800; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);" title="Crear un nuevo Producto o registrar un nuevo Rubro">
-                                    <i class="fa-solid fa-circle-plus"></i> <span>➕ Agregar Producto / Rubro</span>
+                            <div class="pos-cmd-actions">
+                                <button type="button" class="pos-sober-btn" id="btn-pos-historial" onclick="ViasaApp.abrirHistorialVentasPOS()" title="Ver Historial de Facturas, Reimprimir o Anular Venta con Devolución de Stock">
+                                    <i class="fa-solid fa-receipt" aria-hidden="true"></i>
+                                    <span>Historial</span>
                                 </button>
-                                <button type="button" class="btn-pos-cmd-action" onclick="ViasaApp.abrirModalPOSEditarRubro()" style="background: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%); color: #ffffff; font-weight: 800; box-shadow: 0 2px 8px rgba(6, 182, 212, 0.35);" title="Modificar el Rubro activo y ajustar sus productos asignados">
-                                    <i class="fa-solid fa-pen-to-square"></i> <span>✏️ Modificar / Editar Rubro</span>
+                                <button type="button" class="pos-sober-btn" id="btn-pos-add-rubro" onclick="ViasaApp.abrirModalPOSAgregarProductoRubro('producto')" title="Crear un nuevo Producto o registrar un nuevo Rubro">
+                                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                    <span>Rubro</span>
                                 </button>
-                                <button type="button" class="btn-pos-cmd-action" onclick="ViasaApp.abrirModalPOSEliminarRubro()" style="background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%); color: #ffffff; font-weight: 800; box-shadow: 0 2px 8px rgba(239, 68, 68, 0.35);" title="Eliminar un Rubro con protección de integridad">
-                                    <i class="fa-solid fa-trash-can"></i> <span>🗑️ Eliminar Rubro</span>
+                                <button type="button" class="pos-sober-btn pos-manage-toggle" id="btn-pos-manage-toggle" aria-pressed="false" onclick="ViasaApp.toggleModoGestionPOS()" title="Modo Gestión de Catálogo: mostrar controles QR, Editar y Eliminar en tarjetas">
+                                    <i class="fa-solid fa-gear" aria-hidden="true"></i>
+                                    <span>Gestionar</span>
                                 </button>
                             </div>
                         </div>
 
-                        <!-- Filtros de Categorías -->
-                        <div class="pos-categories-scroll" id="pos-categories">
-                            <!-- Inyectado dinámicamente -->
+                        <!-- TAREA 2: RIEL DE CATEGORÍAS + CONMUTADOR DE VISTA (36px) -->
+                        <div class="pos-subrail">
+                            <div class="pos-categories-scroll" id="pos-categories">
+                                <!-- Inyectado dinámicamente -->
+                            </div>
+                            <div class="pos-view-switcher" role="group" aria-label="Vista del catálogo">
+                                <button type="button" class="pos-view-btn active" id="btn-pos-view-cards" data-view-mode="cards" onclick="ViasaApp.cambiarVistaPOS('cards')" title="Vista Tarjetas" aria-label="Vista Tarjetas">
+                                    <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="pos-view-btn" id="btn-pos-view-list" data-view-mode="list" onclick="ViasaApp.cambiarVistaPOS('list')" title="Lista Rápida" aria-label="Lista Rápida">
+                                    <i class="fa-solid fa-list" aria-hidden="true"></i>
+                                </button>
+                            </div>
                         </div>
 
-                        <!-- Grilla de Productos Táctiles -->
+                        <!-- TAREA 3: GRILLA INTELIGENTE / LISTA RÁPIDA DE PRODUCTOS -->
                         <div class="pos-products-grid" id="pos-products-grid">
                             <!-- Inyectado dinámicamente -->
                         </div>
                     </div>
 
-                    <!-- Panel Derecho: Ticket de Facturación y Totales Fiscales -->
+                    <!-- Panel Derecho: Mostrador Editorial, Ventas en Espera y Cobro -->
                     <div class="pos-cart-panel">
                         <div class="pos-cart-header">
-                            <div style="font-weight: 800; font-size: 0.95rem; color: var(--accent-wheat);">
-                                <i class="fa-solid fa-receipt"></i> Facturación en Mostrador
+                            <div class="pos-cart-title-group">
+                                <span class="pos-cart-title">Mostrador</span>
+                                <span class="pos-cart-count-badge" id="pos-cart-count-badge">0 ítems</span>
                             </div>
-                            <button type="button" onclick="ViasaApp.vaciarCarrito()" style="background: none; border: none; color: var(--danger); font-size: 0.78rem; font-weight: 800; cursor: pointer;">
-                                <i class="fa-solid fa-trash-can"></i> Limpiar
-                            </button>
+                            <div class="pos-cart-header-actions">
+                                <button type="button" class="pos-cart-hold-btn" id="btn-pos-hold" onclick="ViasaApp.pausarVentaEnEspera()" title="Pausar carrito actual en espera para atender otro cliente">
+                                    <i class="fa-solid fa-pause" aria-hidden="true"></i>
+                                    <span>Espera</span>
+                                </button>
+                                <button type="button" class="pos-cart-held-badge" id="btn-pos-held-list" onclick="ViasaApp.manejarClicVentasEnEspera()" title="Recuperar venta pausada en espera" hidden>
+                                    En espera (0)
+                                </button>
+                                <button type="button" class="pos-cart-clear-btn" id="btn-pos-clear-cart" onclick="ViasaApp.vaciarCarrito()" title="Vaciar mostrador / factura actual">
+                                    Limpiar
+                                </button>
+                            </div>
                         </div>
+
+                        <!-- Popover de Cuentas en Espera -->
+                        <div class="pos-held-popover" id="pos-held-popover" hidden></div>
 
                         <!-- Lista de Ítems en Carrito -->
                         <div class="pos-cart-items-list" id="pos-cart-items">
                             <!-- Inyectado dinámicamente -->
                         </div>
 
-                        <!-- Totales y Botón de Cobro -->
+                        <!-- Resumen Fiscal y Cobro Armonizado -->
                         <div class="pos-cart-totals">
                             <div class="pos-breakdown-box" id="pos-cart-totals-breakdown">
-                                <!-- Inyectado dinámicamente con desglose exento, gravado e IVA -->
+                                <!-- Inyectado dinámicamente -->
                             </div>
 
                             <button type="button" class="btn-checkout-pos" id="btn-checkout-pos" onclick="ViasaApp.abrirCobroModal()" disabled>
-                                <i class="fa-solid fa-cash-register"></i> Cobrar / Procesar Pago
+                                <span class="pos-checkout-btn-label"><i class="fa-solid fa-cash-register" aria-hidden="true"></i> Cobrar / Procesar Pago</span>
+                                <kbd class="pos-kbd-hint">F9</kbd>
                             </button>
                         </div>
                     </div>
@@ -7767,6 +7784,6 @@
     <script src="assets/js/supabase-cloud.js"></script>
     <script src="assets/js/auth.js"></script>
     <script src="assets/js/global-save-engine.js?v=1.6.0"></script>
-    <script src="assets/js/app.js?v=3.2.0"></script>
+    <script src="assets/js/app.js?v=4.15.0"></script>
 </body>
 </html>

@@ -139,6 +139,11 @@
         categoriaActiva: 'todas',
         filtroBusqueda: '',
         modoMonedaPOS: 'dual', // 'dual', 'usd', 'ves'
+        modoGestionPOS: false,
+        vistaPOS: 'cards', // 'cards' | 'list'
+        ventasEnEspera: [],
+        _cacheFrecuentesPOS: null,
+        _posShortcutsBound: false,
         
         // Estado de Inventario y Master Baker
         subViewProduccion: 'recetas', // 'recetas', 'ordenes', 'mermas'
@@ -494,6 +499,10 @@
                     try { window.ViasaAgendaEngine.actualizarBadgeSidebar(); } catch (e) {}
                 }
                 try { this.initClock(); } catch (e) {}
+                try { this.cargarVentasEnEsperaPOS(); } catch (e) {}
+                try { this.cargarFrecuentesPOS(); } catch (e) {}
+                try { this.inicializarAtajosTecladoPOS(); } catch (e) {}
+                try { this.aplicarPermisosPOSUI(); } catch (e) {}
                 try { this.renderPOSCategories(); } catch (e) {}
                 try { this.renderPOSProducts(); } catch (e) {}
                 try { this.renderCart(); } catch (e) {}
@@ -1466,6 +1475,7 @@
                     }
                 });
 
+                try { this.aplicarPermisosPOSUI(); } catch (e) {}
                 this.renderDashboard();
             } catch (errPerm) {
                 console.warn('[aplicarPermisosUsuario] Advertencia no bloqueante:', errPerm);
@@ -2412,10 +2422,13 @@
 
             try {
                 if (viewName === 'dashboard') this.renderDashboard();
-                if (viewName === 'pos') { 
-                    this.renderPOSCategories(); 
-                    this.renderPOSProducts(); 
-                    this.renderCart(); 
+                if (viewName === 'pos') {
+                    this.aplicarPermisosPOSUI();
+                    this.actualizarBadgeVentasEnEspera();
+                    this.cargarFrecuentesPOS();
+                    this.renderPOSCategories();
+                    this.renderPOSProducts();
+                    this.renderCart();
                     if (window.ViasaImageResolver && typeof window.ViasaImageResolver.hydrateProductsMedia === 'function') {
                         window.ViasaImageResolver.hydrateProductsMedia(this.productos).then(() => {
                             this.renderPOSProducts();
@@ -3645,8 +3658,67 @@
         },
 
         // ==============================================================
-        // 4. MÓDULO: PUNTO DE VENTA (POS) TÁCTIL Y MULTIDIVISA
+        // 4. MÓDULO: PUNTO DE VENTA (POS) BOUTIQUE MULTIDIVISA Y ERGONÓMICO
         // ==============================================================
+        _escapeHtmlPOS(val) {
+            return String(val == null ? '' : val)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        },
+
+        puedeGestionarCatalogoPOS() {
+            if (!window.ViasaAuth || typeof window.ViasaAuth.hasPermission !== 'function') return true;
+            const authUser = (typeof window.ViasaAuth.getCurrentUser === 'function')
+                ? (window.ViasaAuth.getCurrentUser() || window.ViasaAuth.currentUser)
+                : window.ViasaAuth.currentUser;
+            const user = authUser || this.currentUser;
+            const rol = String(user?.rol || '').toLowerCase();
+            if (rol === 'master_senior' || rol === 'admin') return true;
+            if (typeof window.ViasaAuth.getNivelJerarquico === 'function' && window.ViasaAuth.getNivelJerarquico(rol) <= 2) return true;
+            return window.ViasaAuth.hasPermission('inventario');
+        },
+
+        aplicarPermisosPOSUI() {
+            const puedeGestionar = this.puedeGestionarCatalogoPOS();
+            const btnAdd = document.getElementById('btn-pos-add-rubro');
+            const btnManage = document.getElementById('btn-pos-manage-toggle');
+            const viewPos = document.getElementById('view-pos');
+
+            if (btnAdd) {
+                btnAdd.hidden = !puedeGestionar;
+                btnAdd.style.display = '';
+            }
+            if (btnManage) {
+                btnManage.hidden = !puedeGestionar;
+                btnManage.style.display = '';
+                btnManage.classList.toggle('active', Boolean(puedeGestionar && this.modoGestionPOS));
+                btnManage.setAttribute('aria-pressed', String(Boolean(puedeGestionar && this.modoGestionPOS)));
+            }
+            if (!puedeGestionar && this.modoGestionPOS) {
+                this.modoGestionPOS = false;
+                if (this.currentView === 'pos') this.renderPOSProducts();
+            }
+            if (viewPos) {
+                viewPos.classList.toggle('pos-manage-mode', Boolean(puedeGestionar && this.modoGestionPOS));
+            }
+        },
+
+        toggleModoGestionPOS(forceVal = null) {
+            if (!this.puedeGestionarCatalogoPOS()) {
+                this.modoGestionPOS = false;
+                this.aplicarPermisosPOSUI();
+                this.mostrarNotificacionToast('Modo Gestión protegido: requiere rol Administrativo o Master Senior.', 'warning');
+                return;
+            }
+            this.modoGestionPOS = (forceVal === null) ? !this.modoGestionPOS : Boolean(forceVal);
+            this.aplicarPermisosPOSUI();
+            this.renderPOSProducts();
+            if (window.ViasaAudio) window.ViasaAudio.playClick();
+        },
+
         cambiarModoMonedaPOS(modo) {
             this.modoMonedaPOS = modo;
             document.querySelectorAll('.curr-pill-btn').forEach(btn => {
@@ -3657,19 +3729,73 @@
             if (window.ViasaAudio) window.ViasaAudio.playClick();
         },
 
+        cambiarVistaPOS(mode) {
+            this.vistaPOS = (mode === 'list') ? 'list' : 'cards';
+            const btnCards = document.getElementById('btn-pos-view-cards');
+            const btnList = document.getElementById('btn-pos-view-list');
+            const grid = document.getElementById('pos-products-grid');
+            if (btnCards) btnCards.classList.toggle('active', this.vistaPOS === 'cards');
+            if (btnList) btnList.classList.toggle('active', this.vistaPOS === 'list');
+            if (grid) grid.classList.toggle('view-list', this.vistaPOS === 'list');
+            this.renderPOSProducts();
+            if (window.ViasaAudio) window.ViasaAudio.playClick();
+        },
+
+        async cargarFrecuentesPOS() {
+            try {
+                let ventas = [];
+                if (window.ViasaStorage && typeof window.ViasaStorage.obtenerColeccion === 'function') {
+                    ventas = await window.ViasaStorage.obtenerColeccion('ventas');
+                } else if (window.ViasaStorage && typeof window.ViasaStorage.obtenerTodos === 'function') {
+                    ventas = await window.ViasaStorage.obtenerTodos('ventas');
+                } else {
+                    const raw = localStorage.getItem('viasa_ventas');
+                    ventas = raw ? JSON.parse(raw) : [];
+                }
+                const counts = new Map();
+                if (Array.isArray(ventas)) {
+                    ventas.forEach(v => {
+                        if (!v || v.estado === 'anulada' || !Array.isArray(v.items)) return;
+                        v.items.forEach(it => {
+                            if (!it || !it.id) return;
+                            counts.set(it.id, (counts.get(it.id) || 0) + (Number(it.cantidad) || 1));
+                        });
+                    });
+                }
+                this._cacheFrecuentesPOS = Array.from(counts.entries())
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([id]) => id);
+                if (this.currentView === 'pos' && this.categoriaActiva === 'frecuentes') {
+                    this.renderPOSProducts();
+                }
+            } catch (e) {
+                this._cacheFrecuentesPOS = [];
+            }
+        },
+
         renderPOSCategories() {
             const catContainer = document.getElementById('pos-categories');
             if (!catContainer) return;
 
-            let html = `<button class="pos-cat-pill ${this.categoriaActiva === 'todas' ? 'active' : ''}" onclick="ViasaApp.filtrarCategoria('todas')"><i class="fa-solid fa-border-all"></i> Todos</button>`;
-            
+            const totalProds = Array.isArray(this.productos) ? this.productos.length : 0;
+            let html = `
+                <button type="button" class="pos-cat-pill ${this.categoriaActiva === 'todas' ? 'active' : ''}" data-cat="todas" onclick="ViasaApp.filtrarCategoria('todas')">
+                    <span class="pos-cat-label">Todos</span>
+                    <span class="pos-cat-count">${totalProds}</span>
+                </button>
+                <button type="button" class="pos-cat-pill ${this.categoriaActiva === 'frecuentes' ? 'active' : ''}" data-cat="frecuentes" onclick="ViasaApp.filtrarCategoria('frecuentes')" title="Productos más facturados o activos con stock">
+                    <span class="pos-cat-label">&starf; Frecuentes</span>
+                </button>
+            `;
+
             const cats = (this.categorias && this.categorias.length > 0) ? this.categorias : (window.ViasaDatabase?.categorias || []);
             cats.filter(cat => cat.activo !== false && cat.estado !== 'oculto' && cat.estado !== 'inactivo').forEach(cat => {
                 const isActive = this.categoriaActiva === cat.id;
-                const borderStyle = cat.color ? `border-left: 3.5px solid ${cat.color};` : '';
+                const safeCatId = this._escapeHtmlPOS(cat.id);
+                const safeCatNom = this._escapeHtmlPOS(cat.nombre);
                 html += `
-                    <button class="pos-cat-pill ${isActive ? 'active' : ''}" style="${borderStyle}" onclick="ViasaApp.filtrarCategoria('${cat.id}')">
-                        <i class="fa-solid ${cat.icono || 'fa-tag'}"></i> ${cat.nombre}
+                    <button type="button" class="pos-cat-pill ${isActive ? 'active' : ''}" data-cat="${safeCatId}" title="${safeCatNom}" onclick="ViasaApp.filtrarCategoria('${safeCatId}')">
+                        <span class="pos-cat-label">${safeCatNom}</span>
                     </button>
                 `;
             });
@@ -3685,7 +3811,22 @@
         },
 
         filtrarPorBusqueda(query) {
-            this.filtroBusqueda = query.toLowerCase().trim();
+            const raw = String(query || '');
+            this.filtroBusqueda = raw.toLowerCase().trim();
+            const btnClear = document.getElementById('pos-search-clear');
+            if (btnClear) btnClear.hidden = raw.length === 0;
+            this.renderPOSProducts();
+        },
+
+        limpiarBusquedaPOS() {
+            const inp = document.getElementById('pos-search');
+            const btnClear = document.getElementById('pos-search-clear');
+            if (inp) {
+                inp.value = '';
+                inp.focus();
+            }
+            if (btnClear) btnClear.hidden = true;
+            this.filtroBusqueda = '';
             this.renderPOSProducts();
         },
 
@@ -3697,84 +3838,122 @@
             }
         },
 
+        renderPOSCatalog() {
+            this.renderPOSCategories();
+            this.renderPOSProducts();
+        },
+
+        _renderCardQtyControlHtml(prodId, prodName, cartQty) {
+            const safeId = this._escapeHtmlPOS(prodId);
+            const safeName = this._escapeHtmlPOS(prodName);
+            if (cartQty > 0) {
+                return `
+                    <div class="pos-inline-stepper">
+                        <button type="button" class="pos-step-btn" onclick="event.stopPropagation(); ViasaApp.modificarCantidadCarrito('${safeId}', -1)" title="Restar 1 unidad" aria-label="Restar ${safeName}">&minus;</button>
+                        <span class="pos-step-val">${cartQty}</span>
+                        <button type="button" class="pos-step-btn" onclick="event.stopPropagation(); ViasaApp.modificarCantidadCarrito('${safeId}', 1)" title="Sumar 1 unidad" aria-label="Sumar ${safeName}">+</button>
+                    </div>
+                `;
+            }
+            return `<button type="button" class="pos-card-add-circle" onclick="event.stopPropagation(); ViasaApp.agregarAlCarrito('${safeId}')" title="Agregar ${safeName}" aria-label="Agregar ${safeName}">+</button>`;
+        },
+
         renderPOSProducts() {
             const grid = document.getElementById('pos-products-grid');
             if (!grid) return;
 
-            let lista = this.productos;
+            grid.classList.toggle('view-list', this.vistaPOS === 'list');
+            const btnCards = document.getElementById('btn-pos-view-cards');
+            const btnList = document.getElementById('btn-pos-view-list');
+            if (btnCards) btnCards.classList.toggle('active', this.vistaPOS !== 'list');
+            if (btnList) btnList.classList.toggle('active', this.vistaPOS === 'list');
 
-            if (this.categoriaActiva !== 'todas') {
+            let lista = Array.isArray(this.productos) ? this.productos.slice() : [];
+
+            if (this.categoriaActiva === 'frecuentes') {
+                const rankedIds = Array.isArray(this._cacheFrecuentesPOS) ? this._cacheFrecuentesPOS : [];
+                if (rankedIds.length > 0) {
+                    const porId = new Map(lista.map(p => [p.id, p]));
+                    const frecuentes = rankedIds.map(id => porId.get(id)).filter(Boolean);
+                    if (frecuentes.length > 0) {
+                        lista = frecuentes.slice(0, 12);
+                    } else {
+                        const conStock = lista.filter(p => (Number(p.stock) || 0) > 0);
+                        lista = (conStock.length > 0 ? conStock : lista).slice(0, 12);
+                    }
+                } else {
+                    const conStock = lista.filter(p => (Number(p.stock) || 0) > 0);
+                    lista = (conStock.length > 0 ? conStock : lista).slice(0, 12);
+                }
+            } else if (this.categoriaActiva !== 'todas') {
                 lista = lista.filter(p => p.categoria === this.categoriaActiva);
             }
 
             if (this.filtroBusqueda) {
-                lista = lista.filter(p => 
-                    p.nombre.toLowerCase().includes(this.filtroBusqueda) || 
-                    (p.codigoBarras && p.codigoBarras.includes(this.filtroBusqueda)) ||
-                    (p.barcode && p.barcode.includes(this.filtroBusqueda)) ||
-                    (p.sku && p.sku.toLowerCase().includes(this.filtroBusqueda))
+                lista = lista.filter(p =>
+                    (p.nombre || '').toLowerCase().includes(this.filtroBusqueda) ||
+                    (p.codigoBarras && String(p.codigoBarras).toLowerCase().includes(this.filtroBusqueda)) ||
+                    (p.barcode && String(p.barcode).toLowerCase().includes(this.filtroBusqueda)) ||
+                    (p.sku && String(p.sku).toLowerCase().includes(this.filtroBusqueda)) ||
+                    (p.codigoSKU && String(p.codigoSKU).toLowerCase().includes(this.filtroBusqueda))
                 );
             }
 
             if (lista.length === 0) {
                 grid.innerHTML = `
-                    <div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--text-muted);">
-                        <i class="fa-solid fa-bread-slice" style="font-size: 2.5rem; margin-bottom: 10px; display: block;"></i>
-                        No se encontraron productos en esta categoría.
+                    <div class="pos-grid-empty">
+                        <i class="fa-solid fa-bread-slice" aria-hidden="true"></i>
+                        <p>No se encontraron productos para mostrar.</p>
                     </div>
                 `;
                 return;
             }
 
-            grid.innerHTML = lista.map(p => {
-                const precioBs = (p.precioUSD * this.tasaBCV).toFixed(2);
-                const taxBadge = p.exentoIVA ? 
-                    `<span class="pos-tax-tag exento" title="Exento de IVA SENIAT">(E) Exento</span>` : 
-                    `<span class="pos-tax-tag iva" title="Gravado con 16% IVA SENIAT">(G) +16%</span>`;
+            const puedeGestionar = this.puedeGestionarCatalogoPOS();
+            const showManage = Boolean(this.modoGestionPOS && puedeGestionar);
+            const tasa = Number(this.tasaBCV) || 36.85;
 
-                const skuDisplay = p.sku || p.codigoSKU || (p.id ? `PNV-${p.id.toUpperCase().slice(0, 8)}` : 'PNV-PROD');
-                const barcodeDigits = p.codigoBarras || p.barcode || p.sku || 'SIN CÓDIGO';
+            grid.innerHTML = lista.map(p => {
+                const safeId = this._escapeHtmlPOS(p.id);
+                const safeNom = this._escapeHtmlPOS(p.nombre || 'Producto');
+                const precioUSD = Number(p.precioUSD) || 0;
+                const precioBs = (precioUSD * tasa).toFixed(2);
+                const taxPill = p.exentoIVA
+                    ? `<span class="pos-tax-tag exento" title="Exento de IVA SENIAT">(E)</span>`
+                    : `<span class="pos-tax-tag iva" title="Gravado con 16% IVA SENIAT">(G)</span>`;
+
+                const skuRaw = p.sku || p.codigoSKU || (p.id ? `PNV-${String(p.id).toUpperCase().slice(0, 8)}` : 'PNV-PROD');
+                const skuDisplay = this._escapeHtmlPOS(skuRaw);
 
                 const rawImg = p.imagen || p.fotoUrl || p.foto || p.imageUrl || p.imagen_producto || p.foto_url;
-                let resolvedImg = window.ViasaImageResolver ? window.ViasaImageResolver.resolve(rawImg) : (window.ViasaMediaStorage ? window.ViasaMediaStorage.resolveUrl(rawImg) : rawImg);
-                if ((!resolvedImg || resolvedImg.startsWith('viasa-media://')) && p.sku && window.ViasaImageResolver) {
+                let resolvedImg = window.ViasaImageResolver
+                    ? window.ViasaImageResolver.resolve(rawImg)
+                    : (window.ViasaMediaStorage ? window.ViasaMediaStorage.resolveUrl(rawImg) : rawImg);
+                if ((!resolvedImg || String(resolvedImg).startsWith('viasa-media://')) && p.sku && window.ViasaImageResolver) {
                     resolvedImg = window.ViasaImageResolver.resolve(p.sku);
                 }
 
-                let mediaDisplay = '';
-                if (resolvedImg && !resolvedImg.startsWith('viasa-media://')) {
-                    mediaDisplay = `<img src="${resolvedImg}" alt="${p.nombre}" class="pos-card-thumb-img" onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\\'pos-card-thumb-fallback\\'>${p.icono || '🍞'}</div>';">`;
-                } else if (p.icono) {
-                    mediaDisplay = `<div class="pos-card-thumb-fallback">${p.icono}</div>`;
-                } else {
-                    mediaDisplay = `<div class="pos-card-thumb-fallback">🍞</div>`;
-                }
+                const hasImg = Boolean(resolvedImg && !String(resolvedImg).startsWith('viasa-media://'));
+                const iconoFallback = this._escapeHtmlPOS(p.icono || '🍞');
+                const mediaDisplay = hasImg
+                    ? `<img src="${this._escapeHtmlPOS(resolvedImg)}" alt="${safeNom}" class="pos-card-thumb-img" onerror="this.onerror=null; this.parentElement.querySelectorAll('img').forEach(im=>im.remove()); this.parentElement.insertAdjacentHTML('afterbegin','<div class=\\'pos-card-thumb-fallback\\'>${iconoFallback}</div>');">`
+                    : `<div class="pos-card-thumb-fallback">${iconoFallback}</div>`;
 
-                // Cantidad en mostrador / carrito
                 const cartItem = this.cart.find(c => c.id === p.id);
                 const cartQty = cartItem ? cartItem.cantidad : 0;
-                const cartBadgeHtml = cartQty > 0 ? 
-                    `<div class="pos-card-cart-qty-badge badge-pop-anim" id="pos-card-qty-${p.id}">x${cartQty}</div>` : '';
+                const cartBadgeHtml = cartQty > 0
+                    ? `<span class="pos-card-cart-qty-badge badge-pop-anim" id="pos-card-qty-${safeId}">&times;${cartQty}</span>`
+                    : '';
 
-                // Semáforo de stock: verde si > 10, ámbar si <= 10 y > 0, rojo si 0
                 const stockVal = Number(p.stock) || 0;
-                let stockClass = 'stock-optimo';
-                if (stockVal <= 0) {
-                    stockClass = 'stock-agotado';
-                } else if (stockVal <= 10) {
-                    stockClass = 'stock-medio';
-                }
+                const isAgotado = stockVal <= 0;
+                const stockClass = isAgotado ? 'stock-agotado' : 'stock-optimo';
 
-                // Presentación / Peso discreto y unidad corta de Stock
                 let presentacionTexto = (p.presentacion || p.presentacion_peso || p.peso || '').trim();
                 let unidadRaw = (p.unidad || 'UND').trim();
                 let unidadCorta = unidadRaw;
-
-                // Si la unidad contiene descripción larga o números (ej. "Empaque Familiar 650 gr", "Paquete 500g", etc.)
                 if (unidadRaw.length > 5 || /\d/.test(unidadRaw)) {
-                    if (!presentacionTexto) {
-                        presentacionTexto = unidadRaw;
-                    }
+                    if (!presentacionTexto) presentacionTexto = unidadRaw;
                     if (/paq/i.test(unidadRaw)) unidadCorta = 'PAQ';
                     else if (/bolsa/i.test(unidadRaw)) unidadCorta = 'BOLSA';
                     else if (/bandeja/i.test(unidadRaw)) unidadCorta = 'BAND';
@@ -3786,59 +3965,76 @@
                     unidadCorta = unidadCorta.slice(0, 4).toUpperCase();
                 }
 
-                // Precios bimonetarios claros y contrastados
-                let priceDisplay = '';
+                const stockLabel = isAgotado ? 'Agotado' : `${stockVal} ${this._escapeHtmlPOS(unidadCorta)}`;
+
+                let priceHtml = '';
                 if (this.modoMonedaPOS === 'usd') {
-                    priceDisplay = `<span class="pos-card-price-usd">$${p.precioUSD.toFixed(2)}</span>`;
+                    priceHtml = `<span class="pos-card-price-main">$${precioUSD.toFixed(2)}</span>`;
                 } else if (this.modoMonedaPOS === 'ves') {
-                    priceDisplay = `<span class="pos-card-price-bs" style="font-size: 16px; font-weight: 800;">Bs. ${precioBs}</span>`;
+                    priceHtml = `<span class="pos-card-price-main">Bs. ${precioBs}</span>`;
                 } else {
-                    priceDisplay = `
-                        <span class="pos-card-price-usd">$${p.precioUSD.toFixed(2)}</span>
-                        <span class="pos-card-price-bs">Bs. ${precioBs}</span>
+                    priceHtml = `
+                        <span class="pos-card-price-main">$${precioUSD.toFixed(2)}</span>
+                        <span class="pos-card-price-sec">Bs. ${precioBs}</span>
+                    `;
+                }
+
+                const manageHtml = showManage ? `
+                    <div class="pos-card-admin-float" onclick="event.stopPropagation()">
+                        <button type="button" class="pos-card-mgmt-btn" onclick="event.stopPropagation(); ViasaApp.abrirModalEtiquetaProducto('${safeId}')" title="Ver QR / Etiqueta de ${safeNom}" aria-label="Ver QR de ${safeNom}">
+                            <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="pos-card-mgmt-btn" onclick="event.stopPropagation(); ViasaApp.abrirModalPOSEditarProducto('${safeId}')" title="Editar ${safeNom}" aria-label="Editar ${safeNom}">
+                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="pos-card-mgmt-btn is-delete" onclick="event.stopPropagation(); ViasaApp.eliminarProductoPOS('${safeId}')" title="Eliminar ${safeNom}" aria-label="Eliminar ${safeNom}">
+                            <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                ` : '';
+
+                const qtySlotHtml = this._renderCardQtyControlHtml(p.id, p.nombre, cartQty);
+
+                if (this.vistaPOS === 'list') {
+                    return `
+                        <div class="pos-product-row ${cartQty > 0 ? 'in-cart' : ''}" id="pos-card-${safeId}" data-prod-id="${safeId}" onclick="ViasaApp.agregarAlCarrito('${safeId}')">
+                            <div class="pos-row-thumb">${mediaDisplay}</div>
+                            <div class="pos-row-meta">
+                                <div class="pos-row-title" title="${safeNom}">${safeNom}</div>
+                                <div class="pos-row-sku">${skuDisplay}${presentacionTexto ? ` &middot; ${this._escapeHtmlPOS(presentacionTexto)}` : ''}</div>
+                            </div>
+                            <div class="pos-row-badges">
+                                ${taxPill}
+                                <span class="pos-card-stock-indicator ${stockClass}">${stockLabel}</span>
+                                ${cartBadgeHtml}
+                            </div>
+                            ${manageHtml}
+                            <div class="pos-row-prices">${priceHtml}</div>
+                            <div class="pos-card-qty-slot" onclick="event.stopPropagation()">
+                                ${qtySlotHtml}
+                            </div>
+                        </div>
                     `;
                 }
 
                 return `
-                    <div class="pos-product-card" id="pos-card-${p.id}" onclick="ViasaApp.agregarAlCarrito('${p.id}')">
-                        <!-- 1. Cinta Superior Técnica (Adentro de la ficha) -->
-                        <div class="pos-card-top-bar">
-                            <div class="pos-card-fiscal-sku-group">
-                                ${taxBadge}
-                                <span class="pos-card-sku-badge" title="Código SKU">${skuDisplay}</span>
-                            </div>
-                            <div class="pos-card-admin-actions" onclick="event.stopPropagation()">
-                                <button type="button" class="btn-card-touch-action barcode" onclick="event.stopPropagation(); ViasaApp.abrirModalEtiquetaProducto('${p.id}')" title="Ver código de barras, QR e imprimir etiqueta">
-                                    <i class="fa-solid fa-barcode"></i> QR
-                                </button>
-                                <button type="button" class="btn-card-touch-action edit" onclick="event.stopPropagation(); ViasaApp.abrirModalPOSEditarProducto('${p.id}')" title="Modificar ${p.nombre}">
-                                    <i class="fa-solid fa-pen"></i>
-                                </button>
-                                <button type="button" class="btn-card-touch-action delete" onclick="event.stopPropagation(); ViasaApp.eliminarProductoPOS('${p.id}')" title="Eliminar ${p.nombre}">
-                                    <i class="fa-solid fa-trash-can"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- 2. Cuerpo Central: Imagen (68x68) + Nombre Completo + Precios + Stock Integrado (Adentro de la ficha) -->
-                        <div class="pos-card-main-body">
-                            <div class="pos-card-media-box">
-                                ${mediaDisplay}
+                    <div class="pos-product-card ${cartQty > 0 ? 'in-cart' : ''}" id="pos-card-${safeId}" data-prod-id="${safeId}" onclick="ViasaApp.agregarAlCarrito('${safeId}')">
+                        <div class="pos-card-media-box">
+                            ${mediaDisplay}
+                            <div class="pos-media-top-left">${taxPill}</div>
+                            <div class="pos-media-top-right">
+                                <span class="pos-card-stock-indicator ${stockClass}" title="Stock disponible: ${stockVal} ${this._escapeHtmlPOS(unidadCorta)}">${stockLabel}</span>
                                 ${cartBadgeHtml}
                             </div>
-                            <div class="pos-card-info-box">
-                                <h4 class="pos-card-product-title" title="${p.nombre}">${p.nombre}</h4>
-                                ${presentacionTexto ? `<div class="pos-card-product-sub" title="${presentacionTexto}">${presentacionTexto}</div>` : ''}
-                                
-                                <!-- Fila de Precios + Stock Integrado Adentro -->
-                                <div class="pos-card-pricing-row">
-                                    <div class="pos-card-price-values">
-                                        ${priceDisplay}
-                                    </div>
-                                    <!-- BADGE DE STOCK ADENTRO DE LA FICHA -->
-                                    <span class="pos-card-stock-indicator ${stockClass}" title="Stock disponible: ${stockVal} ${unidadCorta}">
-                                        📦 Stock: <strong>${stockVal} ${unidadCorta}</strong>
-                                    </span>
+                            ${manageHtml}
+                        </div>
+                        <div class="pos-card-body">
+                            <div class="pos-card-sku-line" title="SKU: ${skuDisplay}">${skuDisplay}</div>
+                            <h4 class="pos-card-product-title" title="${safeNom}">${safeNom}</h4>
+                            <div class="pos-card-footer">
+                                <div class="pos-card-price-values">${priceHtml}</div>
+                                <div class="pos-card-qty-slot" onclick="event.stopPropagation()">
+                                    ${qtySlotHtml}
                                 </div>
                             </div>
                         </div>
@@ -3848,7 +4044,7 @@
         },
 
         // ====================================================================
-        // FEEDBACK AUDITIVO TÁCTIL (WEB AUDIO API CERO LATENCIA) Y BADGES REACTIVOS
+        // FEEDBACK AUDITIVO TÁCTIL (WEB AUDIO API CERO LATENCIA) Y SINCRONIZACIÓN VIVA
         // ====================================================================
 
         reproducirTouchPop() {
@@ -3881,23 +4077,415 @@
         actualizarBadgeTarjetaPOS(productoId, cantidad) {
             const card = document.getElementById(`pos-card-${productoId}`);
             if (!card) return;
-            const mediaBox = card.querySelector('.pos-card-media-box');
-            if (!mediaBox) return;
+            const qtyNum = Math.max(0, Number(cantidad) || 0);
+            const prod = Array.isArray(this.productos) ? this.productos.find(p => p.id === productoId) : null;
+            const prodName = prod ? prod.nombre : productoId;
 
-            let badge = mediaBox.querySelector('.pos-card-cart-qty-badge');
-            if (cantidad > 0) {
+            card.classList.toggle('in-cart', qtyNum > 0);
+
+            const qtySlot = card.querySelector('.pos-card-qty-slot');
+            if (qtySlot) {
+                qtySlot.innerHTML = this._renderCardQtyControlHtml(productoId, prodName, qtyNum);
+            }
+
+            const topRight = card.querySelector('.pos-media-top-right') || card.querySelector('.pos-row-badges');
+            if (!topRight) return;
+
+            let badge = topRight.querySelector('.pos-card-cart-qty-badge');
+            if (qtyNum > 0) {
                 if (!badge) {
-                    badge = document.createElement('div');
+                    badge = document.createElement('span');
                     badge.id = `pos-card-qty-${productoId}`;
                     badge.className = 'pos-card-cart-qty-badge';
-                    mediaBox.appendChild(badge);
+                    topRight.appendChild(badge);
                 }
-                badge.textContent = `x${cantidad}`;
+                badge.innerHTML = `&times;${qtyNum}`;
                 badge.classList.remove('badge-pop-anim');
-                void badge.offsetWidth; // Recalcular reflow para reiniciar animación pop
+                void badge.offsetWidth;
                 badge.classList.add('badge-pop-anim');
             } else if (badge) {
                 badge.remove();
+            }
+        },
+
+        syncAllPOSCardsWithCart() {
+            const grid = document.getElementById('pos-products-grid');
+            if (!grid) return;
+            const qtyById = new Map((this.cart || []).map(c => [c.id, c.cantidad]));
+            grid.querySelectorAll('[data-prod-id]').forEach(node => {
+                const pid = node.getAttribute('data-prod-id');
+                if (!pid) return;
+                const targetQty = qtyById.get(pid) || 0;
+                const currentInCart = node.classList.contains('in-cart');
+                const currentStepVal = node.querySelector('.pos-step-val')?.textContent?.trim();
+                const currentQtyShown = currentInCart ? (Number(currentStepVal) || 0) : 0;
+                if (targetQty !== currentQtyShown || (targetQty > 0 && !node.querySelector('.pos-inline-stepper'))) {
+                    this.actualizarBadgeTarjetaPOS(pid, targetQty);
+                }
+            });
+        },
+
+        cargarVentasEnEsperaPOS() {
+            try {
+                let stored = null;
+                if (window.ViasaStorage && typeof window.ViasaStorage.getItem === 'function') {
+                    stored = window.ViasaStorage.getItem('pos_ventas_espera', []);
+                } else {
+                    const raw = localStorage.getItem('viasa_pos_ventas_espera');
+                    stored = raw ? JSON.parse(raw) : [];
+                }
+                this.ventasEnEspera = Array.isArray(stored) ? stored : [];
+            } catch (e) {
+                this.ventasEnEspera = [];
+            }
+            this.actualizarBadgeVentasEnEspera();
+        },
+
+        guardarVentasEnEsperaPOS() {
+            try {
+                if (window.ViasaStorage && typeof window.ViasaStorage.setItem === 'function') {
+                    window.ViasaStorage.setItem('pos_ventas_espera', this.ventasEnEspera || []);
+                } else {
+                    localStorage.setItem('viasa_pos_ventas_espera', JSON.stringify(this.ventasEnEspera || []));
+                }
+            } catch (e) {
+                console.warn('[POS Espera] No se pudo guardar cola de espera:', e);
+            }
+        },
+
+        actualizarBadgeVentasEnEspera() {
+            const btnHeld = document.getElementById('btn-pos-held-list');
+            const count = Array.isArray(this.ventasEnEspera) ? this.ventasEnEspera.length : 0;
+            if (btnHeld) {
+                btnHeld.hidden = count === 0;
+                btnHeld.textContent = `En espera (${count})`;
+            }
+            if (count === 0) this.cerrarPopoverVentasEnEspera();
+        },
+
+        pausarVentaEnEspera() {
+            if (!Array.isArray(this.cart) || this.cart.length === 0) {
+                this.mostrarNotificacionToast('Agrega al menos un producto para pausar la cuenta en espera.', 'info');
+                return;
+            }
+            const t = this.calcularTotalesCarrito();
+            const totalItems = this.cart.reduce((acc, it) => acc + (Number(it.cantidad) || 0), 0);
+            const hora = new Date().toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
+            const resumeLabel = this.cart.slice(0, 2).map(it => `${it.cantidad}x ${it.nombre}`).join(', ') + (this.cart.length > 2 ? ` (+${this.cart.length - 2})` : '');
+
+            const entry = {
+                id: `HOLD-${Date.now()}`,
+                hora,
+                itemsCount: totalItems,
+                totalUSD: t.totalUSD,
+                resumen: resumeLabel,
+                items: JSON.parse(JSON.stringify(this.cart))
+            };
+
+            if (!Array.isArray(this.ventasEnEspera)) this.ventasEnEspera = [];
+            this.ventasEnEspera.unshift(entry);
+            this.guardarVentasEnEsperaPOS();
+
+            this.cart = [];
+            this.cerrarPopoverVentasEnEspera();
+            this.renderCart();
+            this.actualizarBadgeVentasEnEspera();
+            if (window.ViasaAudio) window.ViasaAudio.playClick();
+            this.mostrarNotificacionToast(`Cuenta pausada en espera (${totalItems} ítems • $${t.totalUSD.toFixed(2)}).`, 'info');
+        },
+
+        manejarClicVentasEnEspera() {
+            const lista = Array.isArray(this.ventasEnEspera) ? this.ventasEnEspera : [];
+            if (lista.length === 0) return;
+            if (lista.length === 1 && (!Array.isArray(this.cart) || this.cart.length === 0)) {
+                this.recuperarVentaEnEspera(lista[0].id);
+                return;
+            }
+            const pop = document.getElementById('pos-held-popover');
+            if (!pop) return;
+            if (!pop.hidden) {
+                this.cerrarPopoverVentasEnEspera();
+            } else {
+                this.renderPopoverVentasEnEspera();
+            }
+        },
+
+        renderPopoverVentasEnEspera() {
+            const pop = document.getElementById('pos-held-popover');
+            if (!pop) return;
+            const lista = Array.isArray(this.ventasEnEspera) ? this.ventasEnEspera : [];
+            if (lista.length === 0) {
+                pop.hidden = true;
+                pop.innerHTML = '';
+                return;
+            }
+            pop.innerHTML = `
+                <div class="pos-held-popover-head">
+                    <span>Cuentas en Espera (${lista.length})</span>
+                    <button type="button" onclick="ViasaApp.cerrarPopoverVentasEnEspera()" aria-label="Cerrar">&times;</button>
+                </div>
+                <div class="pos-held-popover-list">
+                    ${lista.map(h => `
+                        <div class="pos-held-row">
+                            <div class="pos-held-row-info" onclick="ViasaApp.recuperarVentaEnEspera('${this._escapeHtmlPOS(h.id)}')">
+                                <div class="pos-held-row-top">
+                                    <strong>${h.itemsCount} ${h.itemsCount === 1 ? 'ítem' : 'ítems'} &bull; $${Number(h.totalUSD || 0).toFixed(2)}</strong>
+                                    <span>${this._escapeHtmlPOS(h.hora || '')}</span>
+                                </div>
+                                <div class="pos-held-row-sub">${this._escapeHtmlPOS(h.resumen || 'Carrito pausado')}</div>
+                            </div>
+                            <button type="button" class="pos-held-restore-btn" onclick="ViasaApp.recuperarVentaEnEspera('${this._escapeHtmlPOS(h.id)}')" title="Recuperar en mostrador">Recuperar</button>
+                            <button type="button" class="pos-held-del-btn" onclick="ViasaApp.descartarVentaEnEspera('${this._escapeHtmlPOS(h.id)}')" title="Descartar cuenta">&times;</button>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            pop.hidden = false;
+        },
+
+        cerrarPopoverVentasEnEspera() {
+            const pop = document.getElementById('pos-held-popover');
+            if (pop) pop.hidden = true;
+        },
+
+        recuperarVentaEnEspera(holdId) {
+            const lista = Array.isArray(this.ventasEnEspera) ? this.ventasEnEspera : [];
+            const idx = lista.findIndex(h => h.id === holdId);
+            if (idx === -1) return;
+            const target = lista[idx];
+
+            if (Array.isArray(this.cart) && this.cart.length > 0) {
+                const tCur = this.calcularTotalesCarrito();
+                const curItems = this.cart.reduce((acc, it) => acc + (Number(it.cantidad) || 0), 0);
+                lista.push({
+                    id: `HOLD-${Date.now()}-AUTO`,
+                    hora: new Date().toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' }),
+                    itemsCount: curItems,
+                    totalUSD: tCur.totalUSD,
+                    resumen: this.cart.slice(0, 2).map(it => `${it.cantidad}x ${it.nombre}`).join(', '),
+                    items: JSON.parse(JSON.stringify(this.cart))
+                });
+            }
+
+            lista.splice(idx, 1);
+            this.ventasEnEspera = lista;
+            this.guardarVentasEnEsperaPOS();
+
+            this.cart = Array.isArray(target.items) ? JSON.parse(JSON.stringify(target.items)) : [];
+            this.cerrarPopoverVentasEnEspera();
+            this.renderCart();
+            this.actualizarBadgeVentasEnEspera();
+            if (window.ViasaAudio) window.ViasaAudio.playClick();
+            this.mostrarNotificacionToast(`Venta en espera recuperada (${target.itemsCount || this.cart.length} ítems).`, 'success');
+        },
+
+        descartarVentaEnEspera(holdId) {
+            this.ventasEnEspera = (this.ventasEnEspera || []).filter(h => h.id !== holdId);
+            this.guardarVentasEnEsperaPOS();
+            this.actualizarBadgeVentasEnEspera();
+            this.renderPopoverVentasEnEspera();
+        },
+
+        inicializarAtajosTecladoPOS() {
+            if (this._posShortcutsBound) return;
+            this._posShortcutsBound = true;
+
+            document.addEventListener('keydown', (e) => {
+                if (this.currentView !== 'pos') return;
+                const viewPos = document.getElementById('view-pos');
+                if (!viewPos || !viewPos.classList.contains('active')) return;
+
+                const lockEl = document.getElementById('modal-lock-screen');
+                if (lockEl && !lockEl.classList.contains('hidden') && lockEl.style.display === 'flex') return;
+                if (document.querySelector('.viasa-modal.active, .modal.active, #modal-pos-historial-ventas')) return;
+
+                const activeEl = document.activeElement;
+                const activeTag = activeEl ? activeEl.tagName.toUpperCase() : '';
+                const activeId = activeEl ? activeEl.id : '';
+                const typingInForeignInput = (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') && activeId !== 'pos-search';
+
+                if (e.key === 'F2') {
+                    e.preventDefault();
+                    const searchEl = document.getElementById('pos-search');
+                    if (searchEl) {
+                        searchEl.focus();
+                        searchEl.select();
+                    }
+                    return;
+                }
+
+                if (e.key === 'F4') {
+                    e.preventDefault();
+                    this.abrirLectorCamaraPOS();
+                    return;
+                }
+
+                if (e.key === 'F9') {
+                    e.preventDefault();
+                    if (Array.isArray(this.cart) && this.cart.length > 0) {
+                        this.abrirCobroModal();
+                    }
+                    return;
+                }
+
+                if (e.key === 'Escape' && !typingInForeignInput) {
+                    const pop = document.getElementById('pos-held-popover');
+                    if (pop && !pop.hidden) {
+                        e.preventDefault();
+                        this.cerrarPopoverVentasEnEspera();
+                        return;
+                    }
+                    if (this.filtroBusqueda) {
+                        e.preventDefault();
+                        this.limpiarBusquedaPOS();
+                        return;
+                    }
+                    if (this.modoGestionPOS) {
+                        e.preventDefault();
+                        this.toggleModoGestionPOS(false);
+                    }
+                }
+            });
+        },
+
+        async abrirHistorialVentasPOS() {
+            const prev = document.getElementById('modal-pos-historial-ventas');
+            if (prev) prev.remove();
+
+            let ventas = [];
+            try {
+                if (window.ViasaStorage?.obtenerColeccion) {
+                    ventas = await window.ViasaStorage.obtenerColeccion('ventas');
+                } else if (window.ViasaStorage?.obtenerTodos) {
+                    ventas = await window.ViasaStorage.obtenerTodos('ventas');
+                } else {
+                    const raw = localStorage.getItem('viasa_ventas');
+                    ventas = raw ? JSON.parse(raw) : [];
+                }
+            } catch (e) {
+                console.error(e);
+            }
+
+            ventas = Array.isArray(ventas) ? ventas.slice() : [];
+            ventas.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+            const modal = document.createElement('div');
+            modal.id = 'modal-pos-historial-ventas';
+            modal.style.cssText = 'position:fixed; inset:0; z-index:9999; background:rgba(30,19,13,0.62); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:16px;';
+            modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+
+            modal.innerHTML = `
+                <div style="width:100%; max-width:860px; max-height:90vh; background:#FFFFFF; border:1.5px solid #3B2316; border-radius:16px; display:flex; flex-direction:column; overflow:hidden; color:#111111; box-shadow:0 20px 44px rgba(30,19,13,0.22);">
+                    <div style="background:#F7F3EC; border-bottom:1px solid #E6DDD0; padding:14px 20px; display:flex; justify-content:space-between; align-items:center;">
+                        <h3 style="margin:0; font-size:15.5px; font-weight:800; color:#1E130D;"><i class="fa-solid fa-receipt" style="color:#3B2316; margin-right:6px;"></i> Historial de Ventas y Facturas Emitidas (${ventas.length})</h3>
+                        <button type="button" id="btn-close-pos-historial" onclick="document.getElementById('modal-pos-historial-ventas')?.remove()" style="background:#EDE5D8; border:1px solid #D8CCBA; color:#1E130D; width:30px; height:30px; border-radius:8px; font-weight:800; cursor:pointer;">&times;</button>
+                    </div>
+                    <div style="padding:16px 20px; overflow-y:auto; flex:1 1 auto;">
+                        ${ventas.length === 0 ? `
+                            <div style="text-align:center; padding:40px; color:#6E5D52;">
+                                <i class="fa-solid fa-receipt" style="font-size:2.4rem; color:#6E5D52; margin-bottom:12px; display:block;"></i>
+                                <p style="font-weight:700; color:#1E130D;">No hay ventas registradas en el Punto de Venta todavía.</p>
+                            </div>
+                        ` : `
+                            <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+                                <thead>
+                                    <tr style="border-bottom:2px solid #E6DDD0; color:#6E5D52; text-align:left;">
+                                        <th style="padding:8px 6px;">Factura / Ticket</th>
+                                        <th style="padding:8px 6px;">Fecha / Hora</th>
+                                        <th style="padding:8px 6px;">Cliente</th>
+                                        <th style="padding:8px 6px; text-align:right;">Total ($ USD)</th>
+                                        <th style="padding:8px 6px; text-align:right;">Total (Bs.)</th>
+                                        <th style="padding:8px 6px; text-align:center;">Estado</th>
+                                        <th style="padding:8px 6px; text-align:center;">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${ventas.slice(0, 50).map(v => {
+                                        const esAnulada = v.estado === 'anulada';
+                                        const fStr = new Date(v.fecha).toLocaleDateString('es-VE') + ' ' + new Date(v.fecha).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
+                                        const clienteNom = this._escapeHtmlPOS(v.cliente?.nombre || 'Cliente Final');
+                                        const safeVid = this._escapeHtmlPOS(v.id);
+                                        const safeNum = this._escapeHtmlPOS(v.numeroFactura || v.id);
+                                        return `
+                                            <tr style="border-bottom:1px solid #EFE8DD; ${esAnulada ? 'opacity:0.65; background:#FBECEC;' : ''}">
+                                                <td style="padding:8px 6px; font-weight:800; font-family:monospace; color:#1E130D;">${safeNum}</td>
+                                                <td style="padding:8px 6px; font-size:11.5px; color:#6E5D52;">${fStr}</td>
+                                                <td style="padding:8px 6px;"><strong>${clienteNom}</strong></td>
+                                                <td style="padding:8px 6px; text-align:right; font-weight:800; color:#1E130D; font-variant-numeric:tabular-nums;">$${(Number(v.totalUSD) || 0).toFixed(2)}</td>
+                                                <td style="padding:8px 6px; text-align:right; font-weight:600; color:#6E5D52; font-variant-numeric:tabular-nums;">Bs. ${(Number(v.totalBs) || 0).toLocaleString('es-VE', { minimumFractionDigits: 2 })}</td>
+                                                <td style="padding:8px 6px; text-align:center;">
+                                                    <span style="font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:999px; ${esAnulada ? 'background:#FBECEC; color:#9B2C2C;' : 'background:#EAF5EE; color:#1E6B45;'}">
+                                                        ${esAnulada ? 'Anulada' : 'Emitida'}
+                                                    </span>
+                                                </td>
+                                                <td style="padding:8px 6px; text-align:center;">
+                                                    <div style="display:flex; gap:6px; justify-content:center;">
+                                                        <button type="button" onclick="ViasaApp.reimprimirTicketVenta('${safeVid}')" title="Reimprimir Ticket Fiscal" style="background:#F7F3EC; color:#1E130D; border:1px solid #D8CCBA; border-radius:6px; padding:4px 8px; font-size:11px; font-weight:700; cursor:pointer;">
+                                                            <i class="fa-solid fa-print"></i>
+                                                        </button>
+                                                        ${!esAnulada ? `
+                                                            <button type="button" onclick="ViasaApp.anularVentaPOS('${safeVid}')" title="Anular Venta y Devolver Stock al Inventario" style="background:#FBECEC; color:#9B2C2C; border:1px solid rgba(155,44,44,0.3); border-radius:6px; padding:4px 8px; font-size:11px; font-weight:700; cursor:pointer;">
+                                                                <i class="fa-solid fa-ban"></i> Anular
+                                                            </button>
+                                                        ` : ''}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        `}
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        },
+
+        async anularVentaPOS(ventaId) {
+            if (!confirm(`¿Está seguro de anular la venta ${ventaId}?\nEl stock de los productos vendidos se reintegrará automáticamente y se actualizará el historial.`)) return;
+
+            let ventas = [];
+            if (window.ViasaStorage?.obtenerColeccion) {
+                ventas = await window.ViasaStorage.obtenerColeccion('ventas');
+            } else if (window.ViasaStorage?.obtenerTodos) {
+                ventas = await window.ViasaStorage.obtenerTodos('ventas');
+            }
+            const v = Array.isArray(ventas) ? ventas.find(x => x.id === ventaId) : null;
+            if (v) {
+                v.estado = 'anulada';
+                await window.ViasaStorage.guardarRegistro('ventas', v);
+                if (Array.isArray(v.items)) {
+                    for (const it of v.items) {
+                        const p = this.productos.find(prod => prod.id === it.id);
+                        if (p) {
+                            p.stock = (Number(p.stock) || 0) + (Number(it.cantidad) || 0);
+                            await window.ViasaStorage.guardarRegistro('productos', p);
+                        }
+                    }
+                }
+                await this.cargarFrecuentesPOS();
+                this.abrirHistorialVentasPOS();
+                this.renderPOSProducts();
+                this.mostrarNotificacionToast(`Venta ${ventaId} anulada con éxito y stock repuesto.`, 'warning');
+            }
+        },
+
+        async reimprimirTicketVenta(ventaId) {
+            let ventas = [];
+            if (window.ViasaStorage?.obtenerColeccion) {
+                ventas = await window.ViasaStorage.obtenerColeccion('ventas');
+            } else if (window.ViasaStorage?.obtenerTodos) {
+                ventas = await window.ViasaStorage.obtenerTodos('ventas');
+            }
+            const v = Array.isArray(ventas) ? ventas.find(x => x.id === ventaId) : null;
+            if (!v) return;
+            document.getElementById('modal-pos-historial-ventas')?.remove();
+            if (typeof this.abrirModalTicket === 'function') {
+                this.abrirModalTicket(v);
+            }
+            if (window.ViasaDriverFiscal && typeof window.ViasaDriverFiscal.imprimirTicket === 'function') {
+                window.ViasaDriverFiscal.imprimirTicket(v);
             }
         },
 
@@ -4967,72 +5555,92 @@
             const listEl = document.getElementById('pos-cart-items');
             const totalsBox = document.getElementById('pos-cart-totals-breakdown');
             const btnCheckout = document.getElementById('btn-checkout-pos');
+            const btnCashea = document.getElementById('btn-checkout-cashea');
+            const countBadge = document.getElementById('pos-cart-count-badge');
+
+            const totalUnits = Array.isArray(this.cart)
+                ? this.cart.reduce((acc, it) => acc + (Number(it.cantidad) || 0), 0)
+                : 0;
+            if (countBadge) {
+                countBadge.textContent = `${totalUnits} ${totalUnits === 1 ? 'ítem' : 'ítems'}`;
+            }
 
             if (!listEl) return;
 
             if (this.cart.length === 0) {
                 listEl.innerHTML = `
-                    <div style="text-align: center; padding: 40px 10px; color: var(--text-muted); font-style: italic;">
-                        <i class="fa-solid fa-cart-shopping" style="font-size: 2.2rem; margin-bottom: 8px; display: block; color: var(--border-color);"></i>
-                        Mostrador vacío.<br>Selecciona productos para facturar.
+                    <div class="pos-cart-empty-state">
+                        <div class="pos-cart-empty-illus" aria-hidden="true">
+                            <i class="fa-solid fa-bag-shopping"></i>
+                        </div>
+                        <div class="pos-cart-empty-title">Mostrador listo</div>
+                        <div class="pos-cart-empty-sub">Haz clic en un producto o escanea un código</div>
                     </div>
                 `;
                 if (totalsBox) {
                     totalsBox.innerHTML = `
                         <div class="pos-total-row">
-                            <span>Subtotal Exento (E):</span>
+                            <span>Subtotal Exento (E)</span>
                             <strong>$0.00 / Bs. 0.00</strong>
                         </div>
                         <div class="pos-total-row">
-                            <span>Base Imponible (G):</span>
+                            <span>Base Imponible (G)</span>
                             <strong>$0.00 / Bs. 0.00</strong>
                         </div>
                         <div class="pos-total-row">
-                            <span>IVA (16%):</span>
+                            <span>IVA (${this.ivaPorcentaje}%)</span>
                             <strong>$0.00 / Bs. 0.00</strong>
                         </div>
+                        <div class="pos-totals-divider"></div>
                         <div class="pos-total-row grand-total">
-                            <span>TOTAL USD ($):</span>
+                            <span>TOTAL USD</span>
                             <span>$0.00</span>
                         </div>
                         <div class="pos-total-row grand-total-bs">
-                            <span>TOTAL BCV (Bs):</span>
+                            <span>TOTAL BCV</span>
                             <span>Bs. 0.00</span>
                         </div>
                     `;
                 }
                 if (btnCheckout) btnCheckout.disabled = true;
+                if (btnCashea) btnCashea.disabled = true;
+                this.syncAllPOSCardsWithCart();
+                this.actualizarBadgeVentasEnEspera();
                 return;
             }
 
             const t = this.calcularTotalesCarrito();
+            const tasa = Number(this.tasaBCV) || 36.85;
 
             listEl.innerHTML = this.cart.map(item => {
-                const subtotalUSD = item.precioUSD * item.cantidad;
-                const subtotalBs = (subtotalUSD * this.tasaBCV).toFixed(2);
-                const taxPill = item.exentoIVA ? 
-                    `<span style="color:#34d399; font-size:0.7rem; font-weight:800;">(E)</span>` : 
-                    `<span style="color:#fbbf24; font-size:0.7rem; font-weight:800;">(G)</span>`;
+                const safeId = this._escapeHtmlPOS(item.id);
+                const safeNom = this._escapeHtmlPOS(item.nombre);
+                const unitUSD = Number(item.precioUSD) || 0;
+                const subtotalUSD = unitUSD * item.cantidad;
+                const unitBs = (unitUSD * tasa).toFixed(2);
+                const taxPill = item.exentoIVA
+                    ? `<span class="pos-cart-tax-tag is-exento">(E)</span>`
+                    : `<span class="pos-cart-tax-tag is-iva">(G)</span>`;
 
                 return `
-                    <div class="pos-cart-item-row">
+                    <div class="pos-cart-item-row" data-cart-id="${safeId}">
                         <div class="pos-cart-item-details">
-                            <div class="pos-cart-item-title">
-                                ${taxPill} ${item.nombre}
+                            <div class="pos-cart-item-title" title="${safeNom}">
+                                ${taxPill} <span>${safeNom}</span>
                             </div>
                             <div class="pos-cart-item-sub">
-                                $${item.precioUSD.toFixed(2)} c/u &bull; Bs. ${(item.precioUSD * this.tasaBCV).toFixed(2)}
+                                $${unitUSD.toFixed(2)} c/u &bull; Bs. ${unitBs}
                             </div>
                         </div>
                         <div class="pos-qty-controls">
-                            <button type="button" class="btn-qty-pos" onclick="ViasaApp.modificarCantidadCarrito('${item.id}', -1)" title="Reducir cantidad">-</button>
-                            <span style="font-weight: 800; font-size: 0.95rem; min-width: 28px; text-align: center; color: #fff;">${item.cantidad}</span>
-                            <button type="button" class="btn-qty-pos" onclick="ViasaApp.modificarCantidadCarrito('${item.id}', 1)" title="Aumentar cantidad">+</button>
-                            <button type="button" class="btn-del-cart-pos" onclick="ViasaApp.eliminarItemCarrito('${item.id}')" title="Quitar ítem">
-                                <i class="fa-solid fa-xmark"></i>
+                            <button type="button" class="btn-qty-pos" onclick="ViasaApp.modificarCantidadCarrito('${safeId}', -1)" title="Reducir cantidad">&minus;</button>
+                            <span class="pos-cart-qty-num">${item.cantidad}</span>
+                            <button type="button" class="btn-qty-pos" onclick="ViasaApp.modificarCantidadCarrito('${safeId}', 1)" title="Aumentar cantidad">+</button>
+                            <button type="button" class="btn-del-cart-pos" onclick="ViasaApp.eliminarItemCarrito('${safeId}')" title="Quitar ítem" aria-label="Quitar ${safeNom}">
+                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                             </button>
                         </div>
-                        <div style="font-weight: 900; font-size: 0.95rem; min-width: 65px; text-align: right; color: var(--accent-wheat);">
+                        <div class="pos-cart-item-subtot">
                             $${subtotalUSD.toFixed(2)}
                         </div>
                     </div>
@@ -5042,29 +5650,33 @@
             if (totalsBox) {
                 totalsBox.innerHTML = `
                     <div class="pos-total-row">
-                        <span>Subtotal Exento (E):</span>
+                        <span>Subtotal Exento (E)</span>
                         <strong>$${t.subtotalExentoUSD.toFixed(2)} / Bs. ${t.subtotalExentoBs.toFixed(2)}</strong>
                     </div>
                     <div class="pos-total-row">
-                        <span>Base Imponible (G):</span>
+                        <span>Base Imponible (G)</span>
                         <strong>$${t.subtotalGravadoUSD.toFixed(2)} / Bs. ${t.subtotalGravadoBs.toFixed(2)}</strong>
                     </div>
                     <div class="pos-total-row">
-                        <span>IVA (${this.ivaPorcentaje}%):</span>
+                        <span>IVA (${this.ivaPorcentaje}%)</span>
                         <strong>$${t.ivaUSD.toFixed(2)} / Bs. ${t.ivaBs.toFixed(2)}</strong>
                     </div>
+                    <div class="pos-totals-divider"></div>
                     <div class="pos-total-row grand-total">
-                        <span>TOTAL USD ($):</span>
+                        <span>TOTAL USD</span>
                         <span>$${t.totalUSD.toFixed(2)}</span>
                     </div>
                     <div class="pos-total-row grand-total-bs">
-                        <span>TOTAL BCV (Bs):</span>
+                        <span>TOTAL BCV</span>
                         <span>Bs. ${t.totalBs.toFixed(2)}</span>
                     </div>
                 `;
             }
 
             if (btnCheckout) btnCheckout.disabled = false;
+            if (btnCashea) btnCashea.disabled = false;
+            this.syncAllPOSCardsWithCart();
+            this.actualizarBadgeVentasEnEspera();
         },
 
         // ====================================================================
@@ -6117,6 +6729,7 @@
             // 4. Limpiar Mostrador y Cerrar Checkout
             this.cerrarCobroModal();
             this.cart = [];
+            try { this.cargarFrecuentesPOS(); } catch (e) {}
             this.renderCart();
             this.renderPOSProducts();
             this.renderDashboard();
