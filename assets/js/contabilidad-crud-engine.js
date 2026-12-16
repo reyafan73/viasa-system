@@ -1093,8 +1093,8 @@
 
         eliminarLineaDiarioModal(idxLinea) {
             if (!this.modalActivo || !Array.isArray(this.modalActivo.draft.lineas)) return;
-            if (this.modalActivo.draft.lineas.length <= 2) {
-                this.mostrarToast('⚠️ Todo asiento contable de partida doble requiere al menos 2 líneas (Debe y Haber).', 'edit');
+            if (this.modalActivo.draft.lineas.length <= 1) {
+                this.mostrarToast('ℹ️ Mínimo 1 línea en el borrador del asiento.', 'edit');
                 return;
             }
             this.sincronizarCabeceraDiarioModal();
@@ -1190,8 +1190,10 @@
                     sumH = MathCRUD.add(sumH, l.haberUSD);
                 });
                 if (Math.abs(MathCRUD.sub(sumD, sumH)) > 0.01) {
-                    alert('⚠️ El asiento contable debe cumplir estrictamente la Partida Doble (∑ Debe = ∑ Haber). Haga clic en "Cuadrar Partida Doble Automáticamente" antes de guardar.');
-                    return;
+                    draft.estado = 'BORRADOR_DESCUADRADO';
+                    this.mostrarToast('ℹ️ Asiento guardado como borrador descuadrado (puedes cuadrarlo después).', 'edit');
+                } else {
+                    draft.estado = 'CUADRADO';
                 }
                 delete draft.anulado;
             } else {

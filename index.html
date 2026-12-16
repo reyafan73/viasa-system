@@ -36,7 +36,7 @@
     <link rel="shortcut icon" type="image/png" href="assets/icons/favicon-32x32.png">
 
     <!-- Estilos Principales -->
-    <link rel="stylesheet" href="assets/css/main.css?v=4.17.0">
+    <link rel="stylesheet" href="assets/css/main.css?v=4.23.0">
 </head>
 <body>
 
@@ -150,14 +150,14 @@
             </div>
 
             <!-- Formulario de Acceso -->
-            <form id="form-login" onsubmit="ViasaApp.ejecutarLogin(event)">
+            <form id="form-login" onsubmit="ViasaApp.ejecutarLogin(event)" novalidate>
                 <div class="login-input-group">
                     <label><i class="fa-solid fa-user"></i> Usuario:</label>
-                    <input type="text" id="login-username" class="login-input" required autocomplete="username">
+                    <input type="text" id="login-username" class="login-input" autocomplete="username">
                 </div>
                 <div class="login-input-group">
                     <label><i class="fa-solid fa-key"></i> Clave / PIN de Acceso:</label>
-                    <input type="password" id="login-pin" class="login-input" required autocomplete="current-password">
+                    <input type="password" id="login-pin" class="login-input" autocomplete="current-password">
                 </div>
                 <button type="submit" class="btn-login-submit">
                     <i class="fa-solid fa-right-to-bracket"></i> Ingresar al Sistema
@@ -1088,18 +1088,18 @@
                 </h3>
                 <button type="button" onclick="ViasaApp.cerrarModalMP()" class="viasa-modal-close" aria-label="Cerrar">&times;</button>
             </div>
-            <form id="form-materia-prima" onsubmit="ViasaApp.guardarMateriaPrima(event)" class="viasa-modal-form-wrapper">
+            <form id="form-materia-prima" onsubmit="ViasaApp.guardarMateriaPrima(event)" class="viasa-modal-form-wrapper" novalidate>
                 <div class="viasa-modal-body">
                     <input type="hidden" id="mp-id">
                     
                     <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Nombre del Insumo / Materia Prima:</label>
-                            <input type="text" id="mp-nombre" class="pos-search-input" required placeholder="Ej: Harina de Trigo Panadera Fuerte (000)" style="width: 100%;">
+                            <input type="text" id="mp-nombre" class="pos-search-input" placeholder="Ej: Harina de Trigo Panadera Fuerte (000)" style="width: 100%;">
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Categoría:</label>
-                            <select id="mp-categoria" class="pos-search-input" style="width: 100%;" required>
+                            <select id="mp-categoria" class="pos-search-input" style="width: 100%;">
                                 <option value="harinas">🌾 Harinas y Trigo</option>
                                 <option value="grasas">🧈 Grasas y Mantequillas</option>
                                 <option value="levaduras">🍞 Levaduras y Cultivos</option>
@@ -1117,7 +1117,7 @@
                     <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Unidad de Medida:</label>
-                            <select id="mp-unidad" class="pos-search-input" style="width: 100%;" required>
+                            <select id="mp-unidad" class="pos-search-input" style="width: 100%;">
                                 <option value="SACO 45KG">SACO 45KG</option>
                                 <option value="SACO 50KG">SACO 50KG</option>
                                 <option value="SACO 25KG">SACO 25KG</option>
@@ -1130,18 +1130,18 @@
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Stock Actual:</label>
-                            <input type="number" step="0.01" id="mp-stock-actual" class="pos-search-input" required placeholder="0.00" style="width: 100%;">
+                            <input type="number" step="0.01" id="mp-stock-actual" class="pos-search-input" placeholder="0.00" style="width: 100%;">
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Stock Mínimo (Alerta):</label>
-                            <input type="number" step="0.01" id="mp-stock-minimo" class="pos-search-input" required placeholder="5.00" style="width: 100%;">
+                            <input type="number" step="0.01" id="mp-stock-minimo" class="pos-search-input" placeholder="5.00" style="width: 100%;">
                         </div>
                     </div>
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Costo Unitario ($ USD):</label>
-                            <input type="number" step="0.01" id="mp-costo-usd" class="pos-search-input" required placeholder="0.00" style="width: 100%; color: #8C5A32; font-weight: bold;">
+                            <input type="number" step="0.01" id="mp-costo-usd" class="pos-search-input" placeholder="0.00" style="width: 100%; color: #8C5A32; font-weight: bold;">
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">N° de Lote:</label>
@@ -1176,11 +1176,11 @@
                 </h3>
                 <button type="button" onclick="ViasaApp.cerrarModalRecepcion()" class="viasa-modal-close" aria-label="Cerrar">&times;</button>
             </div>
-            <form id="form-recepcion-almacen" onsubmit="ViasaApp.procesarRecepcionAlmacen(event)" class="viasa-modal-form-wrapper">
+            <form id="form-recepcion-almacen" onsubmit="ViasaApp.procesarRecepcionAlmacen(event)" class="viasa-modal-form-wrapper" novalidate>
                 <div class="viasa-modal-body">
                     <div style="margin-bottom: 12px;">
                         <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Seleccionar Materia Prima:</label>
-                        <select id="recp-materia-prima-id" class="pos-search-input" style="width: 100%;" required onchange="ViasaApp.actualizarDatosInsumoEnRecepcion()">
+                        <select id="recp-materia-prima-id" class="pos-search-input" style="width: 100%;" onchange="ViasaApp.actualizarDatosInsumoEnRecepcion()">
                             <!-- Inyectado dinámicamente -->
                         </select>
                     </div>
@@ -1193,11 +1193,11 @@
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Cantidad que Ingresa:</label>
-                            <input type="number" step="0.01" id="recp-cantidad" class="pos-search-input" required placeholder="Ej: 10" style="width: 100%; font-size: 1.1rem; font-weight: 900; color: #059669;">
+                            <input type="number" step="0.01" id="recp-cantidad" class="pos-search-input" placeholder="Ej: 10" style="width: 100%; font-size: 1.1rem; font-weight: 900; color: #059669;">
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Costo Unitario de Compra ($ USD):</label>
-                            <input type="number" step="0.01" id="recp-costo-unitario" class="pos-search-input" required placeholder="0.00" style="width: 100%; font-size: 1.1rem; font-weight: 900; color: #8C5A32;">
+                            <input type="number" step="0.01" id="recp-costo-unitario" class="pos-search-input" placeholder="0.00" style="width: 100%; font-size: 1.1rem; font-weight: 900; color: #8C5A32;">
                         </div>
                     </div>
 
@@ -1237,18 +1237,18 @@
                 </h3>
                 <button type="button" onclick="ViasaApp.cerrarModalReceta()" class="viasa-modal-close" aria-label="Cerrar">&times;</button>
             </div>
-            <form id="form-receta-editor" onsubmit="ViasaApp.guardarRecetaMaestra(event)" class="viasa-modal-form-wrapper">
+            <form id="form-receta-editor" onsubmit="ViasaApp.guardarRecetaMaestra(event)" class="viasa-modal-form-wrapper" novalidate>
                 <div class="viasa-modal-body">
                     <input type="hidden" id="receta-id">
 
                     <div style="display: grid; grid-template-columns: 2fr 1.5fr; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Nombre de la Receta / Fórmula:</label>
-                            <input type="text" id="receta-nombre" class="pos-search-input" required placeholder="Ej: Fórmula Pan Canilla Tradicional Viasa" style="width: 100%;">
+                            <input type="text" id="receta-nombre" class="pos-search-input" placeholder="Ej: Fórmula Pan Canilla Tradicional Viasa" style="width: 100%;">
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Producto Terminado Asociado (POS):</label>
-                            <select id="receta-producto-id" class="pos-search-input" style="width: 100%;" required>
+                            <select id="receta-producto-id" class="pos-search-input" style="width: 100%;">
                                 <!-- Inyectado dinámicamente -->
                             </select>
                         </div>
@@ -1257,7 +1257,7 @@
                     <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 14px;">
                         <div>
                             <label style="font-size: 0.74rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 2px;">Rendimiento (Uds):</label>
-                            <input type="number" id="receta-rendimiento" class="pos-search-input" required placeholder="260" oninput="ViasaApp.recalcularEscandalloModal()" style="width: 100%;">
+                            <input type="number" id="receta-rendimiento" class="pos-search-input" placeholder="260" oninput="ViasaApp.recalcularEscandalloModal()" style="width: 100%;">
                         </div>
                         <div>
                             <label style="font-size: 0.74rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 2px;">Amasado (min):</label>
@@ -1393,11 +1393,11 @@
                 <button type="button" onclick="ViasaApp.cerrarModalMerma()" style="background:none; border:none; color:#fff; font-size:1.3rem; cursor:pointer;">&times;</button>
             </div>
             <div class="viasa-modal-body">
-                <form id="form-registro-merma" onsubmit="ViasaApp.guardarMerma(event)">
+                <form id="form-registro-merma" onsubmit="ViasaApp.guardarMerma(event)" novalidate>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Tipo de Merma:</label>
-                            <select id="merma-tipo" class="pos-search-input" style="width: 100%;" required>
+                            <select id="merma-tipo" class="pos-search-input" style="width: 100%;">
                                 <option value="Quemado / Sobrehorneado">🔥 Quemado / Sobrehorneado</option>
                                 <option value="Sobrefermentación / Masa caída">⏱️ Sobrefermentación / Masa caída</option>
                                 <option value="Deformación de masa">🍞 Deformación en formado</option>
@@ -1408,7 +1408,7 @@
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Origen de la Merma:</label>
-                            <select id="merma-origen" class="pos-search-input" style="width: 100%;" required onchange="ViasaApp.cambiarOrigenMerma(this.value)">
+                            <select id="merma-origen" class="pos-search-input" style="width: 100%;" onchange="ViasaApp.cambiarOrigenMerma(this.value)">
                                 <option value="producto">🥖 Producto Terminado (Panes/Dulces)</option>
                                 <option value="materia_prima">🌾 Materia Prima (Insumos)</option>
                             </select>
@@ -1417,7 +1417,7 @@
 
                     <div style="margin-bottom: 12px;">
                         <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Seleccionar Ítem:</label>
-                        <select id="merma-item-id" class="pos-search-input" style="width: 100%;" required onchange="ViasaApp.recalcularCostoMerma()">
+                        <select id="merma-item-id" class="pos-search-input" style="width: 100%;" onchange="ViasaApp.recalcularCostoMerma()">
                             <!-- Inyectado dinámicamente -->
                         </select>
                     </div>
@@ -1425,7 +1425,7 @@
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Cantidad Mermada:</label>
-                            <input type="number" step="0.01" id="merma-cantidad" class="pos-search-input" required placeholder="Ej: 5" oninput="ViasaApp.recalcularCostoMerma()" style="width: 100%; font-size: 1.1rem; font-weight: 900; color: #ef4444;">
+                            <input type="number" step="0.01" id="merma-cantidad" class="pos-search-input" placeholder="Ej: 5" oninput="ViasaApp.recalcularCostoMerma()" style="width: 100%; font-size: 1.1rem; font-weight: 900; color: #ef4444;">
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Pérdida Económica Estimada:</label>
@@ -1456,17 +1456,18 @@
 
     <!-- MODAL 8: REGISTRO / EDICIÓN DE PROVEEDOR GOURMET -->
     <div class="viasa-modal" id="modal-proveedor">
-        <div class="viasa-modal-container viasa-modal-card" style="max-width: 780px; width: 95%;">
+        <div class="viasa-modal-container viasa-modal-card" style="max-width: 920px; width: 95%;">
             <div class="viasa-modal-header">
                 <h3 style="color: #2C1A12; font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 8px; margin: 0;">
                     <i class="fa-solid fa-truck-field" style="color: #C88A2B;"></i> <span id="modal-prv-title">Registrar Proveedor</span>
                 </h3>
                 <button type="button" onclick="ViasaApp.cerrarModalProveedor()" class="viasa-modal-close">&times;</button>
             </div>
-            <form id="form-proveedor" onsubmit="ViasaApp.guardarProveedor(event)" class="viasa-modal-form-wrapper">
+            <form id="form-proveedor" onsubmit="ViasaApp.guardarProveedor(event)" class="viasa-modal-form-wrapper" novalidate>
                 <div class="viasa-modal-body">
                     <input type="hidden" id="prv-id">
                     <input type="hidden" id="prv-logo-base64">
+                    <input type="hidden" id="prv-pagomovil">
 
                     <!-- SECCIÓN: LOGOTIPO DE LA EMPRESA PROVEEDORA -->
                     <div style="background: #F5EFE6; border: 1px solid #DFD3C0; border-radius: 10px; padding: 14px 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
@@ -1499,19 +1500,20 @@
 
                     <div style="display: grid; grid-template-columns: 1.2fr 2fr; gap: 12px;">
                         <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">RIF de la Empresa: *</label>
-                            <input type="text" id="prv-rif" class="pos-search-input" required placeholder="Ej: J-00030291-0" style="width: 100%;">
+                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">RIF de la Empresa:</label>
+                            <input type="text" id="prv-rif" class="pos-search-input" placeholder="Ej: J-00030291-0" style="width: 100%;">
                         </div>
                         <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Razón Social / Nombre Comercial: *</label>
-                            <input type="text" id="prv-nombre" class="pos-search-input" required placeholder="Ej: Molinos Nacionales C.A. (MONACA)" style="width: 100%;">
+                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Razón Social / Nombre Comercial:</label>
+                            <input type="text" id="prv-nombre" class="pos-search-input" placeholder="Ej: Molinos Nacionales C.A. (MONACA)" style="width: 100%;">
                         </div>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr 1.8fr; gap: 12px;">
-                        <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Categoría Principal: *</label>
-                            <select id="prv-categoria" class="pos-search-input" style="width: 100%;" required>
+                    <div class="prv-cat-section">
+                        <label for="prv-categoria" style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Categoría Principal:</label>
+                        <div class="prv-cat-control-row">
+                            <select id="prv-categoria" class="pos-search-input prv-cat-select">
+                                <option value="">-- Seleccionar categoría --</option>
                                 <option value="Harinas y Trigo">🌾 Harinas y Trigo</option>
                                 <option value="Grasas y Mantequillas">🧈 Grasas y Mantequillas</option>
                                 <option value="Levaduras y Cultivos">🍞 Levaduras y Cultivos</option>
@@ -1523,11 +1525,23 @@
                                 <option value="Dulces y Rellenos">🍬 Dulces y Rellenos</option>
                                 <option value="Mejoradores y Sal">🧪 Mejoradores y Sal</option>
                             </select>
+                            <div class="prv-cat-actions" role="group" aria-label="Gestión de categorías de proveedor">
+                                <button type="button" id="btn-prv-cat-add" class="prv-cat-btn prv-cat-btn-add" onclick="openAddCategoryModal()" title="Agregar nueva categoría de proveedor">
+                                    <i class="fa-solid fa-plus" aria-hidden="true"></i><span>Agregar</span>
+                                </button>
+                                <button type="button" id="btn-prv-cat-edit" class="prv-cat-btn prv-cat-btn-edit" onclick="openModifyCategoryModal()" title="Modificar la categoría seleccionada">
+                                    <i class="fa-solid fa-pen" aria-hidden="true"></i><span>Modificar</span>
+                                </button>
+                                <button type="button" id="btn-prv-cat-del" class="prv-cat-btn prv-cat-btn-del" onclick="openDeleteCategoryConfirm()" title="Eliminar la categoría seleccionada">
+                                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Eliminar</span>
+                                </button>
+                            </div>
                         </div>
-                        <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Dirección Fiscal / Galpón:</label>
-                            <input type="text" id="prv-direccion" class="pos-search-input" placeholder="Ej: Zona Industrial Matanzas, Galpón 12, Puerto Ordaz" style="width: 100%;">
-                        </div>
+                    </div>
+
+                    <div class="prv-dir-section">
+                        <label for="prv-direccion" style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Dirección Fiscal / Galpón:</label>
+                        <input type="text" id="prv-direccion" class="pos-search-input" placeholder="Ej: UD.305, parcela nro. 29, Zona Industrial Los Pinos, Puerto Ordaz" style="width: 100%; height: 38px;">
                     </div>
 
                     <!-- SECCIÓN: TELÉFONOS DE LA COMPAÑÍA PROVEEDORA (3 NÚMEROS) -->
@@ -1537,8 +1551,8 @@
                         </div>
                         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
                             <div>
-                                <label style="font-size: 12px; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Teléfono Empresa 1 (Principal): *</label>
-                                <input type="text" id="prv-telefono" class="pos-search-input" required placeholder="Ej: 0286-9231122" style="width: 100%;">
+                                <label style="font-size: 12px; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Teléfono Empresa 1 (Principal):</label>
+                                <input type="text" id="prv-telefono" class="pos-search-input" placeholder="Ej: 0286-9231122" style="width: 100%;">
                             </div>
                             <div>
                                 <label style="font-size: 12px; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Teléfono Empresa 2 (Oficina):</label>
@@ -1572,14 +1586,46 @@
                         </div>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 12px;">
+                    <!-- SECCIÓN: DATOS Y MÉTODOS DE PAGO DEL PROVEEDOR -->
+                    <div id="prv-payment-methods-section" class="prv-pay-section">
+                        <div class="prv-pay-header-row">
+                            <div class="prv-pay-section-title">
+                                <i class="fa-solid fa-money-check-dollar" aria-hidden="true"></i>
+                                <span>Datos y Métodos de Pago del Proveedor</span>
+                            </div>
+                            <span id="prv-pay-count-badge" class="prv-pay-count-badge">0 registrados</span>
+                        </div>
+
+                        <div class="prv-pay-controls-row">
+                            <select id="prv-pay-type-select" class="pos-search-input prv-pay-type-select" aria-label="Modalidad de Pago">
+                                <option value="pago_movil">Pago Móvil</option>
+                                <option value="transferencia">Pago por Transferencia Bancaria</option>
+                                <option value="intercambio_factura">Por Intercambio de Factura</option>
+                                <option value="especias_productos">En Especias o Productos</option>
+                            </select>
+
+                            <div class="prv-pay-actions" role="group" aria-label="Acciones de métodos de pago">
+                                <button type="button" id="btn-prv-pay-add" class="prv-pay-btn prv-pay-btn-add" onclick="openAddPaymentMethodModal()" title="Agregar método de pago">
+                                    <i class="fa-solid fa-plus prv-pay-icon-add" aria-hidden="true"></i><span>Agregar</span>
+                                </button>
+                                <button type="button" id="btn-prv-pay-edit" class="prv-pay-btn prv-pay-btn-edit" onclick="openEditPaymentMethodModal()" title="Modificar método de pago seleccionado" disabled>
+                                    <i class="fa-solid fa-pen prv-pay-icon-edit" aria-hidden="true"></i><span>Modificar</span>
+                                </button>
+                                <button type="button" id="btn-prv-pay-del" class="prv-pay-btn prv-pay-btn-del" onclick="openDeletePaymentMethodModal()" title="Eliminar método de pago seleccionado" disabled>
+                                    <i class="fa-solid fa-xmark prv-pay-icon-del" aria-hidden="true"></i><span>Eliminar</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="prv-pay-methods-list" class="prv-pay-methods-list">
+                            <!-- Modalidades configuradas renderizadas dinámicamente -->
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Días de Crédito:</label>
                             <input type="number" id="prv-dias-credito" class="pos-search-input" placeholder="15" value="15" style="width: 100%;">
-                        </div>
-                        <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Datos Pago Móvil / Banco:</label>
-                            <input type="text" id="prv-pagomovil" class="pos-search-input" placeholder="0414-8899221 | J-00030291-0 | Banesco" style="width: 100%;">
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Calificación (Estrellas):</label>
@@ -1607,6 +1653,251 @@
         </div>
     </div>
 
+    <!-- MODAL 8B: GESTIÓN CRUD DE CATEGORÍAS DE PROVEEDORES -->
+    <div class="viasa-modal prv-cat-submodal" id="modal-prv-categoria-crud">
+        <div class="viasa-modal-container viasa-modal-card prv-cat-submodal-card">
+            <div class="viasa-modal-header">
+                <h3 class="prv-cat-submodal-heading">
+                    <span id="prv-cat-modal-title">➕ Nueva Categoría de Proveedores</span>
+                </h3>
+                <button type="button" onclick="closeProviderCategoryModal()" class="viasa-modal-close" aria-label="Cerrar">&times;</button>
+            </div>
+
+            <form id="form-prv-categoria-crud" onsubmit="submitProviderCategoryForm(event)" class="viasa-modal-form-wrapper" novalidate>
+                <div class="viasa-modal-body prv-cat-submodal-body">
+                    <input type="hidden" id="prv-cat-crud-mode" value="agregar">
+                    <input type="hidden" id="prv-cat-crud-id" value="">
+
+                    <div id="prv-cat-form-fields">
+                        <label for="prv-cat-crud-nombre" class="prv-cat-field-label">Nombre de la Categoría:</label>
+                        <input type="text" id="prv-cat-crud-nombre" class="pos-search-input prv-cat-text-input" maxlength="80" placeholder="Ej: Lácteos, Harinas, Empaques..." autocomplete="off">
+                        <div id="prv-cat-crud-error" class="prv-cat-inline-alert" style="display: none;"></div>
+                    </div>
+
+                    <div id="prv-cat-delete-panel" style="display: none;">
+                        <p id="prv-cat-delete-msg" class="prv-cat-delete-question"></p>
+                        <div id="prv-cat-delete-error" class="prv-cat-inline-alert" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <div class="viasa-modal-footer prv-cat-submodal-footer">
+                    <button type="button" id="btn-prv-cat-crud-cancel" class="prv-cat-modal-btn prv-cat-modal-btn-cancel" onclick="closeProviderCategoryModal()">
+                        <span>Cancelar</span>
+                    </button>
+                    <button type="submit" id="btn-prv-cat-crud-save" class="prv-cat-modal-btn prv-cat-modal-btn-save">
+                        <span id="btn-prv-cat-save-label">Guardar Categoría</span>
+                    </button>
+                    <button type="button" id="btn-prv-cat-confirm-delete" class="prv-cat-modal-btn prv-cat-modal-btn-danger" style="display: none;" onclick="confirmDeleteProviderCategory()">
+                        <span>Sí, Eliminar</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 8C: VENTANA FLOTANTE GESTIÓN DE MODALIDADES DE PAGO -->
+    <div class="viasa-modal prv-pay-submodal" id="modal-prv-payment-crud">
+        <div class="viasa-modal-container viasa-modal-card prv-pay-submodal-card">
+            <div class="viasa-modal-header">
+                <h3 class="prv-pay-submodal-heading">
+                    <i id="prv-pay-modal-icon" class="fa-solid fa-money-check-dollar" aria-hidden="true"></i>
+                    <span id="prv-pay-modal-title">Agregar Pago Móvil</span>
+                </h3>
+                <button type="button" onclick="closeProviderPaymentModal()" class="viasa-modal-close" aria-label="Cerrar">&times;</button>
+            </div>
+
+            <div class="viasa-modal-form-wrapper" id="prv-pay-form-wrapper">
+                <div class="viasa-modal-body prv-pay-submodal-body">
+                    <input type="hidden" id="prv-pay-modal-mode" value="add">
+                    <input type="hidden" id="prv-pay-modal-id" value="">
+                    <input type="hidden" id="prv-pay-modal-type" value="pago_movil">
+
+                    <!-- A) PAGO MÓVIL -->
+                    <div id="prv-pay-panel-pago_movil" class="prv-pay-panel">
+                        <div class="prv-pay-grid-2">
+                            <div>
+                                <label for="pay-pm-banco" class="prv-pay-field-label">Banco Nacional:</label>
+                                <select id="pay-pm-banco" class="pos-search-input prv-pay-input"></select>
+                            </div>
+                            <div>
+                                <label for="pay-pm-telefono" class="prv-pay-field-label">Teléfono Afiliado (04XX-XXXXXXX):</label>
+                                <input type="text" id="pay-pm-telefono" class="pos-search-input prv-pay-input" placeholder="0424-8192039" maxlength="15">
+                            </div>
+                        </div>
+                        <div class="prv-pay-grid-2">
+                            <div>
+                                <label for="pay-pm-doc-num" class="prv-pay-field-label">Cédula o R.I.F. del Titular:</label>
+                                <div class="prv-pay-doc-row">
+                                    <select id="pay-pm-doc-tipo" class="pos-search-input prv-pay-doc-prefix">
+                                        <option value="V">V</option>
+                                        <option value="E">E</option>
+                                        <option value="J">J</option>
+                                        <option value="G">G</option>
+                                    </select>
+                                    <input type="text" id="pay-pm-doc-num" class="pos-search-input prv-pay-doc-num" placeholder="00084729-1" maxlength="20">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="pay-pm-titular" class="prv-pay-field-label">Nombre / Titular de la cuenta (opcional):</label>
+                                <input type="text" id="pay-pm-titular" class="pos-search-input prv-pay-input" placeholder="Ej: Central El Palmar, C.A." maxlength="90">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="pay-pm-obs" class="prv-pay-field-label">Observaciones (opcional):</label>
+                            <input type="text" id="pay-pm-obs" class="pos-search-input prv-pay-input" placeholder="Ej: Enviar captura con número de referencia al vendedor" maxlength="160">
+                        </div>
+                    </div>
+
+                    <!-- B) TRANSFERENCIA BANCARIA -->
+                    <div id="prv-pay-panel-transferencia" class="prv-pay-panel" style="display: none;">
+                        <div class="prv-pay-grid-2">
+                            <div>
+                                <label for="pay-tr-banco" class="prv-pay-field-label">Banco Nacional:</label>
+                                <select id="pay-tr-banco" class="pos-search-input prv-pay-input"></select>
+                            </div>
+                            <div>
+                                <label for="pay-tr-tipo" class="prv-pay-field-label">Tipo de Cuenta:</label>
+                                <select id="pay-tr-tipo" class="pos-search-input prv-pay-input">
+                                    <option value="Corriente">Corriente</option>
+                                    <option value="Ahorro">Ahorro</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="prv-pay-grid-2">
+                            <div>
+                                <label for="pay-tr-cuenta" class="prv-pay-field-label">Número de Cuenta Bancaria (20 dígitos):</label>
+                                <input type="text" id="pay-tr-cuenta" class="pos-search-input prv-pay-input" placeholder="01340000000000000000" maxlength="20" inputmode="numeric">
+                            </div>
+                            <div>
+                                <label for="pay-tr-titular" class="prv-pay-field-label">Titular / Razón Social:</label>
+                                <input type="text" id="pay-tr-titular" class="pos-search-input prv-pay-input" placeholder="Ej: Molinos Nacionales C.A." maxlength="100">
+                            </div>
+                        </div>
+                        <div class="prv-pay-grid-2">
+                            <div>
+                                <label for="pay-tr-doc-num" class="prv-pay-field-label">R.I.F. o Cédula del Titular:</label>
+                                <div class="prv-pay-doc-row">
+                                    <select id="pay-tr-doc-tipo" class="pos-search-input prv-pay-doc-prefix">
+                                        <option value="J">J</option>
+                                        <option value="V">V</option>
+                                        <option value="E">E</option>
+                                        <option value="G">G</option>
+                                    </select>
+                                    <input type="text" id="pay-tr-doc-num" class="pos-search-input prv-pay-doc-num" placeholder="00030291-0" maxlength="20">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="pay-tr-email" class="prv-pay-field-label">Correo Electrónico para Comprobante (opcional):</label>
+                                <input type="email" id="pay-tr-email" class="pos-search-input prv-pay-input" placeholder="cobranzas@proveedor.com" maxlength="100">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- C) INTERCAMBIO DE FACTURA -->
+                    <div id="prv-pay-panel-intercambio_factura" class="prv-pay-panel" style="display: none;">
+                        <div class="prv-pay-grid-2">
+                            <div>
+                                <label for="pay-if-tipo" class="prv-pay-field-label">Tipo de Intercambio:</label>
+                                <select id="pay-if-tipo" class="pos-search-input prv-pay-input">
+                                    <option value="Cruce Total 100%">Cruce Total 100%</option>
+                                    <option value="Cruce Parcial">Cruce Parcial</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="pay-if-razon-rif" class="prv-pay-field-label">Razón Social / R.I.F. Vinculado para Facturación:</label>
+                                <input type="text" id="pay-if-razon-rif" class="pos-search-input prv-pay-input" placeholder="Ej: Proveedor C.A. / J-30000000-0" maxlength="120">
+                            </div>
+                        </div>
+                        <div class="prv-pay-grid-2">
+                            <div>
+                                <label for="pay-if-porcentaje" class="prv-pay-field-label">Condición o Porcentaje de Compensación:</label>
+                                <input type="text" id="pay-if-porcentaje" class="pos-search-input prv-pay-input" placeholder="Ej: 100%, 50/50, según corte semanal" maxlength="80">
+                            </div>
+                            <div>
+                                <label for="pay-if-plazo" class="prv-pay-field-label">Plazo de Conciliación de Facturas (días):</label>
+                                <input type="number" id="pay-if-plazo" class="pos-search-input prv-pay-input" min="0" value="15">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="pay-if-detalles" class="prv-pay-field-label">Detalles / Acuerdo Fiscal del Intercambio:</label>
+                            <textarea id="pay-if-detalles" class="pos-search-input prv-pay-textarea" rows="2" placeholder="Condiciones de emisión de notas de cruce y conciliación fiscal..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- D) EN ESPECIAS O PRODUCTOS -->
+                    <div id="prv-pay-panel-especias_productos" class="prv-pay-panel" style="display: none;">
+                        <div>
+                            <label for="pay-ep-productos" class="prv-pay-field-label">Productos / Especias Acordadas para Pago:</label>
+                            <input type="text" id="pay-ep-productos" class="pos-search-input prv-pay-input" placeholder="Ej: Panadería, Pastelería, Insumos específicos" maxlength="140">
+                        </div>
+                        <div class="prv-pay-grid-2">
+                            <div>
+                                <label for="pay-ep-valoracion" class="prv-pay-field-label">Referencia de Valoración / Equivalencia:</label>
+                                <select id="pay-ep-valoracion" class="pos-search-input prv-pay-input">
+                                    <option value="Precio Mostrador">Precio Mostrador</option>
+                                    <option value="Precio Aliado B2B">Precio Aliado B2B</option>
+                                    <option value="Tasa BCV">Tasa BCV</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="pay-ep-frecuencia" class="prv-pay-field-label">Frecuencia o Condición de Entrega:</label>
+                                <select id="pay-ep-frecuencia" class="pos-search-input prv-pay-input">
+                                    <option value="Diaria">Diaria</option>
+                                    <option value="Semanal">Semanal</option>
+                                    <option value="Por Pedido">Por Pedido</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="pay-ep-responsable" class="prv-pay-field-label">Responsable de Recepción / Acuerdo:</label>
+                            <input type="text" id="pay-ep-responsable" class="pos-search-input prv-pay-input" placeholder="Nombre del encargado de despacho/recepción" maxlength="100">
+                        </div>
+                        <div>
+                            <label for="pay-ep-detalles" class="prv-pay-field-label">Detalles y Condiciones del Trueque / Pago en Especias:</label>
+                            <textarea id="pay-ep-detalles" class="pos-search-input prv-pay-textarea" rows="2" placeholder="Horarios de retiro, empaque y acta de entrega..."></textarea>
+                        </div>
+                    </div>
+
+                    <div id="prv-pay-modal-error" class="prv-cat-inline-alert" style="display: none;"></div>
+                </div>
+
+                <div class="viasa-modal-footer prv-pay-submodal-footer">
+                    <button type="button" id="btn-prv-pay-cancel" class="prv-pay-modal-btn prv-pay-modal-btn-cancel" onclick="closeProviderPaymentModal()">
+                        <span>Cancelar</span>
+                    </button>
+                    <button type="button" id="btn-prv-pay-save" class="prv-pay-modal-btn prv-pay-modal-btn-save" onclick="saveProviderPaymentMethod()">
+                        <span id="btn-prv-pay-save-label">💾 Guardar Pago Móvil</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 8D: CONFIRMACIÓN DE ELIMINACIÓN DE MÉTODO DE PAGO -->
+    <div class="viasa-modal prv-pay-submodal" id="modal-prv-payment-delete">
+        <div class="viasa-modal-container viasa-modal-card prv-pay-submodal-card prv-pay-delete-card">
+            <div class="viasa-modal-header">
+                <h3 class="prv-pay-submodal-heading">
+                    <i class="fa-solid fa-circle-xmark" style="color: #D32F2F;" aria-hidden="true"></i>
+                    <span>Eliminar Método de Pago</span>
+                </h3>
+                <button type="button" onclick="closeProviderPaymentDeleteModal()" class="viasa-modal-close" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="viasa-modal-body prv-pay-submodal-body">
+                <input type="hidden" id="prv-pay-delete-id" value="">
+                <p id="prv-pay-delete-msg" class="prv-cat-delete-question"></p>
+            </div>
+            <div class="viasa-modal-footer prv-pay-submodal-footer">
+                <button type="button" class="prv-pay-modal-btn prv-pay-modal-btn-cancel" onclick="closeProviderPaymentDeleteModal()">
+                    <span>Cancelar</span>
+                </button>
+                <button type="button" id="btn-prv-pay-confirm-delete" class="prv-pay-modal-btn prv-pay-modal-btn-danger" onclick="confirmDeleteProviderPaymentMethod()">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i><span>Sí, Eliminar</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL 9: GENERADOR DE ÓRDENES DE COMPRA Y REABASTECIMIENTO INTELIGENTE -->
     <div class="viasa-modal" id="modal-orden-compra">
         <div class="viasa-modal-container viasa-modal-card" style="max-width: 840px; width: 95%;">
@@ -1616,18 +1907,18 @@
                 </h3>
                 <button type="button" onclick="ViasaApp.cerrarModalOrdenCompra()" class="viasa-modal-close">&times;</button>
             </div>
-            <form id="form-orden-compra" onsubmit="ViasaApp.guardarOrdenCompra(event)" class="viasa-modal-form-wrapper">
+            <form id="form-orden-compra" onsubmit="ViasaApp.guardarOrdenCompra(event)" class="viasa-modal-form-wrapper" novalidate>
                 <div class="viasa-modal-body">
                     <div style="display: grid; grid-template-columns: 2fr 1.2fr 1fr; gap: 12px;">
                         <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Seleccionar Proveedor: *</label>
-                            <select id="oc-proveedor-id" class="pos-search-input" style="width: 100%; background: #FFFFFF; border: 1px solid #C8B89E; color: #2C1A12; font-weight: 600; border-radius: 6px; padding: 8px 10px; font-size: 0.85rem;" required onchange="ViasaApp.actualizarProveedorEnOC()">
+                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Seleccionar Proveedor:</label>
+                            <select id="oc-proveedor-id" class="pos-search-input" style="width: 100%; background: #FFFFFF; border: 1px solid #C8B89E; color: #2C1A12; font-weight: 600; border-radius: 6px; padding: 8px 10px; font-size: 0.85rem;" onchange="ViasaApp.actualizarProveedorEnOC()">
                                 <!-- Inyectado dinámicamente -->
                             </select>
                         </div>
                         <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Fecha de Entrega Estimada: *</label>
-                            <input type="date" id="oc-fecha-entrega" class="pos-search-input" required style="width: 100%; background: #FFFFFF; border: 1px solid #C8B89E; color: #2C1A12; font-weight: 600; border-radius: 6px; padding: 8px 10px; font-size: 0.85rem;">
+                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Fecha de Entrega Estimada:</label>
+                            <input type="date" id="oc-fecha-entrega" class="pos-search-input" style="width: 100%; background: #FFFFFF; border: 1px solid #C8B89E; color: #2C1A12; font-weight: 600; border-radius: 6px; padding: 8px 10px; font-size: 0.85rem;">
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Condición Pago:</label>
@@ -1814,7 +2105,7 @@
                 </h3>
                 <button type="button" onclick="ViasaApp.cerrarModalPagoCxP()" class="viasa-modal-close">&times;</button>
             </div>
-            <form id="form-pago-cxp" onsubmit="ViasaApp.procesarAbonoCxP(event)" class="viasa-modal-form-wrapper">
+            <form id="form-pago-cxp" onsubmit="ViasaApp.procesarAbonoCxP(event)" class="viasa-modal-form-wrapper" novalidate>
                 <div class="viasa-modal-body">
                     <input type="hidden" id="pago-cxp-id">
 
@@ -1836,8 +2127,8 @@
 
                     <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px;">
                         <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Método de Pago: *</label>
-                            <select id="pago-cxp-metodo" class="pos-search-input" style="width: 100%; background: #FFFFFF; border: 1px solid #C8B89E; color: #2C1A12; font-weight: 600; border-radius: 6px; padding: 8px 10px; font-size: 0.85rem;" required onchange="ViasaApp.cambiarMetodoPagoCxP()">
+                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Método de Pago:</label>
+                            <select id="pago-cxp-metodo" class="pos-search-input" style="width: 100%; background: #FFFFFF; border: 1px solid #C8B89E; color: #2C1A12; font-weight: 600; border-radius: 6px; padding: 8px 10px; font-size: 0.85rem;" onchange="ViasaApp.cambiarMetodoPagoCxP()">
                                 <option value="pago_pago_movil">📱 Pago Móvil Interbancario (Bs)</option>
                                 <option value="pago_transferencia_bs">🏛️ Transferencia Bancaria (Bs)</option>
                                 <option value="pago_efectivo_usd">💵 Divisas en Efectivo ($)</option>
@@ -1846,8 +2137,8 @@
                             </select>
                         </div>
                         <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Monto a Pagar ($ USD): *</label>
-                            <input type="number" step="0.01" id="pago-cxp-monto-usd" class="pos-search-input" required placeholder="0.00" oninput="ViasaApp.actualizarEquivalenteBsPagoCxP()" style="width: 100%; font-size: 1.1rem; font-weight: 900; color: #7C4D2B; background: #FFFFFF; border: 1px solid #C8B89E; border-radius: 6px; padding: 8px 10px; box-sizing: border-box;">
+                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Monto a Pagar ($ USD):</label>
+                            <input type="number" step="0.01" id="pago-cxp-monto-usd" class="pos-search-input" placeholder="0.00" oninput="ViasaApp.actualizarEquivalenteBsPagoCxP()" style="width: 100%; font-size: 1.1rem; font-weight: 900; color: #7C4D2B; background: #FFFFFF; border: 1px solid #C8B89E; border-radius: 6px; padding: 8px 10px; box-sizing: border-box;">
                         </div>
                     </div>
 
@@ -1858,8 +2149,8 @@
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                         <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">N° de Referencia / Aprobación: *</label>
-                            <input type="text" id="pago-cxp-referencia" class="pos-search-input" required placeholder="Ej: 984201" style="width: 100%; background: #FFFFFF; border: 1px solid #C8B89E; color: #2C1A12; font-weight: 600; border-radius: 6px; padding: 8px 10px; font-size: 0.85rem; box-sizing: border-box;">
+                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">N° de Referencia / Aprobación:</label>
+                            <input type="text" id="pago-cxp-referencia" class="pos-search-input" placeholder="Ej: 984201" style="width: 100%; background: #FFFFFF; border: 1px solid #C8B89E; color: #2C1A12; font-weight: 600; border-radius: 6px; padding: 8px 10px; font-size: 0.85rem; box-sizing: border-box;">
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Banco Emisor / Cuenta:</label>
@@ -1905,32 +2196,33 @@
 
     <!-- MODAL 12: REGISTRO / EDICIÓN DE CLIENTE CRM -->
     <div class="viasa-modal" id="modal-cliente">
-        <div class="viasa-modal-container viasa-modal-card" style="max-width: 680px; width: 95%;">
+        <div class="viasa-modal-container viasa-modal-card cli-modal-card">
             <div class="viasa-modal-header">
-                <h3 style="color: #2C1A12; font-size: 1.1rem; font-weight: 800; display: flex; align-items: center; gap: 8px; margin: 0;">
-                    <i class="fa-solid fa-user-plus" style="color: #C88A2B;"></i> <span id="modal-cli-title">Registrar Cliente CRM</span>
+                <h3 style="color: #0F2537; font-size: 1.1rem; font-weight: 800; display: flex; align-items: center; gap: 8px; margin: 0;">
+                    <i class="fa-solid fa-user-plus" style="color: #C88A2B;"></i> <span id="modal-cli-title">Registrar Nuevo Cliente CRM</span>
                 </h3>
                 <button type="button" onclick="ViasaApp.cerrarModalCliente()" class="viasa-modal-close" aria-label="Cerrar">&times;</button>
             </div>
-            <form id="form-cliente" onsubmit="ViasaApp.guardarCliente(event)" class="viasa-modal-form-wrapper">
-                <div class="viasa-modal-body">
+            <form id="form-cliente" onsubmit="ViasaApp.guardarCliente(event)" class="viasa-modal-form-wrapper" novalidate>
+                <div class="viasa-modal-body cli-modal-body">
                     <input type="hidden" id="cli-id">
 
-                    <div style="display: grid; grid-template-columns: 2fr 1.2fr; gap: 12px; margin-bottom: 12px;">
+                    <div class="cli-form-grid-identity">
                         <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Nombre Completo / Razón Social:</label>
-                            <input type="text" id="cli-nombre" class="pos-search-input" required placeholder="Ej: Dr. Carlos Mendoza" style="width: 100%;">
+                            <label for="cli-nombre" class="cli-field-label">Nombre Completo / Razón Social:</label>
+                            <input type="text" id="cli-nombre" class="pos-search-input cli-field-input" placeholder="Ej: Dr. Carlos Mendoza">
                         </div>
                         <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Cédula / RIF:</label>
-                            <input type="text" id="cli-documento" class="pos-search-input" required placeholder="V-12345678 / J-12345678-0" style="width: 100%;">
+                            <label for="cli-documento" class="cli-field-label">Cédula / RIF:</label>
+                            <input type="text" id="cli-documento" class="pos-search-input cli-field-input" placeholder="V-12345678 / J-12345678-0">
                         </div>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1.2fr 1.2fr 1.4fr; gap: 12px; margin-bottom: 12px;">
+                    <div class="cli-form-grid-2">
                         <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Categoría / Segmento:</label>
-                            <select id="cli-tipo" class="pos-search-input" style="width: 100%;" required>
+                            <label for="cli-tipo" class="cli-field-label">Categoría / Segmento:</label>
+                            <select id="cli-tipo" class="pos-search-input cli-field-input">
+                                <option value="">-- Por definir (Opcional) --</option>
                                 <option value="Consumidor Frecuente">🥖 Consumidor Frecuente</option>
                                 <option value="Cliente Corporativo">🏢 Cliente Corporativo</option>
                                 <option value="Mayorista / Revendedor">📦 Mayorista / Revendedor</option>
@@ -1938,42 +2230,320 @@
                             </select>
                         </div>
                         <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Teléfono / WhatsApp:</label>
-                            <input type="text" id="cli-telefono" class="pos-search-input" required placeholder="0414-8921102" style="width: 100%;">
-                        </div>
-                        <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Correo Electrónico:</label>
-                            <input type="email" id="cli-email" class="pos-search-input" placeholder="cliente@correo.com" style="width: 100%;">
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom: 12px;">
-                        <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Dirección / Ubicación de Entrega:</label>
-                        <input type="text" id="cli-direccion" class="pos-search-input" placeholder="Ej: Urb. Los Olivos, Mz 14, Casa 8, Puerto Ordaz" style="width: 100%;">
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
-                        <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Saldo Inicial Wallet ($ USD):</label>
-                            <input type="number" step="0.01" id="cli-wallet-saldo" class="pos-search-input" value="0.00" style="width: 100%; font-weight: bold; color: #059669;">
-                        </div>
-                        <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Puntos Iniciales Club Viasa:</label>
-                            <input type="number" id="cli-puntos" class="pos-search-input" value="0" style="width: 100%; font-weight: bold; color: #C88A2B;">
+                            <label for="cli-tipo-cliente" class="cli-field-label">Tipo de Cliente:</label>
+                            <select id="cli-tipo-cliente" class="pos-search-input cli-field-input cli-tax-select">
+                                <option value="">-- Por definir (Opcional) --</option>
+                                <option value="Contribuyente">Contribuyente</option>
+                                <option value="No Contribuyente">No Contribuyente</option>
+                                <option value="Contribuyente Ordinario" selected>Contribuyente Ordinario</option>
+                                <option value="Contribuyente Especial">Contribuyente Especial</option>
+                                <option value="Contribuyente Formal">Contribuyente Formal</option>
+                                <option value="Sujeto Pasivo Especial">Sujeto Pasivo Especial</option>
+                                <option value="Ente Gubernamental">Ente Gubernamental</option>
+                                <option value="Exonerado">Exonerado</option>
+                            </select>
                         </div>
                     </div>
 
-                    <div style="margin-bottom: 16px;">
-                        <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Preferencias Gastronómicas y Notas Especiales:</label>
-                        <textarea id="cli-preferencias" class="pos-search-input" rows="2" placeholder="Ej: Café con leche bien caliente sin azúcar, Pan campesino bien tostado, alérgico al maní..." style="width: 100%; font-size: 0.85rem; resize: none;"></textarea>
+                    <div class="cli-form-grid-2">
+                        <div>
+                            <label for="cli-telefono" class="cli-field-label">Teléfono / WhatsApp:</label>
+                            <input type="text" id="cli-telefono" class="pos-search-input cli-field-input" placeholder="0414-8921102">
+                        </div>
+                        <div>
+                            <label for="cli-email" class="cli-field-label">Correo Electrónico:</label>
+                            <input type="email" id="cli-email" class="pos-search-input cli-field-input" placeholder="cliente@correo.com">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="cli-direccion" class="cli-field-label">Dirección / Ubicación de Entrega:</label>
+                        <input type="text" id="cli-direccion" class="pos-search-input cli-field-input" placeholder="Ej: Urb. Los Olivos, Mz 14, Casa 8, Puerto Ordaz">
+                    </div>
+
+                    <!-- SECCIÓN: VENDEDOR / REPRESENTANTE DE LA COMPAÑÍA -->
+                    <div class="cli-rep-box">
+                        <div class="cli-rep-title">
+                            <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
+                            <span>Vendedor / Representante de la Compañía (Hasta 2 Números Telefónicos)</span>
+                        </div>
+                        <div class="cli-rep-grid-3">
+                            <div>
+                                <label for="cli-rep-nombre" class="cli-field-label">Nombre del Vendedor o Representante</label>
+                                <input type="text" id="cli-rep-nombre" class="pos-search-input cli-field-input" placeholder="Ej: Ing. Roberto Morales">
+                            </div>
+                            <div>
+                                <label for="cli-rep-telefono-1" class="cli-field-label">Teléfono</label>
+                                <input type="text" id="cli-rep-telefono-1" class="pos-search-input cli-field-input" placeholder="Ej: 0414-8899221">
+                            </div>
+                            <div>
+                                <label for="cli-rep-telefono-2" class="cli-field-label">Teléfono 2</label>
+                                <input type="text" id="cli-rep-telefono-2" class="pos-search-input cli-field-input" placeholder="Ej: 0412-3456789">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECCIÓN: DATOS Y MÉTODOS DE PAGO DEL CLIENTE -->
+                    <div id="cli-payment-methods-section" class="cli-pay-section">
+                        <div class="cli-pay-header-row">
+                            <div class="cli-pay-section-title">
+                                <i class="fa-solid fa-money-check-dollar" aria-hidden="true"></i>
+                                <span>Datos y Métodos de Pago del Cliente</span>
+                            </div>
+                            <span id="cli-pay-count-badge" class="cli-pay-count-badge">0 registrados</span>
+                        </div>
+
+                        <div class="cli-pay-controls-row">
+                            <select id="cli-pay-type-select" class="pos-search-input cli-pay-type-select" aria-label="Modalidad de Pago del Cliente">
+                                <option value="pago_movil">Pago Móvil</option>
+                                <option value="transferencia">Transferencia Bancaria</option>
+                                <option value="intercambio_factura">Intercambio de Factura</option>
+                                <option value="especias_productos">En Especias o Productos</option>
+                            </select>
+
+                            <div class="cli-pay-actions" role="group" aria-label="Acciones de métodos de pago del cliente">
+                                <button type="button" id="btn-cli-pay-add" class="cli-pay-btn cli-pay-btn-add" onclick="openAddClientPaymentMethodModal()" title="Agregar método de pago">
+                                    <i class="fa-solid fa-plus cli-pay-icon-add" aria-hidden="true"></i><span>Agregar</span>
+                                </button>
+                                <button type="button" id="btn-cli-pay-edit" class="cli-pay-btn cli-pay-btn-edit" onclick="openEditClientPaymentMethodModal()" title="Modificar método de pago seleccionado" disabled>
+                                    <i class="fa-solid fa-pen cli-pay-icon-edit" aria-hidden="true"></i><span>Modificar</span>
+                                </button>
+                                <button type="button" id="btn-cli-pay-del" class="cli-pay-btn cli-pay-btn-del" onclick="openDeleteClientPaymentMethodModal()" title="Eliminar método de pago seleccionado" disabled>
+                                    <i class="fa-solid fa-xmark cli-pay-icon-del" aria-hidden="true"></i><span>Eliminar</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="cli-pay-methods-list" class="cli-pay-methods-list">
+                            <!-- Modalidades configuradas renderizadas dinámicamente -->
+                        </div>
+                    </div>
+
+                    <div class="cli-form-grid-2">
+                        <div>
+                            <label for="cli-wallet-saldo" class="cli-field-label">Saldo Inicial Wallet ($ USD):</label>
+                            <input type="number" step="0.01" id="cli-wallet-saldo" class="pos-search-input cli-field-input" value="0.00" style="font-weight: bold; color: #059669;">
+                        </div>
+                        <div>
+                            <label for="cli-puntos" class="cli-field-label">Puntos Iniciales Club Viasa:</label>
+                            <input type="number" id="cli-puntos" class="pos-search-input cli-field-input" value="0" style="font-weight: bold; color: #C88A2B;">
+                        </div>
+                    </div>
+
+                    <div class="cli-preferencias-wrap">
+                        <label for="cli-preferencias" class="cli-field-label">Preferencias Gastronómicas y Notas Especiales:</label>
+                        <textarea id="cli-preferencias" class="pos-search-input cli-field-textarea" rows="2" placeholder="Ej: Café con leche bien caliente sin azúcar, Pan campesino bien tostado, alérgico al maní..."></textarea>
                     </div>
                 </div>
 
-                <div class="viasa-modal-footer" style="position: relative; display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: 16px; width: 100%; padding: 16px 24px; background-color: #FAF7F2; border-top: 1px solid #E2D9C8; flex-shrink: 0; box-sizing: border-box;">
-                    <button type="button" class="btn-secondary" onclick="ViasaApp.cerrarModalCliente()" style="position: static !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 8px; padding: 10px 22px; margin: 0 !important; background-color: #F3EDE2; color: #2C1A12; border: 1px solid #C8B89E; border-radius: 8px; font-size: 13.5px; font-weight: 700; white-space: nowrap; cursor: pointer;">Cancelar</button>
-                    <button type="submit" class="btn-gold" style="position: static !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 8px; padding: 10px 24px; margin: 0 !important; background-color: #C88A2B; color: #FFFFFF; border: none; border-radius: 8px; font-size: 13.5px; font-weight: 800; white-space: nowrap; cursor: pointer;"><i class="fa-solid fa-floppy-disk"></i> 💾 Guardar Cliente</button>
+                <div class="viasa-modal-footer cli-modal-footer">
+                    <button type="button" class="btn-secondary cli-footer-cancel-btn" onclick="ViasaApp.cerrarModalCliente()">Cancelar</button>
+                    <button type="submit" class="btn-gold cli-footer-save-btn"><i class="fa-solid fa-floppy-disk"></i> Guardar Cliente</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- MODAL 12B: VENTANA FLOTANTE GESTIÓN DE MODALIDADES DE PAGO DEL CLIENTE -->
+    <div class="viasa-modal cli-pay-submodal" id="modal-cli-payment-crud">
+        <div class="viasa-modal-container viasa-modal-card cli-pay-submodal-card">
+            <div class="viasa-modal-header">
+                <h3 class="cli-pay-submodal-heading">
+                    <i id="cli-pay-modal-icon" class="fa-solid fa-money-check-dollar" aria-hidden="true"></i>
+                    <span id="cli-pay-modal-title">Agregar Pago Móvil</span>
+                </h3>
+                <button type="button" onclick="closeClientPaymentModal()" class="viasa-modal-close" aria-label="Cerrar">&times;</button>
+            </div>
+
+            <div class="viasa-modal-form-wrapper" id="cli-pay-form-wrapper">
+                <div class="viasa-modal-body cli-pay-submodal-body">
+                    <input type="hidden" id="cli-pay-modal-mode" value="add">
+                    <input type="hidden" id="cli-pay-modal-id" value="">
+                    <input type="hidden" id="cli-pay-modal-type" value="pago_movil">
+
+                    <!-- A) PAGO MÓVIL -->
+                    <div id="cli-pay-panel-pago_movil" class="cli-pay-panel">
+                        <div class="cli-pay-grid-2">
+                            <div>
+                                <label for="cli-pay-pm-banco" class="cli-pay-field-label">Banco Nacional:</label>
+                                <select id="cli-pay-pm-banco" class="pos-search-input cli-pay-input"></select>
+                            </div>
+                            <div>
+                                <label for="cli-pay-pm-telefono" class="cli-pay-field-label">Teléfono Afiliado (04XX-XXXXXXX):</label>
+                                <input type="text" id="cli-pay-pm-telefono" class="pos-search-input cli-pay-input" placeholder="0424-8192039" maxlength="15">
+                            </div>
+                        </div>
+                        <div class="cli-pay-grid-2">
+                            <div>
+                                <label for="cli-pay-pm-doc-num" class="cli-pay-field-label">Cédula o R.I.F. del Titular:</label>
+                                <div class="cli-pay-doc-row">
+                                    <select id="cli-pay-pm-doc-tipo" class="pos-search-input cli-pay-doc-prefix">
+                                        <option value="V">V</option>
+                                        <option value="E">E</option>
+                                        <option value="J">J</option>
+                                        <option value="G">G</option>
+                                    </select>
+                                    <input type="text" id="cli-pay-pm-doc-num" class="pos-search-input cli-pay-doc-num" placeholder="12345678" maxlength="20">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="cli-pay-pm-titular" class="cli-pay-field-label">Nombre / Titular de la cuenta (opcional):</label>
+                                <input type="text" id="cli-pay-pm-titular" class="pos-search-input cli-pay-input" placeholder="Ej: Corporación Bolívar, C.A." maxlength="90">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="cli-pay-pm-obs" class="cli-pay-field-label">Observaciones (opcional):</label>
+                            <input type="text" id="cli-pay-pm-obs" class="pos-search-input cli-pay-input" placeholder="Ej: Enviar referencia al confirmar despacho" maxlength="160">
+                        </div>
+                    </div>
+
+                    <!-- B) TRANSFERENCIA BANCARIA -->
+                    <div id="cli-pay-panel-transferencia" class="cli-pay-panel" style="display: none;">
+                        <div class="cli-pay-grid-2">
+                            <div>
+                                <label for="cli-pay-tr-banco" class="cli-pay-field-label">Banco Nacional:</label>
+                                <select id="cli-pay-tr-banco" class="pos-search-input cli-pay-input"></select>
+                            </div>
+                            <div>
+                                <label for="cli-pay-tr-tipo" class="cli-pay-field-label">Tipo de Cuenta:</label>
+                                <select id="cli-pay-tr-tipo" class="pos-search-input cli-pay-input">
+                                    <option value="Corriente">Corriente</option>
+                                    <option value="Ahorro">Ahorro</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="cli-pay-grid-2">
+                            <div>
+                                <label for="cli-pay-tr-cuenta" class="cli-pay-field-label">Número de Cuenta Bancaria (20 dígitos):</label>
+                                <input type="text" id="cli-pay-tr-cuenta" class="pos-search-input cli-pay-input" placeholder="01340000000000000000" maxlength="20" inputmode="numeric">
+                            </div>
+                            <div>
+                                <label for="cli-pay-tr-titular" class="cli-pay-field-label">Titular / Razón Social:</label>
+                                <input type="text" id="cli-pay-tr-titular" class="pos-search-input cli-pay-input" placeholder="Ej: Inversiones Orinoco C.A." maxlength="100">
+                            </div>
+                        </div>
+                        <div class="cli-pay-grid-2">
+                            <div>
+                                <label for="cli-pay-tr-doc-num" class="cli-pay-field-label">Cédula o R.I.F. del Titular:</label>
+                                <div class="cli-pay-doc-row">
+                                    <select id="cli-pay-tr-doc-tipo" class="pos-search-input cli-pay-doc-prefix">
+                                        <option value="J">J</option>
+                                        <option value="V">V</option>
+                                        <option value="E">E</option>
+                                        <option value="G">G</option>
+                                    </select>
+                                    <input type="text" id="cli-pay-tr-doc-num" class="pos-search-input cli-pay-doc-num" placeholder="30001234-5" maxlength="20">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="cli-pay-tr-email" class="cli-pay-field-label">Correo Electrónico (opcional):</label>
+                                <input type="email" id="cli-pay-tr-email" class="pos-search-input cli-pay-input" placeholder="pagos@cliente.com" maxlength="100">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- C) INTERCAMBIO DE FACTURA -->
+                    <div id="cli-pay-panel-intercambio_factura" class="cli-pay-panel" style="display: none;">
+                        <div class="cli-pay-grid-2">
+                            <div>
+                                <label for="cli-pay-if-tipo" class="cli-pay-field-label">Tipo de Intercambio:</label>
+                                <select id="cli-pay-if-tipo" class="pos-search-input cli-pay-input">
+                                    <option value="Cruce Total 100%">Total (Cruce 100%)</option>
+                                    <option value="Cruce Parcial">Parcial (Cruce Parcial)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="cli-pay-if-razon-rif" class="cli-pay-field-label">Razón Social / R.I.F. Vinculado:</label>
+                                <input type="text" id="cli-pay-if-razon-rif" class="pos-search-input cli-pay-input" placeholder="Ej: Cliente C.A. / J-30000000-0" maxlength="120">
+                            </div>
+                        </div>
+                        <div class="cli-pay-grid-2">
+                            <div>
+                                <label for="cli-pay-if-porcentaje" class="cli-pay-field-label">Porcentaje / Condición de Cruce:</label>
+                                <input type="text" id="cli-pay-if-porcentaje" class="pos-search-input cli-pay-input" placeholder="Ej: 100%, 50/50, según corte" maxlength="80">
+                            </div>
+                            <div>
+                                <label for="cli-pay-if-plazo" class="cli-pay-field-label">Plazo de Conciliación (días):</label>
+                                <input type="number" id="cli-pay-if-plazo" class="pos-search-input cli-pay-input" min="0" value="15">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="cli-pay-if-detalles" class="cli-pay-field-label">Detalles del Acuerdo Fiscal:</label>
+                            <textarea id="cli-pay-if-detalles" class="pos-search-input cli-pay-textarea" rows="2" placeholder="Condiciones de emisión y conciliación de facturas..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- D) EN ESPECIAS O PRODUCTOS -->
+                    <div id="cli-pay-panel-especias_productos" class="cli-pay-panel" style="display: none;">
+                        <div>
+                            <label for="cli-pay-ep-productos" class="cli-pay-field-label">Productos / Especias Acordadas:</label>
+                            <input type="text" id="cli-pay-ep-productos" class="pos-search-input cli-pay-input" placeholder="Ej: Harina, Lácteos, Panadería o Especias" maxlength="140">
+                        </div>
+                        <div class="cli-pay-grid-2">
+                            <div>
+                                <label for="cli-pay-ep-valoracion" class="cli-pay-field-label">Referencia de Valoración:</label>
+                                <select id="cli-pay-ep-valoracion" class="pos-search-input cli-pay-input">
+                                    <option value="Mostrador">Mostrador</option>
+                                    <option value="B2B">B2B</option>
+                                    <option value="Tasa BCV">Tasa BCV</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="cli-pay-ep-frecuencia" class="cli-pay-field-label">Frecuencia de Entrega:</label>
+                                <select id="cli-pay-ep-frecuencia" class="pos-search-input cli-pay-input">
+                                    <option value="Diaria">Diaria</option>
+                                    <option value="Semanal">Semanal</option>
+                                    <option value="Por Pedido">Por Pedido</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="cli-pay-ep-responsable" class="cli-pay-field-label">Responsable del Acuerdo / Entrega:</label>
+                            <input type="text" id="cli-pay-ep-responsable" class="pos-search-input cli-pay-input" placeholder="Nombre del encargado responsable" maxlength="100">
+                        </div>
+                        <div>
+                            <label for="cli-pay-ep-detalles" class="cli-pay-field-label">Condiciones y Observaciones:</label>
+                            <textarea id="cli-pay-ep-detalles" class="pos-search-input cli-pay-textarea" rows="2" placeholder="Detalles de recepción, empaque y valoración..."></textarea>
+                        </div>
+                    </div>
+
+                    <div id="cli-pay-modal-error" class="cli-pay-inline-alert" style="display: none;"></div>
+                </div>
+
+                <div class="viasa-modal-footer cli-pay-submodal-footer">
+                    <button type="button" id="btn-cli-pay-cancel" class="cli-pay-modal-btn cli-pay-modal-btn-cancel" onclick="closeClientPaymentModal()">
+                        <span>Cancelar</span>
+                    </button>
+                    <button type="button" id="btn-cli-pay-save" class="cli-pay-modal-btn cli-pay-modal-btn-save" onclick="saveClientPaymentMethod()">
+                        <span id="btn-cli-pay-save-label">💾 Guardar Pago Móvil</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 12C: CONFIRMACIÓN DE ELIMINACIÓN DE MÉTODO DE PAGO DEL CLIENTE -->
+    <div class="viasa-modal cli-pay-submodal" id="modal-cli-payment-delete">
+        <div class="viasa-modal-container viasa-modal-card cli-pay-submodal-card cli-pay-delete-card">
+            <div class="viasa-modal-header">
+                <h3 class="cli-pay-submodal-heading">
+                    <i class="fa-solid fa-circle-xmark" style="color: #D32F2F;" aria-hidden="true"></i>
+                    <span>Eliminar Método de Pago</span>
+                </h3>
+                <button type="button" onclick="closeClientPaymentDeleteModal()" class="viasa-modal-close" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="viasa-modal-body cli-pay-submodal-body">
+                <input type="hidden" id="cli-pay-delete-id" value="">
+                <p id="cli-pay-delete-msg" class="cli-pay-delete-question"></p>
+            </div>
+            <div class="viasa-modal-footer cli-pay-submodal-footer">
+                <button type="button" class="cli-pay-modal-btn cli-pay-modal-btn-cancel" onclick="closeClientPaymentDeleteModal()">
+                    <span>Cancelar</span>
+                </button>
+                <button type="button" id="btn-cli-pay-confirm-delete" class="cli-pay-modal-btn cli-pay-modal-btn-danger" onclick="confirmDeleteClientPaymentMethod()">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i><span>Sí, Eliminar</span>
+                </button>
+            </div>
         </div>
     </div>
 
@@ -1987,7 +2557,7 @@
                 <button type="button" onclick="ViasaApp.cerrarModalWallet()" style="background:none; border:none; color:#fff; font-size:1.3rem; cursor:pointer;">&times;</button>
             </div>
             <div class="viasa-modal-body">
-                <form id="form-wallet-recarga" onsubmit="ViasaApp.procesarRecargaWallet(event)">
+                <form id="form-wallet-recarga" onsubmit="ViasaApp.procesarRecargaWallet(event)" novalidate>
                     <input type="hidden" id="wallet-recarga-cli-id">
 
                     <!-- Resumen del Cliente -->
@@ -2009,7 +2579,7 @@
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Monto a Recargar ($ USD):</label>
-                            <input type="number" step="0.01" id="wallet-recarga-monto" class="pos-search-input" required placeholder="0.00" oninput="ViasaApp.actualizarEquivalenteBsWallet()" style="width: 100%; font-size: 1.1rem; font-weight: 900; color: #10b981;">
+                            <input type="number" step="0.01" id="wallet-recarga-monto" class="pos-search-input" placeholder="0.00" oninput="ViasaApp.actualizarEquivalenteBsWallet()" style="width: 100%; font-size: 1.1rem; font-weight: 900; color: #10b981;">
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Método de Pago:</label>
@@ -2087,19 +2657,19 @@
                 <button type="button" onclick="ViasaApp.cerrarModalPedidoEspecial()" style="background:none; border:none; color:#fff; font-size:1.3rem; cursor:pointer;">&times;</button>
             </div>
             <div class="viasa-modal-body">
-                <form id="form-pedido-especial" onsubmit="ViasaApp.guardarPedidoEspecial(event)">
+                <form id="form-pedido-especial" onsubmit="ViasaApp.guardarPedidoEspecial(event)" novalidate>
                     <input type="hidden" id="enc-id">
 
                     <div style="display: grid; grid-template-columns: 2fr 1.2fr; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Seleccionar Cliente / Empresa:</label>
-                            <select id="enc-cliente-id" class="pos-search-input" required onchange="ViasaApp.actualizarClienteEnEncargo()" style="width: 100%;">
+                            <select id="enc-cliente-id" class="pos-search-input" onchange="ViasaApp.actualizarClienteEnEncargo()" style="width: 100%;">
                                 <!-- Inyectado dinámicamente -->
                             </select>
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Tipo de Encargo:</label>
-                            <select id="enc-tipo" class="pos-search-input" style="width: 100%;" required>
+                            <select id="enc-tipo" class="pos-search-input" style="width: 100%;">
                                 <option value="Torta de Cumpleaños Personalizada">🎂 Torta de Cumpleaños Personalizada</option>
                                 <option value="Catering / Evento Corporativo">🥐 Catering / Evento Corporativo</option>
                                 <option value="Bandeja Gourmet de Pasapalos">🥟 Bandeja Gourmet de Pasapalos</option>
@@ -2113,11 +2683,11 @@
                     <div style="display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Fecha de Entrega / Retiro:</label>
-                            <input type="date" id="enc-fecha-entrega" class="pos-search-input" required style="width: 100%;">
+                            <input type="date" id="enc-fecha-entrega" class="pos-search-input" style="width: 100%;">
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Hora de Entrega:</label>
-                            <input type="time" id="enc-hora-entrega" class="pos-search-input" value="09:00" required style="width: 100%;">
+                            <input type="time" id="enc-hora-entrega" class="pos-search-input" value="09:00" style="width: 100%;">
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Responsable en Cocina:</label>
@@ -2131,7 +2701,7 @@
 
                     <div style="margin-bottom: 12px;">
                         <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Detalle de Productos, Sabores y Dedicatoria:</label>
-                        <textarea id="enc-descripcion" class="pos-search-input" rows="3" required placeholder="Ej: Torta Selva Negra 2kg con dedicatoria 'Feliz Cumpleaños Papá'. / Bandeja de 50 mini cachitos y 50 mini golfeados..." style="width: 100%; font-size: 0.85rem; resize: none;"></textarea>
+                        <textarea id="enc-descripcion" class="pos-search-input" rows="3" placeholder="Ej: Torta Selva Negra 2kg con dedicatoria 'Feliz Cumpleaños Papá'. / Bandeja de 50 mini cachitos y 50 mini golfeados..." style="width: 100%; font-size: 0.85rem; resize: none;"></textarea>
                     </div>
 
                     <!-- Datos Financieros del Encargo -->
@@ -2139,11 +2709,11 @@
                         <div style="display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 12px; margin-bottom: 10px;">
                             <div>
                                 <label style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 2px;">Precio Total ($ USD):</label>
-                                <input type="number" step="0.01" id="enc-monto-total" class="pos-search-input" required placeholder="0.00" oninput="ViasaApp.recalcularSaldoEncargo()" style="width: 100%; font-size: 1.05rem; font-weight: 900; color: var(--accent-wheat);">
+                                <input type="number" step="0.01" id="enc-monto-total" class="pos-search-input" placeholder="0.00" oninput="ViasaApp.recalcularSaldoEncargo()" style="width: 100%; font-size: 1.05rem; font-weight: 900; color: var(--accent-wheat);">
                             </div>
                             <div>
                                 <label style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 2px;">Abono Inicial / Anticipo ($):</label>
-                                <input type="number" step="0.01" id="enc-abono-inicial" class="pos-search-input" required placeholder="0.00" oninput="ViasaApp.recalcularSaldoEncargo()" style="width: 100%; font-size: 1.05rem; font-weight: 900; color: #10b981;">
+                                <input type="number" step="0.01" id="enc-abono-inicial" class="pos-search-input" placeholder="0.00" oninput="ViasaApp.recalcularSaldoEncargo()" style="width: 100%; font-size: 1.05rem; font-weight: 900; color: #10b981;">
                             </div>
                             <div>
                                 <label style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 2px;">Método de Abono:</label>
@@ -2241,7 +2811,7 @@
                 <button type="button" onclick="ViasaApp.cerrarModalCierreCaja()" style="background:none; border:none; color:#fff; font-size:1.3rem; cursor:pointer;">&times;</button>
             </div>
             <div class="viasa-modal-body">
-                <form id="form-cierre-caja" onsubmit="ViasaApp.procesarCierreCaja(event)">
+                <form id="form-cierre-caja" onsubmit="ViasaApp.procesarCierreCaja(event)" novalidate>
                     
                     <!-- Banner de Resumen del Turno Activo -->
                     <div style="background: var(--bg-main); border: 1.5px solid var(--border-color); border-radius: 10px; padding: 12px; margin-bottom: 14px;">
@@ -2411,7 +2981,7 @@
                 <button type="button" onclick="ViasaApp.cerrarModalAsientoManual()" style="background:none; border:none; color:#fff; font-size:1.3rem; cursor:pointer;">&times;</button>
             </div>
             <div class="viasa-modal-body">
-                <form id="form-asiento-manual" onsubmit="ViasaApp.guardarAsientoManual(event)">
+                <form id="form-asiento-manual" onsubmit="ViasaApp.guardarAsientoManual(event)" novalidate>
                     <input type="hidden" id="asiento-id-edit" value="">
                     
                     <!-- Fila 1: Selección de Libro y Rubro Frecuente -->
@@ -2442,7 +3012,7 @@
                     <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Fecha del Asiento:</label>
-                            <input type="date" id="asiento-fecha" class="pos-search-input" required style="width: 100%;">
+                            <input type="date" id="asiento-fecha" class="pos-search-input" style="width: 100%;">
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Tipo de Operación:</label>
@@ -2464,7 +3034,7 @@
 
                     <div style="margin-bottom: 14px;">
                         <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Concepto / Glosa del Asiento:</label>
-                        <input type="text" id="asiento-concepto" class="pos-search-input" required placeholder="Ej: Pago de factura eléctrica industrial CORPOELEC hornos" style="width: 100%;">
+                        <input type="text" id="asiento-concepto" class="pos-search-input" placeholder="Ej: Pago de factura eléctrica industrial CORPOELEC hornos" style="width: 100%;">
                     </div>
 
                     <!-- Tabla de Partidas Dobles (Debe y Haber) -->
@@ -2534,12 +3104,12 @@
                 <button type="button" onclick="ViasaApp.cerrarModalGestorRubrosContables()" style="background:none; border:none; color:#fff; font-size:1.3rem; cursor:pointer;">&times;</button>
             </div>
             <div class="viasa-modal-body">
-                <form id="form-gestor-rubro-contable" onsubmit="ViasaApp.guardarRubroContable(event)">
+                <form id="form-gestor-rubro-contable" onsubmit="ViasaApp.guardarRubroContable(event)" novalidate>
                     <input type="hidden" id="rubro-contable-id">
                     
                     <div style="margin-bottom: 12px;">
                         <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Nombre / Identificador del Rubro:</label>
-                        <input type="text" id="rubro-contable-nombre" class="pos-search-input" required placeholder="Ej: Pago de Luz CORPOELEC / Compra de Harina" style="width: 100%;">
+                        <input type="text" id="rubro-contable-nombre" class="pos-search-input" placeholder="Ej: Pago de Luz CORPOELEC / Compra de Harina" style="width: 100%;">
                     </div>
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
@@ -2567,7 +3137,7 @@
 
                     <div style="margin-bottom: 12px;">
                         <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Glosa / Concepto Sugerido:</label>
-                        <input type="text" id="rubro-contable-glosa" class="pos-search-input" required placeholder="Ej: Pago quincenal de servicio eléctrico de hornos" style="width: 100%;">
+                        <input type="text" id="rubro-contable-glosa" class="pos-search-input" placeholder="Ej: Pago quincenal de servicio eléctrico de hornos" style="width: 100%;">
                     </div>
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
@@ -2619,7 +3189,7 @@
                 </div>
                 <div style="margin-bottom: 16px;">
                     <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Motivo / Justificación de la Anulación (Obligatorio):</label>
-                    <input type="text" id="eliminar-asiento-motivo" class="pos-search-input" required placeholder="Ej: Corrección por duplicidad / Error en monto" style="width: 100%;">
+                    <input type="text" id="eliminar-asiento-motivo" class="pos-search-input" placeholder="Ej: Corrección por duplicidad / Error en monto" style="width: 100%;">
                 </div>
                 <div class="viasa-modal-footer" style="position: relative; display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: 16px; width: 100%; padding: 16px 24px; background-color: #FAF7F2; border-top: 1px solid #E2D9C8; flex-shrink: 0; box-sizing: border-box;">
                     <button type="button" class="btn-secondary" onclick="ViasaApp.cerrarModalEliminarAsiento()" style="position: static !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 8px; padding: 10px 22px; margin: 0 !important; background-color: #F3EDE2; color: #2C1A12; border: 1px solid #C8B89E; border-radius: 8px; font-size: 13.5px; font-weight: 700; white-space: nowrap; cursor: pointer;">Cancelar</button>
@@ -2666,11 +3236,11 @@
                 <button type="button" onclick="ViasaApp.cerrarModalMovimientoBanco()" style="background:none; border:none; color:#fff; font-size:1.3rem; cursor:pointer;">&times;</button>
             </div>
             <div class="viasa-modal-body">
-                <form id="form-movimiento-banco" onsubmit="ViasaApp.guardarMovimientoBanco(event)">
+                <form id="form-movimiento-banco" onsubmit="ViasaApp.guardarMovimientoBanco(event)" novalidate>
                     <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Entidad Bancaria:</label>
-                            <select id="mov-bnc-banco" class="pos-search-input" style="width: 100%;" required>
+                            <select id="mov-bnc-banco" class="pos-search-input" style="width: 100%;">
                                 <option value="Banesco">Banesco Banco Universal (Bs)</option>
                                 <option value="Banco de Venezuela">Banco de Venezuela (BDV) (Bs)</option>
                                 <option value="Mercantil">Banco Mercantil (Bs)</option>
@@ -2680,7 +3250,7 @@
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Tipo de Movimiento:</label>
-                            <select id="mov-bnc-tipo" class="pos-search-input" style="width: 100%;" required>
+                            <select id="mov-bnc-tipo" class="pos-search-input" style="width: 100%;">
                                 <option value="Credito">📥 Crédito (Depósito / Cobro)</option>
                                 <option value="Debito">📤 Débito (Retiro / Pago)</option>
                             </select>
@@ -2690,11 +3260,11 @@
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Monto ($ USD):</label>
-                            <input type="number" step="0.01" id="mov-bnc-monto-usd" class="pos-search-input" required placeholder="0.00" oninput="ViasaApp.actualizarEquivalenteBsMovBanco()" style="width: 100%; font-weight: bold; color: #38bdf8;">
+                            <input type="number" step="0.01" id="mov-bnc-monto-usd" class="pos-search-input" placeholder="0.00" oninput="ViasaApp.actualizarEquivalenteBsMovBanco()" style="width: 100%; font-weight: bold; color: #38bdf8;">
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Fecha Operación:</label>
-                            <input type="date" id="mov-bnc-fecha" class="pos-search-input" required style="width: 100%;">
+                            <input type="date" id="mov-bnc-fecha" class="pos-search-input" style="width: 100%;">
                         </div>
                     </div>
 
@@ -2706,11 +3276,11 @@
                     <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 12px; margin-bottom: 14px;">
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">N° Referencia:</label>
-                            <input type="text" id="mov-bnc-referencia" class="pos-search-input" required placeholder="Ej: 981240" style="width: 100%;">
+                            <input type="text" id="mov-bnc-referencia" class="pos-search-input" placeholder="Ej: 981240" style="width: 100%;">
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; display: block; margin-bottom: 4px;">Concepto / Beneficiario:</label>
-                            <input type="text" id="mov-bnc-concepto" class="pos-search-input" required placeholder="Ej: Pago móvil cliente mostrador" style="width: 100%;">
+                            <input type="text" id="mov-bnc-concepto" class="pos-search-input" placeholder="Ej: Pago móvil cliente mostrador" style="width: 100%;">
                         </div>
                     </div>
 
@@ -3051,28 +3621,28 @@
                 <button type="button" class="btn-close-modal" onclick="ViasaApp.cerrarModalAsignarDelivery()">&times;</button>
             </div>
             <div class="viasa-modal-body" style="padding: 20px;">
-                <form id="form-asignar-delivery" onsubmit="ViasaApp.guardarAsignacionDelivery(event)">
+                <form id="form-asignar-delivery" onsubmit="ViasaApp.guardarAsignacionDelivery(event)" novalidate>
                     <input type="hidden" id="del-despacho-id">
 
                     <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: #fed7aa; font-weight: 700; display: block; margin-bottom: 4px;">Cliente / Contacto:</label>
-                            <input type="text" id="del-cliente-nombre" class="pos-search-input" required placeholder="Ej: Dra. Valentina Gómez" style="width: 100%;">
+                            <input type="text" id="del-cliente-nombre" class="pos-search-input" placeholder="Ej: Dra. Valentina Gómez" style="width: 100%;">
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: #fed7aa; font-weight: 700; display: block; margin-bottom: 4px;">Teléfono WhatsApp:</label>
-                            <input type="text" id="del-cliente-telefono" class="pos-search-input" required placeholder="0414-1234567" style="width: 100%;">
+                            <input type="text" id="del-cliente-telefono" class="pos-search-input" placeholder="0414-1234567" style="width: 100%;">
                         </div>
                     </div>
 
                     <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: #fed7aa; font-weight: 700; display: block; margin-bottom: 4px;">Dirección Exacta de Entrega:</label>
-                            <input type="text" id="del-direccion-entrega" class="pos-search-input" required placeholder="Ej: Res. El Bosque, Apto 4-B" style="width: 100%;">
+                            <input type="text" id="del-direccion-entrega" class="pos-search-input" placeholder="Ej: Res. El Bosque, Apto 4-B" style="width: 100%;">
                         </div>
                         <div>
                             <label style="font-size: 0.78rem; color: #fed7aa; font-weight: 700; display: block; margin-bottom: 4px;">Zona / Sector Urbano:</label>
-                            <select id="del-zona-sector" class="pos-search-input" style="width: 100%;" required>
+                            <select id="del-zona-sector" class="pos-search-input" style="width: 100%;">
                                 <option value="La Soledad">Urb. La Soledad</option>
                                 <option value="Las Delicias">Sector Las Delicias</option>
                                 <option value="San Jacinto">Urb. San Jacinto</option>
@@ -3087,7 +3657,7 @@
                     <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: #fed7aa; font-weight: 700; display: block; margin-bottom: 4px;">Repartidor Asignado:</label>
-                            <select id="del-repartidor-id" class="pos-search-input" style="width: 100%;" required>
+                            <select id="del-repartidor-id" class="pos-search-input" style="width: 100%;">
                                 <!-- Inyectado dinámicamente -->
                             </select>
                         </div>
@@ -3228,13 +3798,13 @@
                 </div>
             </div>
             <div class="viasa-modal-body" style="padding: 18px; max-height: 82vh; overflow-y: auto;">
-                <form id="form-emitir-documento" onsubmit="ViasaApp.procesarExpedicionDocumento(event)">
+                <form id="form-emitir-documento" onsubmit="ViasaApp.procesarExpedicionDocumento(event)" novalidate>
                     
                     <!-- Fila 1: Tipo Documento y Selector de Contacto Rápido -->
                     <div style="display: grid; grid-template-columns: 1.3fr 1.7fr; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <label style="font-size: 0.78rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">Tipología Documental Oficial:</label>
-                            <select id="emitir-doc-tipo" class="pos-search-input" style="width: 100%; font-weight: 800; color: #38bdf8;" onchange="ViasaApp.cambiarTipoEnModalEmision(this.value)" required>
+                            <select id="emitir-doc-tipo" class="pos-search-input" style="width: 100%; font-weight: 800; color: #38bdf8;" onchange="ViasaApp.cambiarTipoEnModalEmision(this.value)">
                                 <option value="despacho">🚚 NOTA DE DESPACHO</option>
                                 <option value="entrega">📦 NOTA DE ENTREGA</option>
                                 <option value="venta">🛒 NOTA DE VENTA</option>
@@ -3256,7 +3826,7 @@
                     <div style="background: #0f172a; border: 1.5px solid #1e293b; border-radius: 10px; padding: 14px; margin-bottom: 14px;">
                         <div style="font-size: 0.82rem; font-weight: 800; color: #38bdf8; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
                             <span><i class="fa-solid fa-address-card"></i> Datos del Receptor / Destinatario / Proveedor</span>
-                            <span style="font-size: 0.72rem; color: #94a3b8; font-weight: normal;">* Campos editables para reflejar en el Arte Maestro</span>
+                            <span style="font-size: 0.72rem; color: #94a3b8; font-weight: normal;">• Campos editables para reflejar en el Arte Maestro</span>
                         </div>
                         
                         <div style="display: grid; grid-template-columns: 1fr 2.2fr 1.2fr; gap: 10px; margin-bottom: 10px;">
@@ -3266,11 +3836,11 @@
                             </div>
                             <div>
                                 <label style="font-size: 0.72rem; color: #cbd5e1; font-weight: 700;">Nombre / Razón Social (Receptor):</label>
-                                <input type="text" id="emitir-doc-receptor-nombre" class="pos-search-input" required placeholder="Ej: Jose Manzano / Inversiones El Trigo, C.A." style="width: 100%; font-weight: 800; color: #ffffff;">
+                                <input type="text" id="emitir-doc-receptor-nombre" class="pos-search-input" placeholder="Ej: Jose Manzano / Inversiones El Trigo, C.A." style="width: 100%; font-weight: 800; color: #ffffff;">
                             </div>
                             <div>
                                 <label style="font-size: 0.72rem; color: #cbd5e1; font-weight: 700;">RIF / Cédula:</label>
-                                <input type="text" id="emitir-doc-receptor-rif" class="pos-search-input" required placeholder="J-00000000-0" style="width: 100%; font-family: monospace;">
+                                <input type="text" id="emitir-doc-receptor-rif" class="pos-search-input" placeholder="J-00000000-0" style="width: 100%; font-family: monospace;">
                             </div>
                         </div>
 
@@ -3642,7 +4212,7 @@
             </div>
 
             <div class="viasa-modal-body" style="padding: 20px; max-height: 72vh; overflow-y: auto; background: radial-gradient(circle at top right, #1e1b4b 0%, #0b1120 100%);">
-                <form id="form-nuevo-empleado" onsubmit="event.preventDefault(); ViasaApp.guardarFichaEmpleado();">
+                <form id="form-nuevo-empleado" onsubmit="event.preventDefault(); ViasaApp.guardarFichaEmpleado();" novalidate>
                     <input type="hidden" id="emp-form-id" value="">
                     <input type="hidden" id="emp-form-foto-base64" value="">
 
@@ -3650,15 +4220,15 @@
                     <div id="emp-tab-panel-1" class="emp-tab-panel active">
                         <div style="font-weight: 800; font-size: 0.85rem; color: #fbbf24; margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 4px; display: flex; align-items: center; justify-content: space-between;">
                             <span><i class="fa-solid fa-user-tag"></i> Identificación y Residencia (Ciudad Bolívar)</span>
-                            <span style="font-size: 0.7rem; color: #94a3b8;">Campos con (*) son obligatorios</span>
+                            <span style="font-size: 0.7rem; color: #94a3b8;">Campos opcionales (puedes completar progresivamente)</span>
                         </div>
                         <div style="display: grid; grid-template-columns: 2fr 1.2fr 1.2fr; gap: 12px; margin-bottom: 12px;">
                             <div>
-                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">Nombres y Apellidos Completos (*):</label>
+                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">Nombres y Apellidos Completos:</label>
                                 <input type="text" id="emp-nombre" class="pos-search-input" style="width: 100%; font-weight: 700;" placeholder="Ej: Carlos Eduardo Hernández">
                             </div>
                             <div>
-                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">Cédula de Identidad (*):</label>
+                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">Cédula de Identidad:</label>
                                 <input type="text" id="emp-cedula" class="pos-search-input" style="width: 100%;" placeholder="V-18.945.120">
                             </div>
                             <div>
@@ -3669,7 +4239,7 @@
 
                         <div style="display: grid; grid-template-columns: 1.2fr 1.2fr 1.4fr 1fr 1fr; gap: 10px; margin-bottom: 12px;">
                             <div>
-                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">Teléfono Celular (*):</label>
+                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">Teléfono Celular:</label>
                                 <input type="text" id="emp-telefono" class="pos-search-input" style="width: 100%;" placeholder="0414-8854120">
                             </div>
                             <div>
@@ -3713,11 +4283,11 @@
                         </div>
                         <div style="display: grid; grid-template-columns: 1.5fr 1.5fr 1.2fr 1fr; gap: 10px; margin-bottom: 12px;">
                             <div>
-                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">Cargo Oficial (*):</label>
+                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">Cargo Oficial:</label>
                                 <input type="text" id="emp-cargo" class="pos-search-input" style="width: 100%; font-weight: 700;" placeholder="Ej: Maestro Panadero Jefe">
                             </div>
                             <div>
-                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">Departamento (*):</label>
+                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">Departamento:</label>
                                 <select id="emp-departamento" class="pos-search-input" style="width: 100%;">
                                     <option value="produccion">Producción y Hornos (Panadería)</option>
                                     <option value="pasteleria">Pastelería y Repostería</option>
@@ -3729,7 +4299,7 @@
                                 </select>
                             </div>
                             <div>
-                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">Turno Asignado (*):</label>
+                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">Turno Asignado:</label>
                                 <select id="emp-turno" class="pos-search-input" style="width: 100%;">
                                     <option value="nocturno_madrugada">Madrugada Panaderos (03:00 AM - 10:00 AM) [+30% LOTTT]</option>
                                     <option value="diurno">Diurno Regular (07:00 AM - 03:00 PM)</option>
@@ -3738,14 +4308,14 @@
                                 </select>
                             </div>
                             <div>
-                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">Fecha Ingreso (*):</label>
+                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">Fecha Ingreso:</label>
                                 <input type="date" id="emp-fecha-ingreso" class="pos-search-input" style="width: 100%;">
                             </div>
                         </div>
 
                         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px;">
                             <div>
-                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">Sueldo Base Mensual ($ USD) (*):</label>
+                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">Sueldo Base Mensual ($ USD):</label>
                                 <input type="number" step="0.01" id="emp-salario-usd" class="pos-search-input" style="width: 100%; font-weight: 800; color: #4ade80;" placeholder="380.00" oninput="ViasaApp.recalcularSueldoBsForm()">
                             </div>
                             <div>
@@ -3757,7 +4327,7 @@
                                 <input type="number" step="0.01" id="emp-bono-cesta" class="pos-search-input" style="width: 100%;" value="40.00" oninput="ViasaApp.recalcularSueldoBsForm()">
                             </div>
                             <div>
-                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">PIN Reloj Control (4 Dígitos) (*):</label>
+                                <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 3px;">PIN Reloj Control (4 Dígitos):</label>
                                 <input type="text" id="emp-pin" maxlength="4" class="pos-search-input" style="width: 100%; text-align: center; font-weight: 900; letter-spacing: 4px; color: #fbbf24;" placeholder="1234">
                             </div>
                         </div>
@@ -3970,7 +4540,7 @@
                 </div>
 
                 <div style="margin-bottom: 12px;">
-                    <label style="font-size: 0.75rem; color: #cbd5e1; display: block; margin-bottom: 3px; font-weight: 700;">Motivo de la Desincorporación (*):</label>
+                    <label style="font-size: 0.75rem; color: #cbd5e1; display: block; margin-bottom: 3px; font-weight: 700;">Motivo de la Desincorporación:</label>
                     <select id="baja-motivo" class="pos-search-input" style="width: 100%; font-weight: 700;">
                         <option value="renuncia_voluntaria">Renuncia Voluntaria (Manifestación del Trabajador)</option>
                         <option value="despido_justificado">Despido Justificado (Causales Art. 79 LOTTT)</option>
@@ -3983,8 +4553,8 @@
 
                 <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; margin-bottom: 12px;">
                     <div>
-                        <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 2px;">Fecha Efectiva de Cese (*):</label>
-                        <input type="date" id="baja-fecha-egreso" class="pos-search-input" style="width: 100%;" required>
+                        <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 2px;">Fecha Efectiva de Cese:</label>
+                        <input type="date" id="baja-fecha-egreso" class="pos-search-input" style="width: 100%;">
                     </div>
                     <div>
                         <label style="font-size: 0.72rem; color: #cbd5e1; display: block; margin-bottom: 2px;">Preaviso Concedido:</label>
@@ -4520,7 +5090,7 @@
                 <button type="button" onclick="ViasaApp.cerrarModalCrearProductoViasa()" class="viasa-modal-close" style="background: #EFE6D8; border: 1px solid #D6C7B2; color: #2C1A12; width: 32px; height: 32px; border-radius: 8px; font-size: 1.15rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease;">&times;</button>
             </div>
             
-            <form id="form-crear-producto-viasa" onsubmit="ViasaApp.guardarNuevoProductoViasa(event)" class="viasa-modal-form-wrapper">
+            <form id="form-crear-producto-viasa" onsubmit="ViasaApp.guardarNuevoProductoViasa(event)" class="viasa-modal-form-wrapper" novalidate>
                 <div class="viasa-modal-body" style="padding: 18px 22px; background: #FFFFFF; overflow-y: auto;">
                     
                     <!-- Banner de Trazabilidad y Origen Exclusivo -->
@@ -4536,12 +5106,12 @@
                     <!-- Pestaña / Sección 1: Datos Generales y Ficha Técnica -->
                     <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px;">
                         <div>
-                            <label style="font-size: 0.76rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Nombre del Producto / Creación Gastronómica: *</label>
-                            <input type="text" id="nuevo-prod-nombre" class="pos-search-input" required placeholder="Ej: Pan de Jamón Especial Tradicional Viasa (1kg)" style="width: 100%; font-size: 0.9rem; background: #FFFFFF; border: 1px solid #C8B89E; color: #2C1A12; font-weight: 600; border-radius: 6px; padding: 8px 10px; box-sizing: border-box;" oninput="ViasaApp.actualizarPreviewNuevoProductoViasa()">
+                            <label style="font-size: 0.76rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Nombre del Producto / Creación Gastronómica:</label>
+                            <input type="text" id="nuevo-prod-nombre" class="pos-search-input" placeholder="Ej: Pan de Jamón Especial Tradicional Viasa (1kg)" style="width: 100%; font-size: 0.9rem; background: #FFFFFF; border: 1px solid #C8B89E; color: #2C1A12; font-weight: 600; border-radius: 6px; padding: 8px 10px; box-sizing: border-box;" oninput="ViasaApp.actualizarPreviewNuevoProductoViasa()">
                         </div>
                         <div>
-                            <label style="font-size: 0.76rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Categoría Comercial: *</label>
-                            <select id="nuevo-prod-categoria" class="pos-search-input" style="width: 100%; font-size: 0.85rem; background: #FFFFFF; border: 1px solid #C8B89E; color: #2C1A12; font-weight: 600; border-radius: 6px; padding: 8px 10px; box-sizing: border-box;" required onchange="ViasaApp.actualizarPreviewNuevoProductoViasa()">
+                            <label style="font-size: 0.76rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Categoría Comercial:</label>
+                            <select id="nuevo-prod-categoria" class="pos-search-input" style="width: 100%; font-size: 0.85rem; background: #FFFFFF; border: 1px solid #C8B89E; color: #2C1A12; font-weight: 600; border-radius: 6px; padding: 8px 10px; box-sizing: border-box;" onchange="ViasaApp.actualizarPreviewNuevoProductoViasa()">
                                 <option value="cat_pan_salado">🥖 Panadería Salada</option>
                                 <option value="cat_pan_dulce">🥐 Panadería Dulce y Bollería</option>
                                 <option value="cat_pasteleria">🎂 Pastelería y Repostería Fina</option>
@@ -4583,8 +5153,8 @@
                             <input type="number" step="0.01" id="nuevo-prod-costo" class="pos-search-input" value="0.50" style="width: 100%; font-size: 0.85rem; background: #FFFFFF; border: 1px solid #C8B89E; color: #2C1A12; font-weight: 600; border-radius: 6px; padding: 8px 10px; box-sizing: border-box;" oninput="ViasaApp.recalcularMargenNuevoProducto()">
                         </div>
                         <div>
-                            <label style="font-size: 0.74rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Precio Venta ($ USD): *</label>
-                            <input type="number" step="0.01" id="nuevo-prod-precio" class="pos-search-input" value="1.50" required style="width: 100%; font-size: 0.88rem; font-weight: 900; color: #7C4D2B; background: #FFFFFF; border: 1px solid #C8B89E; border-radius: 6px; padding: 8px 10px; box-sizing: border-box;" oninput="ViasaApp.recalcularMargenNuevoProducto()">
+                            <label style="font-size: 0.74rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Precio Venta ($ USD):</label>
+                            <input type="number" step="0.01" id="nuevo-prod-precio" class="pos-search-input" value="1.50" style="width: 100%; font-size: 0.88rem; font-weight: 900; color: #7C4D2B; background: #FFFFFF; border: 1px solid #C8B89E; border-radius: 6px; padding: 8px 10px; box-sizing: border-box;" oninput="ViasaApp.recalcularMargenNuevoProducto()">
                         </div>
                     </div>
 
@@ -4811,11 +5381,11 @@
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
                         <div>
-                            <label style="display: block; font-size: 0.72rem; color: #94a3b8; font-weight: 700; margin-bottom: 4px;">Dirección de Correo Oficial *</label>
+                            <label style="display: block; font-size: 0.72rem; color: #94a3b8; font-weight: 700; margin-bottom: 4px;">Dirección de Correo Oficial</label>
                             <input type="email" id="cuenta-correo-email" class="form-control" placeholder="ej. panaderiaviasa@gmail.com" style="width: 100%; font-size: 0.8rem; background: #0f172a; color: #fff; border: 1px solid #475569; border-radius: 6px; padding: 6px 10px;">
                         </div>
                         <div>
-                            <label style="display: block; font-size: 0.72rem; color: #94a3b8; font-weight: 700; margin-bottom: 4px;">Nombre / Alias del Remitente *</label>
+                            <label style="display: block; font-size: 0.72rem; color: #94a3b8; font-weight: 700; margin-bottom: 4px;">Nombre / Alias del Remitente</label>
                             <input type="text" id="cuenta-correo-nombre-remitente" class="form-control" placeholder="ej. Panadería Nueva Viasa - Administración" style="width: 100%; font-size: 0.8rem; background: #0f172a; color: #fff; border: 1px solid #475569; border-radius: 6px; padding: 6px 10px;">
                         </div>
                     </div>
@@ -4986,7 +5556,7 @@
                 <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 10px;">
                     <div>
                         <label style="display: block; font-size: 0.72rem; color: #94a3b8; font-weight: 700; margin-bottom: 4px;">
-                            <i class="fa-solid fa-user-tag" style="color: #38bdf8;"></i> Destinatario (Email) *
+                            <i class="fa-solid fa-user-tag" style="color: #38bdf8;"></i> Destinatario (Email)
                         </label>
                         <div style="display: flex; gap: 6px;">
                             <input type="email" id="redactor-correo-destinatario" class="form-control" placeholder="destinatario@empresa.com" oninput="ViasaApp.actualizarPreviewRedactor()" style="flex: 1; font-size: 0.8rem; background: #1e293b; color: #fff; border: 1px solid #475569; border-radius: 6px; padding: 6px 10px;">
@@ -5007,7 +5577,7 @@
 
                 <div style="margin-bottom: 10px;">
                     <label style="display: block; font-size: 0.72rem; color: #94a3b8; font-weight: 700; margin-bottom: 4px;">
-                        Asunto del Mensaje *
+                        Asunto del Mensaje
                     </label>
                     <input type="text" id="redactor-correo-asunto" class="form-control" placeholder="Asunto oficial de la comunicación..." oninput="ViasaApp.actualizarPreviewRedactor()" style="width: 100%; font-size: 0.84rem; font-weight: 700; background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 6px 10px;">
                 </div>
@@ -5038,7 +5608,7 @@
                 <!-- Panel Editor vs Preview -->
                 <div id="redactor-editor-panel" style="margin-bottom: 12px;">
                     <label style="display: block; font-size: 0.72rem; color: #94a3b8; font-weight: 700; margin-bottom: 4px;">
-                        Cuerpo del Mensaje (con soporte de variables) *
+                        Cuerpo del Mensaje (con soporte de variables)
                     </label>
                     <textarea id="redactor-correo-cuerpo" rows="7" oninput="ViasaApp.actualizarPreviewRedactor()" style="width: 100%; font-size: 0.8rem; line-height: 1.5; background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 10px; font-family: inherit; resize: vertical;" placeholder="Escriba aquí el contenido del mensaje o seleccione una plantilla..."></textarea>
                 </div>
@@ -5211,11 +5781,11 @@
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;">
                         <div>
-                            <label style="display: block; font-size: 0.7rem; color: #94a3b8; font-weight: 700; margin-bottom: 2px;">Nombre de la Plantilla *</label>
+                            <label style="display: block; font-size: 0.7rem; color: #94a3b8; font-weight: 700; margin-bottom: 2px;">Nombre de la Plantilla</label>
                             <input type="text" id="form-plantilla-nombre" class="form-control" placeholder="ej. Solicitud de Harina Panadera" style="width: 100%; font-size: 0.78rem; background: #0f172a; color: #fff; border: 1px solid #475569; border-radius: 6px; padding: 6px 8px;">
                         </div>
                         <div>
-                            <label style="display: block; font-size: 0.7rem; color: #94a3b8; font-weight: 700; margin-bottom: 2px;">Protocolo / Módulo *</label>
+                            <label style="display: block; font-size: 0.7rem; color: #94a3b8; font-weight: 700; margin-bottom: 2px;">Protocolo / Módulo</label>
                             <select id="form-plantilla-protocolo" class="form-control" style="width: 100%; font-size: 0.78rem; background: #0f172a; color: #fff; border: 1px solid #475569; border-radius: 6px; padding: 6px 8px;">
                                 <option value="proveedores">📦 Proveedores y Acreedores</option>
                                 <option value="clientes">🎂 Clientes (Mayor y Detal)</option>
@@ -5229,7 +5799,7 @@
                     </div>
 
                     <div style="margin-bottom: 10px;">
-                        <label style="display: block; font-size: 0.7rem; color: #94a3b8; font-weight: 700; margin-bottom: 2px;">Asunto del Correo (con variables) *</label>
+                        <label style="display: block; font-size: 0.7rem; color: #94a3b8; font-weight: 700; margin-bottom: 2px;">Asunto del Correo (con variables)</label>
                         <input type="text" id="form-plantilla-asunto" class="form-control" placeholder="ej. Orden de Compra N° {{numero_documento}} - Nueva Viasa" style="width: 100%; font-size: 0.8rem; font-weight: 700; background: #0f172a; color: #fff; border: 1px solid #475569; border-radius: 6px; padding: 6px 8px;">
                     </div>
 
@@ -5252,7 +5822,7 @@
                     </div>
 
                     <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-size: 0.7rem; color: #94a3b8; font-weight: 700; margin-bottom: 2px;">Cuerpo de la Plantilla *</label>
+                        <label style="display: block; font-size: 0.7rem; color: #94a3b8; font-weight: 700; margin-bottom: 2px;">Cuerpo de la Plantilla</label>
                         <textarea id="form-plantilla-cuerpo" rows="8" style="width: 100%; font-size: 0.78rem; line-height: 1.5; background: #0f172a; color: #fff; border: 1px solid #475569; border-radius: 6px; padding: 8px; font-family: inherit; resize: vertical;" placeholder="Redacte el texto base de la plantilla..."></textarea>
                     </div>
 
@@ -5729,7 +6299,7 @@
                 <button type="button" onclick="ViasaApp.cerrarModalRegistroMantenimiento()" style="background:none; border:none; color:#fff; font-size:1.3rem; cursor:pointer;">&times;</button>
             </div>
 
-            <form id="form-registro-mantenimiento" onsubmit="ViasaApp.guardarMantenimientoActivo(event)" style="margin: 0;">
+            <form id="form-registro-mantenimiento" onsubmit="ViasaApp.guardarMantenimientoActivo(event)" style="margin: 0;" novalidate>
                 <div class="viasa-modal-body" style="padding: 16px 18px; background: #0b0f19; overflow-y: auto; max-height: 75vh;">
                     
                     <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; margin-bottom: 12px;">
@@ -5737,7 +6307,7 @@
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-gears" style="color: #38bdf8;"></i> Máquina o Activo Industrial:
                             </label>
-                            <select id="mant-form-activo-id" class="login-input" required onchange="ViasaApp.actualizarDatosActivoEnModalMant(this.value)" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                            <select id="mant-form-activo-id" class="login-input" onchange="ViasaApp.actualizarDatosActivoEnModalMant(this.value)" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                                 <option value="">Seleccione una máquina...</option>
                             </select>
                         </div>
@@ -5745,7 +6315,7 @@
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-tag" style="color: #f59e0b;"></i> Tipo de Mantenimiento:
                             </label>
-                            <select id="mant-form-tipo" class="login-input" required style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                            <select id="mant-form-tipo" class="login-input" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                                 <option value="Preventivo">Preventivo (Programado)</option>
                                 <option value="Correctivo">Correctivo (Reparación)</option>
                                 <option value="Emergencia">Emergencia (Parada Crítica)</option>
@@ -5758,19 +6328,19 @@
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-calendar-day"></i> Fecha de Ejecución:
                             </label>
-                            <input type="date" id="mant-form-fecha" class="login-input" required style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                            <input type="date" id="mant-form-fecha" class="login-input" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                         </div>
                         <div>
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-stopwatch" style="color: #38bdf8;"></i> Horómetro Actual (Horas):
                             </label>
-                            <input type="number" id="mant-form-horometro" class="login-input" min="0" required placeholder="Ej. 4720" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                            <input type="number" id="mant-form-horometro" class="login-input" min="0" placeholder="Ej. 4720" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                         </div>
                         <div>
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-user-gear"></i> Técnico Responsable:
                             </label>
-                            <input type="text" id="mant-form-tecnico" class="login-input" required placeholder="Nombre del técnico o empresa" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                            <input type="text" id="mant-form-tecnico" class="login-input" placeholder="Nombre del técnico o empresa" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                         </div>
                     </div>
 
@@ -5778,7 +6348,7 @@
                         <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                             <i class="fa-solid fa-align-left"></i> Descripción del Trabajo / Diagnóstico Técnico:
                         </label>
-                        <textarea id="mant-form-descripcion" class="login-input" rows="2" required placeholder="Detalle de trabajos realizados, ajustes de quemador, rodamientos, correas..." style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px; width: 100%; resize: vertical;"></textarea>
+                        <textarea id="mant-form-descripcion" class="login-input" rows="2" placeholder="Detalle de trabajos realizados, ajustes de quemador, rodamientos, correas..." style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px; width: 100%; resize: vertical;"></textarea>
                     </div>
 
                     <!-- Repuestos y Costos -->
@@ -5817,7 +6387,7 @@
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-calendar-plus" style="color: #38bdf8;"></i> Próximo Servicio:
                             </label>
-                            <input type="date" id="mant-form-proximo-servicio" class="login-input" required style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                            <input type="date" id="mant-form-proximo-servicio" class="login-input" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                         </div>
                     </div>
                 </div>
@@ -5848,7 +6418,7 @@
                 <button type="button" onclick="ViasaApp.cerrarModalNuevoDespachoDelivery()" style="background:none; border:none; color:#fff; font-size:1.3rem; cursor:pointer;">&times;</button>
             </div>
 
-            <form id="form-nuevo-despacho-delivery" onsubmit="ViasaApp.guardarNuevoDespachoDelivery(event)" style="margin: 0;">
+            <form id="form-nuevo-despacho-delivery" onsubmit="ViasaApp.guardarNuevoDespachoDelivery(event)" style="margin: 0;" novalidate>
                 <div class="viasa-modal-body" style="padding: 16px 18px; background: #0b0f19; overflow-y: auto; max-height: 75vh;">
                     
                     <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; margin-bottom: 12px;">
@@ -5856,13 +6426,13 @@
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-user"></i> Cliente / Receptor:
                             </label>
-                            <input type="text" id="deliv-form-cliente" class="login-input" required placeholder="Nombre del cliente o razón social" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                            <input type="text" id="deliv-form-cliente" class="login-input" placeholder="Nombre del cliente o razón social" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                         </div>
                         <div>
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-phone"></i> Teléfono / WhatsApp:
                             </label>
-                            <input type="text" id="deliv-form-telefono" class="login-input" required placeholder="Ej. 0414-1234567" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                            <input type="text" id="deliv-form-telefono" class="login-input" placeholder="Ej. 0414-1234567" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                         </div>
                     </div>
 
@@ -5871,7 +6441,7 @@
                         <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                             <i class="fa-solid fa-map-location-dot" style="color: #fb923c;"></i> Zona de Destino (Ciudad Bolívar):
                         </label>
-                        <select id="deliv-form-zona-id" class="login-input" required onchange="ViasaApp.actualizarTarifaZonaDeliveryEnModal(this.value)" style="background: #1e293b; color: #fff; border-color: #f97316; font-size: 0.82rem; padding: 8px;">
+                        <select id="deliv-form-zona-id" class="login-input" onchange="ViasaApp.actualizarTarifaZonaDeliveryEnModal(this.value)" style="background: #1e293b; color: #fff; border-color: #f97316; font-size: 0.82rem; padding: 8px;">
                             <option value="">Seleccione la zona de entrega...</option>
                         </select>
                     </div>
@@ -5880,7 +6450,7 @@
                         <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                             <i class="fa-solid fa-location-dot"></i> Dirección Exacta / Punto de Referencia:
                         </label>
-                        <textarea id="deliv-form-direccion" class="login-input" rows="2" required placeholder="Calle, casa, edificio, local o referencia clara..." style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px; width: 100%; resize: vertical;"></textarea>
+                        <textarea id="deliv-form-direccion" class="login-input" rows="2" placeholder="Calle, casa, edificio, local o referencia clara..." style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px; width: 100%; resize: vertical;"></textarea>
                     </div>
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
@@ -5888,7 +6458,7 @@
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-motorcycle" style="color: #38bdf8;"></i> Asignar Repartidor:
                             </label>
-                            <select id="deliv-form-repartidor-id" class="login-input" required style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                            <select id="deliv-form-repartidor-id" class="login-input" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                                 <option value="">Seleccione repartidor...</option>
                             </select>
                         </div>
@@ -5896,7 +6466,7 @@
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-money-bill-wave" style="color: #22c55e;"></i> Método de Cobro (COD):
                             </label>
-                            <select id="deliv-form-metodo-pago" class="login-input" required style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                            <select id="deliv-form-metodo-pago" class="login-input" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                                 <option value="Efectivo USD Contra Entrega">Efectivo USD Contra Entrega</option>
                                 <option value="Pago Móvil Bs Contra Entrega">Pago Móvil Bs Contra Entrega</option>
                                 <option value="Pagado Previamente (POS/Transferencia)">Pagado Previamente (POS / Transferencia)</option>
@@ -5952,13 +6522,13 @@
                 <button type="button" onclick="ViasaApp.cerrarModalAlertaTecnicoEmail()" style="background:none; border:none; color:#fff; font-size:1.3rem; cursor:pointer;">&times;</button>
             </div>
 
-            <form id="form-alerta-tecnico-email" onsubmit="ViasaApp.enviarEmailOrdenMantenimiento(event)" style="margin: 0;">
+            <form id="form-alerta-tecnico-email" onsubmit="ViasaApp.enviarEmailOrdenMantenimiento(event)" style="margin: 0;" novalidate>
                 <div class="viasa-modal-body" style="padding: 16px 18px; background: #0b0f19; overflow-y: auto; max-height: 75vh;">
                     <div style="margin-bottom: 12px;">
                         <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                             <i class="fa-solid fa-paper-plane"></i> Cuenta Emisora:
                         </label>
-                        <select id="email-tecnico-cuenta-origen" class="login-input" required style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                        <select id="email-tecnico-cuenta-origen" class="login-input" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                             <option value="gerencia@panaderianuevaviasa.com">gerencia@panaderianuevaviasa.com (Gerencia General y Operaciones)</option>
                             <option value="administracion@panaderianuevaviasa.com">administracion@panaderianuevaviasa.com (Administración y CxP)</option>
                         </select>
@@ -5969,13 +6539,13 @@
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-user-gear"></i> Destinatario (Técnico / Taller):
                             </label>
-                            <input type="email" id="email-tecnico-destinatario" class="login-input" required placeholder="tecnico@servicios.com" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                            <input type="email" id="email-tecnico-destinatario" class="login-input" placeholder="tecnico@servicios.com" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                         </div>
                         <div>
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-heading"></i> Asunto:
                             </label>
-                            <input type="text" id="email-tecnico-asunto" class="login-input" required style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                            <input type="text" id="email-tecnico-asunto" class="login-input" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                         </div>
                     </div>
 
@@ -5983,7 +6553,7 @@
                         <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                             <i class="fa-solid fa-envelope"></i> Cuerpo del Correo:
                         </label>
-                        <textarea id="email-tecnico-cuerpo" class="login-input" rows="6" required style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px; width: 100%; resize: vertical; font-family: monospace;"></textarea>
+                        <textarea id="email-tecnico-cuerpo" class="login-input" rows="6" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px; width: 100%; resize: vertical; font-family: monospace;"></textarea>
                     </div>
                 </div>
 
@@ -5999,9 +6569,9 @@
         </div>
     </div>
 
-    <script src="assets/js/storage-engine.js?v=3.1.0"></script>
-    <script src="assets/js/viasa-media-storage-service.js?v=1.0.0"></script>
-    <script src="assets/js/database.js?v=3.1.0"></script>
+    <script src="assets/js/storage-engine.js?v=4.23.0"></script>
+    <script src="assets/js/viasa-media-storage-service.js?v=4.23.0"></script>
+    <script src="assets/js/database.js?v=4.23.0"></script>
     <script src="assets/js/barcode-qr-engine.js"></script>
     <script src="assets/js/driver-fiscal-multi.js"></script>
     <!-- ============================================================== -->
@@ -6022,7 +6592,7 @@
                 <button type="button" onclick="ViasaGuardiasEngine.cerrarModalEmpleado()" style="background:none; border:none; color:#fff; font-size:1.3rem; cursor:pointer;">&times;</button>
             </div>
 
-            <form id="form-empleado-viasa" onsubmit="ViasaGuardiasEngine.guardarEmpleadoForm(event)" style="margin: 0;">
+            <form id="form-empleado-viasa" onsubmit="ViasaGuardiasEngine.guardarEmpleadoForm(event)" style="margin: 0;" novalidate>
                 <input type="hidden" id="emp-id-hidden">
                 <input type="hidden" id="emp-foto-base64">
                 <div class="viasa-modal-body" style="padding: 20px; background: #0b0f19;">
@@ -6061,7 +6631,7 @@
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-id-card"></i> Cédula de Identidad (V/E):
                             </label>
-                            <input type="text" id="emp-cedula" class="login-input" required placeholder="Ej. V-18452901" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                            <input type="text" id="emp-cedula" class="login-input" placeholder="Ej. V-18452901" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                         </div>
                         <div>
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
@@ -6083,13 +6653,13 @@
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-user"></i> Nombres:
                             </label>
-                            <input type="text" id="emp-nombres" class="login-input" required placeholder="Ej. Carlos Eduardo" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                            <input type="text" id="emp-nombres" class="login-input" placeholder="Ej. Carlos Eduardo" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                         </div>
                         <div>
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-user"></i> Apellidos:
                             </label>
-                            <input type="text" id="emp-apellidos" class="login-input" required placeholder="Ej. Mendoza Rivas" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                            <input type="text" id="emp-apellidos" class="login-input" placeholder="Ej. Mendoza Rivas" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                         </div>
                     </div>
 
@@ -6098,7 +6668,7 @@
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-briefcase"></i> Cargo Oficial:
                             </label>
-                            <input type="text" id="emp-cargo" class="login-input" required placeholder="Ej. Maestro Panadero Principal" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                            <input type="text" id="emp-cargo" class="login-input" placeholder="Ej. Maestro Panadero Principal" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                         </div>
                         <div>
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
@@ -6223,7 +6793,7 @@
                 <button type="button" onclick="ViasaGuardiasEngine.cerrarModalTurno()" style="background:none; border:none; color:#fff; font-size:1.3rem; cursor:pointer;">&times;</button>
             </div>
 
-            <form id="form-turno-operativo" onsubmit="ViasaGuardiasEngine.guardarTurnoForm(event)" style="margin: 0;">
+            <form id="form-turno-operativo" onsubmit="ViasaGuardiasEngine.guardarTurnoForm(event)" style="margin: 0;" novalidate>
                 <input type="hidden" id="turno-id-hidden">
                 <div class="viasa-modal-body" style="padding: 18px; background: #0b0f19; max-height: 75vh; overflow-y: auto;">
                     
@@ -6232,13 +6802,13 @@
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-arrow-down-1-9"></i> Orden N°:
                             </label>
-                            <input type="number" id="turno-orden" min="1" max="20" required value="1" class="login-input" style="background: #1e293b; color: #fbbf24; font-weight: 800; border-color: #334155; font-size: 0.85rem; padding: 8px; text-align: center;">
+                            <input type="number" id="turno-orden" min="1" max="20" value="1" class="login-input" style="background: #1e293b; color: #fbbf24; font-weight: 800; border-color: #334155; font-size: 0.85rem; padding: 8px; text-align: center;">
                         </div>
                         <div>
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-tag"></i> Nombre del Turno:
                             </label>
-                            <input type="text" id="turno-nombre" required placeholder="Ej. Turno Horno Madrugada, Turno Matutino Mostrador..." class="login-input" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                            <input type="text" id="turno-nombre" placeholder="Ej. Turno Horno Madrugada, Turno Matutino Mostrador..." class="login-input" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                         </div>
                     </div>
 
@@ -6247,13 +6817,13 @@
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-regular fa-clock"></i> Hora de Inicio:
                             </label>
-                            <input type="time" id="turno-hora-inicio" required value="06:00" onchange="ViasaGuardiasEngine.actualizarCalculoHorasModalTurno()" class="login-input" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.85rem; padding: 8px;">
+                            <input type="time" id="turno-hora-inicio" value="06:00" onchange="ViasaGuardiasEngine.actualizarCalculoHorasModalTurno()" class="login-input" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.85rem; padding: 8px;">
                         </div>
                         <div>
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-regular fa-clock"></i> Hora de Culminación:
                             </label>
-                            <input type="time" id="turno-hora-fin" required value="14:00" onchange="ViasaGuardiasEngine.actualizarCalculoHorasModalTurno()" class="login-input" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.85rem; padding: 8px;">
+                            <input type="time" id="turno-hora-fin" value="14:00" onchange="ViasaGuardiasEngine.actualizarCalculoHorasModalTurno()" class="login-input" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.85rem; padding: 8px;">
                         </div>
                     </div>
 
@@ -6387,7 +6957,7 @@
                 </button>
             </div>
 
-            <form id="form-asig-guardia" onsubmit="ViasaGuardiasEngine.guardarAsignacionGuardia(event)" style="margin: 0;">
+            <form id="form-asig-guardia" onsubmit="ViasaGuardiasEngine.guardarAsignacionGuardia(event)" style="margin: 0;" novalidate>
                 <input type="hidden" id="asig-modo-actual" value="dia">
                 <div class="viasa-modal-body" style="padding: 18px; background: #0b0f19; max-height: 70vh; overflow-y: auto;">
                     
@@ -6395,7 +6965,7 @@
                         <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                             <i class="fa-solid fa-user"></i> Seleccionar Trabajador:
                         </label>
-                        <select id="asig-guardia-emp" class="login-input" required style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                        <select id="asig-guardia-emp" class="login-input" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                             <!-- Dinámico -->
                         </select>
                     </div>
@@ -6671,13 +7241,13 @@
                 <button type="button" onclick="ViasaGuardiasEngine.cerrarModalSolicitarSwap()" style="background:none; border:none; color:#fff; font-size:1.3rem; cursor:pointer;">&times;</button>
             </div>
 
-            <form id="form-solicitar-swap" onsubmit="ViasaGuardiasEngine.guardarSolicitudSwap(event)" style="margin: 0;">
+            <form id="form-solicitar-swap" onsubmit="ViasaGuardiasEngine.guardarSolicitudSwap(event)" style="margin: 0;" novalidate>
                 <div class="viasa-modal-body" style="padding: 18px; background: #0b0f19;">
                     <div style="margin-bottom: 12px;">
                         <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                             <i class="fa-regular fa-calendar-check"></i> Guardia a Ceder / Intercambiar:
                         </label>
-                        <select id="swap-guardia-select" class="login-input" required style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
+                        <select id="swap-guardia-select" class="login-input" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px;">
                             <!-- Dinámico -->
                         </select>
                     </div>
@@ -6695,7 +7265,7 @@
                         <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                             <i class="fa-solid fa-comment"></i> Motivo de la Solicitud:
                         </label>
-                        <textarea id="swap-motivo" class="login-input" rows="3" required placeholder="Ej. Trámite personal urgente, cita médica..." style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px; width: 100%;"></textarea>
+                        <textarea id="swap-motivo" class="login-input" rows="3" placeholder="Ej. Trámite personal urgente, cita médica..." style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.82rem; padding: 8px; width: 100%;"></textarea>
                     </div>
                 </div>
 
@@ -6725,7 +7295,7 @@
                 <button type="button" onclick="ViasaApp.cerrarModalUsuarioConfig()" style="background:none; border:none; color:#fff; font-size:1.3rem; cursor:pointer;">&times;</button>
             </div>
 
-            <form id="form-usuario-config" onsubmit="ViasaApp.guardarUsuarioConfig(event)" style="margin: 0;">
+            <form id="form-usuario-config" onsubmit="ViasaApp.guardarUsuarioConfig(event)" style="margin: 0;" novalidate>
                 <input type="hidden" id="cfg-user-id" value="">
                 <div class="viasa-modal-body" style="padding: 20px; background: #0b0f19; display: flex; flex-direction: column; gap: 14px;">
                     
@@ -6734,13 +7304,13 @@
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-signature"></i> Nombre Completo:
                             </label>
-                            <input type="text" id="cfg-user-nombre" class="login-input" required placeholder="Ej. Lcda. Valentina Mendoza" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.85rem; padding: 9px;">
+                            <input type="text" id="cfg-user-nombre" class="login-input" placeholder="Ej. Lcda. Valentina Mendoza" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.85rem; padding: 9px;">
                         </div>
                         <div>
                             <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                                 <i class="fa-solid fa-user"></i> Nombre de Usuario (Login):
                             </label>
-                            <input type="text" id="cfg-user-username" class="login-input" required placeholder="Ej. vmendoza" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.85rem; padding: 9px;">
+                            <input type="text" id="cfg-user-username" class="login-input" placeholder="Ej. vmendoza" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.85rem; padding: 9px;">
                         </div>
                     </div>
 
@@ -6769,7 +7339,7 @@
                         <label style="font-size: 0.75rem; color: var(--accent-gold); font-weight: 800; display: block; margin-bottom: 4px;">
                             <i class="fa-solid fa-layer-group"></i> Nivel Jerárquico Corporativo:
                         </label>
-                        <select id="cfg-user-rol" class="login-input" required style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.88rem; padding: 9px; font-weight: 700;" onchange="ViasaApp.actualizarDescripcionRolModal(this.value)">
+                        <select id="cfg-user-rol" class="login-input" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.88rem; padding: 9px; font-weight: 700;" onchange="ViasaApp.actualizarDescripcionRolModal(this.value)">
                             <option value="master_senior" style="color: #f59e0b;">👑 Nivel 1: Master Senior (Acceso Ilimitado y Directorio)</option>
                             <option value="omega" style="color: #3b82f6;">⭐ Nivel 2: OMEGA (Gerencia General y Administración)</option>
                             <option value="sigma" style="color: #a855f7;">🛡️ Nivel 3: SIGMA (Supervisores y Jefes de Producción)</option>
@@ -6865,7 +7435,7 @@
                 <button type="button" onclick="ViasaApp.cerrarModalResetClave()" style="background:none; border:none; color:#fff; font-size:1.3rem; cursor:pointer;">&times;</button>
             </div>
 
-            <form id="form-reset-password-user" onsubmit="ViasaApp.guardarResetClave(event)" style="margin: 0;">
+            <form id="form-reset-password-user" onsubmit="ViasaApp.guardarResetClave(event)" style="margin: 0;" novalidate>
                 <input type="hidden" id="reset-user-id" value="">
                 <div class="viasa-modal-body" style="padding: 20px; background: #0b0f19; display: flex; flex-direction: column; gap: 14px;">
                     <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 8px; padding: 10px; font-size: 0.78rem; color: #cbd5e1;">
@@ -6876,14 +7446,14 @@
                         <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                             <i class="fa-solid fa-lock"></i> Nueva Contraseña / PIN:
                         </label>
-                        <input type="password" id="reset-user-new-pin" class="login-input" required minlength="4" placeholder="Ingrese nueva clave (mín. 4 caracteres)" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.9rem; padding: 10px;">
+                        <input type="password" id="reset-user-new-pin" class="login-input" minlength="4" placeholder="Ingrese nueva clave (mín. 4 caracteres)" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.9rem; padding: 10px;">
                     </div>
 
                     <div>
                         <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
                             <i class="fa-solid fa-lock-open"></i> Confirmar Nueva Contraseña / PIN:
                         </label>
-                        <input type="password" id="reset-user-confirm-pin" class="login-input" required minlength="4" placeholder="Repita la nueva clave exactamente" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.9rem; padding: 10px;">
+                        <input type="password" id="reset-user-confirm-pin" class="login-input" minlength="4" placeholder="Repita la nueva clave exactamente" style="background: #1e293b; color: #fff; border-color: #334155; font-size: 0.9rem; padding: 10px;">
                     </div>
                 </div>
 
@@ -6950,7 +7520,7 @@
                 
                 <!-- PESTAÑA A: NUEVO PRODUCTO -->
                 <div id="tab-panel-pos-add-producto">
-                    <form id="form-pos-nuevo-producto" onsubmit="ViasaApp.guardarNuevoProductoPOS(event)" style="margin: 0; display: flex; flex-direction: column; gap: 16px;">
+                    <form id="form-pos-nuevo-producto" onsubmit="ViasaApp.guardarNuevoProductoPOS(event)" style="margin: 0; display: flex; flex-direction: column; gap: 16px;" novalidate>
                         <input type="hidden" id="pos-prod-id" value="">
 
                         <!-- SECCIÓN 1: Identificación y Clasificación -->
@@ -6961,22 +7531,22 @@
                             <div style="display: grid; grid-template-columns: 1.2fr 2fr 1.8fr; gap: 12px;">
                                 <div>
                                     <label style="font-size: 0.72rem; color: #cbd5e1; font-weight: 700; display: block; margin-bottom: 4px;">
-                                        Código / SKU <span style="color: #f59e0b;">*</span>:
+                                        Código / SKU :
                                     </label>
-                                    <input type="text" id="pos-prod-sku" class="pos-search-input" required placeholder="Ej. PRD-001" style="width: 100%; font-weight: 700; font-family: monospace; letter-spacing: 0.5px; background: #0f172a; border-color: #475569;">
+                                    <input type="text" id="pos-prod-sku" class="pos-search-input" placeholder="Ej. PRD-001" style="width: 100%; font-weight: 700; font-family: monospace; letter-spacing: 0.5px; background: #0f172a; border-color: #475569;">
                                 </div>
                                 <div>
                                     <label style="font-size: 0.72rem; color: #cbd5e1; font-weight: 700; display: block; margin-bottom: 4px;">
-                                        Nombre del Producto <span style="color: #f59e0b;">*</span>:
+                                        Nombre del Producto :
                                     </label>
-                                    <input type="text" id="pos-prod-nombre" class="pos-search-input" required placeholder="Ej: Pan Canilla Caliente, Café Grande..." style="width: 100%; font-weight: 700; background: #0f172a; border-color: #475569;">
+                                    <input type="text" id="pos-prod-nombre" class="pos-search-input" placeholder="Ej: Pan Canilla Caliente, Café Grande..." style="width: 100%; font-weight: 700; background: #0f172a; border-color: #475569;">
                                 </div>
                                 <div>
                                     <label style="font-size: 0.72rem; color: #cbd5e1; font-weight: 700; display: block; margin-bottom: 4px;">
-                                        Rubro / Categoría <span style="color: #f59e0b;">*</span>:
+                                        Rubro / Categoría :
                                     </label>
                                     <div style="display: flex; gap: 6px;">
-                                        <select id="pos-prod-categoria" class="pos-search-input" required style="width: 100%; background: #0f172a; border-color: #475569; font-weight: 700;">
+                                        <select id="pos-prod-categoria" class="pos-search-input" style="width: 100%; background: #0f172a; border-color: #475569; font-weight: 700;">
                                             <!-- Inyectado dinámicamente -->
                                         </select>
                                         <button type="button" onclick="ViasaApp.cambiarTabModalPOSAgregar('rubro')" class="btn-gold" style="padding: 0 10px; font-size: 0.85rem;" title="Crear un nuevo Rubro ahora mismo">
@@ -7086,15 +7656,15 @@
                                 </div>
                                 <div>
                                     <label style="font-size: 0.72rem; color: #fbbf24; font-weight: 800; display: block; margin-bottom: 4px;">
-                                        Precio Venta ($ USD) <span style="color: #f59e0b;">*</span>:
+                                        Precio Venta ($ USD) :
                                     </label>
-                                    <input type="number" step="0.01" min="0.01" id="pos-prod-precio-usd" class="pos-search-input" required placeholder="0.00" oninput="ViasaApp.recalcularPreciosDesdeUSDPOS()" style="width: 100%; font-size: 1.05rem; font-weight: 900; color: #f59e0b; background: #0f172a; border: 1.5px solid #f59e0b;">
+                                    <input type="number" step="0.01" min="0.01" id="pos-prod-precio-usd" class="pos-search-input" placeholder="0.00" oninput="ViasaApp.recalcularPreciosDesdeUSDPOS()" style="width: 100%; font-size: 1.05rem; font-weight: 900; color: #f59e0b; background: #0f172a; border: 1.5px solid #f59e0b;">
                                 </div>
                                 <div>
                                     <label style="font-size: 0.72rem; color: #38bdf8; font-weight: 800; display: block; margin-bottom: 4px;">
-                                        Precio en Bs. (BCV) <span style="color: #38bdf8;">*</span>:
+                                        Precio en Bs. (BCV) :
                                     </label>
-                                    <input type="number" step="0.01" min="0.01" id="pos-prod-precio-bs" class="pos-search-input" required placeholder="0.00" oninput="ViasaApp.recalcularPreciosDesdeBsPOS()" style="width: 100%; font-size: 1.05rem; font-weight: 900; color: #38bdf8; background: #0f172a; border: 1.5px solid #0284c7;">
+                                    <input type="number" step="0.01" min="0.01" id="pos-prod-precio-bs" class="pos-search-input" placeholder="0.00" oninput="ViasaApp.recalcularPreciosDesdeBsPOS()" style="width: 100%; font-size: 1.05rem; font-weight: 900; color: #38bdf8; background: #0f172a; border: 1.5px solid #0284c7;">
                                 </div>
                                 <div>
                                     <label style="font-size: 0.72rem; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px;">
@@ -7201,7 +7771,7 @@
 
                 <!-- PESTAÑA B: NUEVO RUBRO / CATEGORÍA -->
                 <div id="tab-panel-pos-add-rubro" style="display: none;">
-                    <form id="form-pos-nuevo-rubro" onsubmit="ViasaApp.guardarNuevoRubroPOS(event)" style="margin: 0; display: flex; flex-direction: column; gap: 16px;">
+                    <form id="form-pos-nuevo-rubro" onsubmit="ViasaApp.guardarNuevoRubroPOS(event)" style="margin: 0; display: flex; flex-direction: column; gap: 16px;" novalidate>
                         
                         <div style="background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 18px;">
                             <div style="font-size: 0.85rem; font-weight: 800; color: #06b6d4; text-transform: uppercase; margin-bottom: 14px; display: flex; align-items: center; gap: 6px;">
@@ -7211,15 +7781,15 @@
                             <div style="display: grid; grid-template-columns: 1.2fr 2.5fr; gap: 14px;">
                                 <div>
                                     <label style="font-size: 0.72rem; color: #cbd5e1; font-weight: 700; display: block; margin-bottom: 4px;">
-                                        Código del Rubro <span style="color: #06b6d4;">*</span>:
+                                        Código del Rubro :
                                     </label>
-                                    <input type="text" id="pos-rubro-id" class="pos-search-input" required placeholder="Ej. cat_pan_especial" style="width: 100%; font-weight: 700; font-family: monospace; background: #0f172a; border-color: #475569;">
+                                    <input type="text" id="pos-rubro-id" class="pos-search-input" placeholder="Ej. cat_pan_especial" style="width: 100%; font-weight: 700; font-family: monospace; background: #0f172a; border-color: #475569;">
                                 </div>
                                 <div>
                                     <label style="font-size: 0.72rem; color: #cbd5e1; font-weight: 700; display: block; margin-bottom: 4px;">
-                                        Nombre del Rubro <span style="color: #06b6d4;">*</span>:
+                                        Nombre del Rubro :
                                     </label>
-                                    <input type="text" id="pos-rubro-nombre" class="pos-search-input" required placeholder="Ej. Panes de Hamburguesa, Bebidas Frías, Charcutería..." style="width: 100%; font-weight: 700; background: #0f172a; border-color: #475569;">
+                                    <input type="text" id="pos-rubro-nombre" class="pos-search-input" placeholder="Ej. Panes de Hamburguesa, Bebidas Frías, Charcutería..." style="width: 100%; font-weight: 700; background: #0f172a; border-color: #475569;">
                                 </div>
                             </div>
 
@@ -7756,12 +8326,12 @@
                 MASTER SENIOR
             </div>
 
-            <form id="form-unlock-screen" onsubmit="ViasaApp.desbloquearPantalla(event)" style="display: flex; flex-direction: column; gap: 14px; margin: 0;">
+            <form id="form-unlock-screen" onsubmit="ViasaApp.desbloquearPantalla(event)" style="display: flex; flex-direction: column; gap: 14px; margin: 0;" novalidate>
                 <div style="text-align: left;">
                     <label style="font-size: 0.78rem; color: #cbd5e1; font-weight: 600; display: block; margin-bottom: 6px;">
                         Ingrese su Contraseña o PIN de Desbloqueo:
                     </label>
-                    <input type="password" id="lock-screen-pin" class="login-input" required placeholder="PIN / Contraseña" autocomplete="current-password" style="width: 100%; font-size: 1.1rem; text-align: center; letter-spacing: 4px; padding: 12px; background: #1e293b; border: 1.5px solid #475569; color: #fff; border-radius: 10px;">
+                    <input type="password" id="lock-screen-pin" class="login-input" placeholder="PIN / Contraseña" autocomplete="current-password" style="width: 100%; font-size: 1.1rem; text-align: center; letter-spacing: 4px; padding: 12px; background: #1e293b; border: 1.5px solid #475569; color: #fff; border-radius: 10px;">
                 </div>
 
                 <button type="submit" class="btn-gold" style="width: 100%; padding: 12px; font-weight: 800; font-size: 0.95rem; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;">
@@ -7782,18 +8352,21 @@
 
     <script src="assets/js/audio-engine.js"></script>
     <script src="assets/js/vendor/xlsx.full.min.js"></script>
-    <script src="assets/js/guardias-engine.js?v=2.9.5"></script>
-    <script src="assets/js/excel-migration-assistant.js?v=2.9.5"></script>
-    <script src="assets/js/contabilidad-seniat-engine.js?v=4.0.0"></script>
-    <script src="assets/js/contabilidad-crud-engine.js?v=4.0.0"></script>
-    <script src="assets/js/productos-nueva-viasa-engine.js?v=3.2.0"></script>
-    <script src="assets/js/carnets-personal-engine.js?v=3.2.0"></script>
-    <script src="assets/js/agenda-operaciones-engine.js?v=1.0.0"></script>
-    <script src="assets/js/kpi-financiero-engine.js?v=1.8.1"></script>
-    <script src="assets/js/cloud-data-sync-engine.js?v=2.0.0"></script>
+    <script src="assets/js/guardias-engine.js?v=4.23.0"></script>
+    <script src="assets/js/excel-migration-assistant.js?v=4.23.0"></script>
+    <script src="assets/js/contabilidad-seniat-engine.js?v=4.23.0"></script>
+    <script src="assets/js/contabilidad-crud-engine.js?v=4.23.0"></script>
+    <script src="assets/js/productos-nueva-viasa-engine.js?v=4.23.0"></script>
+    <script src="assets/js/carnets-personal-engine.js?v=4.23.0"></script>
+    <script src="assets/js/agenda-operaciones-engine.js?v=4.23.0"></script>
+    <script src="assets/js/kpi-financiero-engine.js?v=4.23.0"></script>
+    <script src="assets/js/cloud-data-sync-engine.js?v=4.23.0"></script>
     <script src="assets/js/supabase-cloud.js"></script>
     <script src="assets/js/auth.js"></script>
-    <script src="assets/js/global-save-engine.js?v=1.7.0"></script>
-    <script src="assets/js/app.js?v=4.15.0"></script>
+    <script src="assets/js/global-save-engine.js?v=4.23.0"></script>
+    <script src="assets/js/app.js?v=4.23.0"></script>
+    <script src="assets/js/provider-categories-engine.js?v=4.23.0"></script>
+    <script src="assets/js/provider-payment-methods-engine.js?v=4.23.0"></script>
+    <script src="assets/js/client-payment-methods-engine.js?v=4.23.0"></script>
 </body>
 </html>

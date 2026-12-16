@@ -695,13 +695,13 @@
                 r.retencionIvaRecibidaBs = MathFin.mul(r.ivaRetenidoPorClienteUSD || 0, tasa);
             }
 
-            r.fecha = r.fecha || hoyISO();
-            r.hora = r.hora || '12:00:00';
-            r.rifCliente = r.rifCliente || r.rifCedula || 'V-00000000-0';
-            r.razonSocial = r.razonSocial || 'Consumidor Final';
-            r.numFactura = r.numFactura || '-';
-            r.numControl = r.numControl || '-';
-            r.notaCreditoNum = r.notaCreditoNum || (r.tipoDocumento === 'NOTA_CREDITO' ? (r.numFactura !== '-' ? r.numFactura : 'NC-000001') : '-');
+            r.fecha = r.fecha || '';
+            r.hora = r.hora || '';
+            r.rifCliente = r.rifCliente || r.rifCedula || '';
+            r.razonSocial = r.razonSocial || '';
+            r.numFactura = r.numFactura || '';
+            r.numControl = r.numControl || '';
+            r.notaCreditoNum = r.notaCreditoNum || (r.tipoDocumento === 'NOTA_CREDITO' ? (r.numFactura && r.numFactura !== '-' ? r.numFactura : 'NC-000001') : '-');
             r.notaDebitoNum = r.notaDebitoNum || '-';
             r.facturaAfectada = r.facturaAfectada || '-';
             r.medioEmisor = r.medioEmisor || 'Digital (Imprenta Autorizada)';
@@ -739,13 +739,13 @@
                 r.totalComprasBs = MathFin.mul(r.totalCompraConIVAUSD || 0, tasa);
             }
 
-            r.fecha = r.fecha || hoyISO();
-            r.rifProveedor = r.rifProveedor || 'J-00000000-0';
-            r.razonSocial = r.razonSocial || 'PROVEEDOR NACIONAL, C.A.';
-            r.numFactura = r.numFactura || '-';
-            r.numControl = r.numControl || '-';
+            r.fecha = r.fecha || '';
+            r.rifProveedor = r.rifProveedor || '';
+            r.razonSocial = r.razonSocial || '';
+            r.numFactura = r.numFactura || '';
+            r.numControl = r.numControl || '';
             r.ncNdRef = r.ncNdRef || r.notaAfectada || '-';
-            r.rubro = r.rubro || 'Insumos de Panadería / Operativos';
+            r.rubro = r.rubro || '';
             r.comprasExentasBs = MathFin.round2(r.comprasExentasBs || 0);
             r.baseImponible16Bs = MathFin.round2(r.baseImponible16Bs || 0);
             r.ivaCredito16Bs = MathFin.round2(r.ivaCredito16Bs || 0);
@@ -1448,16 +1448,22 @@
                 return;
             }
 
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== '') };
+
             if (v === 'libro_ventas') {
                 if (ed.modo === 'edit') {
                     const row = this.libroVentas.find(x => x.id === d.id);
                     if (row) {
                         row.observaciones = String(d.observaciones || '');
-                        row.formaPago = String(d.formaPago || row.formaPago);
+                        row.formaPago = String(d.formaPago || row.formaPago || '');
                         await this.registrarAuditLog('MODIFICACION_NO_FISCAL_VENTA', row.numFactura, `Observación/Forma de pago actualizada (valores fiscales inalterados).`);
                         this.notificar(`Registro ${row.numFactura} actualizado (campos fiscales protegidos por COT).`);
                     }
                 } else {
+                    if (!G.hasAnyValue(d.rifCliente, d.razonSocial, d.numFactura, d.numControl, d.observaciones, G.safeNum(d.ventasExentasBs, 0), G.safeNum(d.baseImponible16Bs, 0), G.safeNum(d.baseImponible8Bs, 0))) {
+                        this.notificar(G.EMPTY_RECORD_MSG, 'warning');
+                        return;
+                    }
                     const ex = MathFin.round2(d.ventasExentasBs || 0);
                     const b16 = MathFin.round2(d.baseImponible16Bs || 0);
                     const b8 = MathFin.round2(d.baseImponible8Bs || 0);
@@ -1476,8 +1482,8 @@
                         id: `FAC-ORD-${Date.now().toString().slice(-6)}`,
                         fecha: d.fecha || hoyISO(),
                         hora: horaActual(),
-                        rifCliente: String(d.rifCliente || 'V-00000000-0').toUpperCase(),
-                        razonSocial: String(d.razonSocial || 'Consumidor Final').toUpperCase(),
+                        rifCliente: String(d.rifCliente || '').toUpperCase(),
+                        razonSocial: String(d.razonSocial || '').toUpperCase(),
                         tipoDocumento: 'FACTURA',
                         numFactura: corr.numDocumento,
                         numControl: corr.numControl,
@@ -1506,18 +1512,20 @@
             }
 
             if (v === 'libro_compras') {
-                if (!/^[VEJGP]-\d{5,10}(-\d)?$/i.test(String(d.rifProveedor || '').trim())) {
-                    this.notificar('El R.I.F. del proveedor debe tener formato válido (ej. J-30891452-1).', 'warning');
-                    return;
-                }
                 if (ed.modo === 'edit') {
                     const row = this.libroCompras.find(x => x.id === d.id);
                     if (row) {
-                        row.rubro = String(d.rubro || row.rubro);
-                        await this.registrarAuditLog('MODIFICACION_COMPRA_NO_FISCAL', row.numFactura, `Actualizado rubro descriptivo: ${row.rubro}`);
-                        this.notificar(`Compra ${row.numFactura} actualizada (Contribuyente Ordinario: sin retención IVA a proveedor).`);
+                        row.rubro = String(d.rubro || '');
+                        if (d.rifProveedor !== undefined) row.rifProveedor = String(d.rifProveedor || '').toUpperCase();
+                        if (d.razonSocial !== undefined) row.razonSocial = String(d.razonSocial || '').toUpperCase();
+                        await this.registrarAuditLog('MODIFICACION_COMPRA_NO_FISCAL', row.numFactura || row.id, `Actualizado registro de compra: ${row.rubro || 'Sin rubro'}`);
+                        this.notificar(`Compra ${row.numFactura || row.id} actualizada (Contribuyente Ordinario: sin retención IVA a proveedor).`);
                     }
                 } else {
+                    if (!G.hasAnyValue(d.rifProveedor, d.razonSocial, d.numFactura, d.numControl, d.rubro, G.safeNum(d.comprasExentasBs, 0), G.safeNum(d.baseImponible16Bs, 0), G.safeNum(d.baseImponible8Bs, 0))) {
+                        this.notificar(G.EMPTY_RECORD_MSG, 'warning');
+                        return;
+                    }
                     const ex = MathFin.round2(d.comprasExentasBs || 0);
                     const b16 = MathFin.round2(d.baseImponible16Bs || 0);
                     const b8 = MathFin.round2(d.baseImponible8Bs || 0);
@@ -1527,12 +1535,12 @@
                     const nueva = this.normalizarCompra({
                         id: `LC-ORD-${Date.now().toString().slice(-6)}`,
                         fecha: d.fecha || hoyISO(),
-                        rifProveedor: String(d.rifProveedor).toUpperCase(),
-                        razonSocial: String(d.razonSocial || 'PROVEEDOR NACIONAL').toUpperCase(),
+                        rifProveedor: String(d.rifProveedor || '').trim().toUpperCase(),
+                        razonSocial: String(d.razonSocial || '').trim().toUpperCase(),
                         numFactura: String(d.numFactura || '').trim(),
                         numControl: String(d.numControl || '').trim(),
                         ncNdRef: '-',
-                        rubro: d.rubro || 'Insumos Panaderos',
+                        rubro: d.rubro || '',
                         tasaBCV: this.tasaBCV,
                         comprasExentasBs: ex,
                         baseImponible16Bs: b16,
@@ -1543,8 +1551,8 @@
                     });
                     this.libroCompras.unshift(nueva);
                     this.seleccion.libro_compras = nueva.id;
-                    await this.registrarAuditLog('COMPRA_LIBRO_FISCAL', nueva.numFactura, `Proveedor: ${nueva.rifProveedor} | Crédito Fiscal: ${MathFin.fmtBs(MathFin.add(i16, i8))}`);
-                    this.notificar(`Compra ${nueva.numFactura} registrada en Libro de Compras Ordinario.`);
+                    await this.registrarAuditLog('COMPRA_LIBRO_FISCAL', nueva.numFactura || nueva.id, `Proveedor: ${nueva.rifProveedor || 'Por completar'} | Crédito Fiscal: ${MathFin.fmtBs(MathFin.add(i16, i8))}`);
+                    this.notificar(`Compra ${nueva.numFactura || nueva.id} registrada en Libro de Compras Ordinario.`);
                 }
                 this.editorState = { vista: null, modo: null, draft: null };
                 this.guardarEstado();
@@ -1553,52 +1561,48 @@
             }
 
             if (v === 'retenciones_spe') {
-                const fac = this.libroVentas.find(x => x.numFactura === String(d.facturaAfectada || '').trim() && x.tipoDocumento === 'FACTURA' && !x.anulado);
-                if (!fac) {
-                    this.notificar('Debe seleccionar una Factura de Venta ACTIVA para vincular la retención recibida del cliente SPE.', 'warning');
-                    return;
-                }
-                const ivaFac = MathFin.add(fac.ivaDebito16Bs || 0, fac.ivaReducido8Bs || 0);
-                if (ivaFac <= 0) {
-                    this.notificar('La factura seleccionada no posee IVA causado para aplicar retención.', 'warning');
-                    return;
-                }
+                const fac = this.libroVentas.find(x => x.numFactura === String(d.facturaAfectada || '').trim() && x.tipoDocumento === 'FACTURA' && !x.anulado) || null;
+                const ivaFac = fac ? MathFin.add(fac.ivaDebito16Bs || 0, fac.ivaReducido8Bs || 0) : MathFin.round2(d.ivaFacturadoBs || 0);
                 const porc = Number(d.porcentajeRetencion) === 100 ? 100 : 75;
-                const montoRet = MathFin.mul(ivaFac, porc / 100);
-                const tasa = fac.tasaBCV || this.tasaBCV;
+                const montoRet = ivaFac > 0 ? MathFin.mul(ivaFac, porc / 100) : MathFin.round2(d.montoRetenidoBs || 0);
+                const tasa = (fac && fac.tasaBCV) ? fac.tasaBCV : this.tasaBCV;
 
                 if (ed.modo === 'edit') {
                     const row = this.retencionesRecibidasSPE.find(x => x.id === d.id);
                     if (row) {
-                        row.numComprobante = String(d.numComprobante || row.numComprobante).trim();
-                        row.rifAgenteSPE = String(d.rifAgenteSPE || row.rifAgenteSPE).toUpperCase();
-                        row.nombreAgenteSPE = String(d.nombreAgenteSPE || row.nombreAgenteSPE).toUpperCase();
+                        row.numComprobante = String(d.numComprobante || '').trim();
+                        row.rifAgenteSPE = String(d.rifAgenteSPE || '').toUpperCase();
+                        row.nombreAgenteSPE = String(d.nombreAgenteSPE || '').toUpperCase();
                         row.porcentajeRetencion = porc;
                         row.montoRetenidoBs = montoRet;
-                        row.montoRetenidoUSD = MathFin.div(montoRet, tasa);
-                        await this.registrarAuditLog('MODIFICACION_RETENCION_SPE_RECIBIDA', row.numComprobante, `Factura ${fac.numFactura} | ${porc}% (${MathFin.fmtBs(montoRet)})`);
+                        row.montoRetenidoUSD = tasa > 0 ? MathFin.div(montoRet, tasa) : 0;
+                        await this.registrarAuditLog('MODIFICACION_RETENCION_SPE_RECIBIDA', row.numComprobante || row.id, `Factura ${fac ? fac.numFactura : (row.facturaAfectada || 'Pendiente')} | ${porc}% (${MathFin.fmtBs(montoRet)})`);
                     }
                 } else {
+                    if (!G.hasAnyValue(d.numComprobante, d.rifAgenteSPE, d.nombreAgenteSPE, d.facturaAfectada, montoRet, ivaFac)) {
+                        this.notificar(G.EMPTY_RECORD_MSG, 'warning');
+                        return;
+                    }
                     const nuevo = {
                         id: `RET-SPE-${Date.now().toString().slice(-5)}`,
                         fechaRecepcion: d.fechaRecepcion || hoyISO(),
                         periodoImpositivo: (d.fechaRecepcion || hoyISO()).slice(0, 7).replace('-', ''),
                         numComprobante: String(d.numComprobante || '').trim(),
-                        rifAgenteSPE: String(d.rifAgenteSPE || fac.rifCliente).toUpperCase(),
-                        nombreAgenteSPE: String(d.nombreAgenteSPE || fac.razonSocial).toUpperCase(),
-                        facturaAfectada: fac.numFactura,
-                        numControlFactura: fac.numControl,
+                        rifAgenteSPE: String(d.rifAgenteSPE || (fac ? fac.rifCliente : '')).toUpperCase(),
+                        nombreAgenteSPE: String(d.nombreAgenteSPE || (fac ? fac.razonSocial : '')).toUpperCase(),
+                        facturaAfectada: fac ? fac.numFactura : String(d.facturaAfectada || '').trim(),
+                        numControlFactura: fac ? fac.numControl : '',
                         ivaFacturadoBs: ivaFac,
                         porcentajeRetencion: porc,
                         montoRetenidoBs: montoRet,
                         tasaBCV: tasa,
-                        montoRetenidoUSD: MathFin.div(montoRet, tasa),
-                        estatus: 'APLICADA A DÉBITO FISCAL',
+                        montoRetenidoUSD: tasa > 0 ? MathFin.div(montoRet, tasa) : 0,
+                        estatus: fac ? 'APLICADA A DÉBITO FISCAL' : 'BORRADOR / POR VINCULAR',
                         anulado: false
                     };
                     this.retencionesRecibidasSPE.unshift(nuevo);
                     this.seleccion.retenciones_spe = nuevo.id;
-                    await this.registrarAuditLog('REGISTRO_RETENCION_RECIBIDA_SPE', nuevo.numComprobante, `Cliente SPE ${nuevo.rifAgenteSPE} | Factura ${fac.numFactura} | Descontado: ${MathFin.fmtBs(montoRet)}`);
+                    await this.registrarAuditLog('REGISTRO_RETENCION_RECIBIDA_SPE', nuevo.numComprobante || nuevo.id, `Cliente SPE ${nuevo.rifAgenteSPE || 'Por completar'} | Factura ${nuevo.facturaAfectada || 'Pendiente'} | Descontado: ${MathFin.fmtBs(montoRet)}`);
                 }
                 this.reconciliarRetencionesEnLibroVentas();
                 this.editorState = { vista: null, modo: null, draft: null };
@@ -1655,11 +1659,12 @@
 
             if (v === 'notas_auditoria') {
                 if (ed.modo === 'add') {
-                    const fac = this.libroVentas.find(x => x.numFactura === String(d.facturaAfectada || '').trim());
-                    if (!fac) {
-                        this.notificar('Debe indicar un N° de Factura válido en el Libro de Ventas.', 'warning');
+                    const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== '') };
+                    if (!G.hasAnyValue(d.facturaAfectada, d.motivo, d.baseImponibleBs, d.rifSujeto, d.razonSocial)) {
+                        this.notificar(G.EMPTY_RECORD_MSG, 'warning');
                         return;
                     }
+                    const fac = this.libroVentas.find(x => x.numFactura === String(d.facturaAfectada || '').trim()) || null;
                     const esNC = d.tipo === 'NOTA DE CRÉDITO';
                     const corr = await this.solicitarCorrelativoImprenta(esNC ? 'NOTA_CREDITO' : 'NOTA_DEBITO', 'DIGITAL', {});
                     const base = MathFin.round2(d.baseImponibleBs || 0);
@@ -1675,33 +1680,35 @@
                         tipo: d.tipo,
                         numeroNota: corr.numDocumento,
                         numControl: corr.numControl,
-                        facturaAfectada: fac.numFactura,
-                        rifSujeto: fac.rifCliente,
-                        razonSocial: fac.razonSocial,
+                        facturaAfectada: fac ? fac.numFactura : String(d.facturaAfectada || '').trim(),
+                        rifSujeto: fac ? fac.rifCliente : String(d.rifSujeto || '').toUpperCase(),
+                        razonSocial: fac ? fac.razonSocial : String(d.razonSocial || '').toUpperCase(),
                         baseImponibleBs: base,
                         ivaBs: iva,
                         totalBs: tot,
                         tasaBCV: this.tasaBCV,
-                        motivo: String(d.motivo || 'Ajuste fiscal'),
-                        estatus: 'EMITIDA',
+                        motivo: String(d.motivo || ''),
+                        estatus: fac ? 'EMITIDA' : 'BORRADOR / POR VINCULAR',
                         anulado: false
                     };
                     this.notasFiscal.unshift(notaObj);
-                    if (esNC) fac.notaCreditoNum = corr.numDocumento;
-                    else fac.notaDebitoNum = corr.numDocumento;
+                    if (fac) {
+                        if (esNC) fac.notaCreditoNum = corr.numDocumento;
+                        else fac.notaDebitoNum = corr.numDocumento;
+                    }
 
                     this.libroVentas.unshift(this.normalizarVenta({
                         id: `${corr.numDocumento}-${Date.now().toString().slice(-4)}`,
                         fecha: hoyISO(),
                         hora: horaActual(),
-                        rifCliente: fac.rifCliente,
-                        razonSocial: fac.razonSocial,
+                        rifCliente: notaObj.rifSujeto,
+                        razonSocial: notaObj.razonSocial,
                         tipoDocumento: esNC ? 'NOTA_CREDITO' : 'NOTA_DEBITO',
                         numFactura: '-',
                         numControl: corr.numControl,
                         notaCreditoNum: esNC ? corr.numDocumento : '-',
                         notaDebitoNum: !esNC ? corr.numDocumento : '-',
-                        facturaAfectada: fac.numFactura,
+                        facturaAfectada: notaObj.facturaAfectada,
                         medioEmisor: 'Digital (Imprenta Autorizada)',
                         formaPago: d.tipo,
                         tasaBCV: this.tasaBCV,
@@ -1715,11 +1722,11 @@
                         observaciones: notaObj.motivo
                     }));
                     this.seleccion.notas_auditoria = notaObj.id;
-                    await this.registrarAuditLog('EMISION_NOTA_FISCAL', `${corr.numDocumento} -> ${fac.numFactura}`, notaObj.motivo);
+                    await this.registrarAuditLog('EMISION_NOTA_FISCAL', `${corr.numDocumento} -> ${notaObj.facturaAfectada || 'Sin factura'}`, notaObj.motivo);
                     this.editorState = { vista: null, modo: null, draft: null };
                     this.guardarEstado();
                     this.render();
-                    this.notificar(`${d.tipo} ${corr.numDocumento} vinculada a Factura ${fac.numFactura}.`);
+                    this.notificar(`${d.tipo} ${corr.numDocumento} registrada (${notaObj.facturaAfectada || 'borrador'}).`);
                 }
             }
         },
@@ -2108,6 +2115,36 @@
                 }
                 if (fac.razonSocial && fac.razonSocial !== 'Consumidor Final') {
                     this.editorState.draft.nombreAgenteSPE = fac.razonSocial;
+                }
+            }
+            this.render();
+        },
+
+        obtenerClientesSPE() {
+            const lista = (window.ViasaApp && Array.isArray(window.ViasaApp.clientes))
+                ? window.ViasaApp.clientes
+                : [];
+            return lista.filter(c => {
+                if (!c || typeof c !== 'object') return false;
+                const tipoFiscal = String(c.tipo_cliente || c.taxpayer_type || '').trim();
+                return Boolean(
+                    c.esAgenteRetencionSPE === true ||
+                    tipoFiscal === 'Contribuyente Especial' ||
+                    tipoFiscal === 'Sujeto Pasivo Especial'
+                );
+            });
+        },
+
+        seleccionarClienteSPE(cliId) {
+            if (!this.editorState || !this.editorState.draft) return;
+            this.editorState.draft.clienteSPEId = String(cliId || '');
+            const cli = this.obtenerClientesSPE().find(c => String(c.id) === String(cliId));
+            if (cli) {
+                if (cli.documento || cli.rif) {
+                    this.editorState.draft.rifAgenteSPE = cli.documento || cli.rif;
+                }
+                if (cli.nombre) {
+                    this.editorState.draft.nombreAgenteSPE = cli.nombre;
                 }
             }
             this.render();
@@ -3052,11 +3089,11 @@
                                         <tr data-row-id="${esc(v.id)}" class="${sel ? 'is-selected' : ''} ${v.anulado ? 'is-annulled' : ''}"
                                             onclick="ViasaContabilidadEngine.seleccionarRegistro('libro_ventas','${esc(v.id)}')">
                                             <td><input type="checkbox" ${sel ? 'checked' : ''} aria-label="Seleccionar ${esc(v.numFactura)}"></td>
-                                            <td>${esc(v.fecha)}<br><small>${esc(v.hora)}</small></td>
-                                            <td>${esc(v.rifCliente)}</td>
-                                            <td>${esc(v.razonSocial)}</td>
-                                            <td><strong>${esc(v.numFactura)}</strong></td>
-                                            <td>${esc(v.numControl)}</td>
+                                            <td>${v.fecha ? esc(v.fecha) : '<span class="viasa-empty-placeholder">Por completar</span>'}<br><small>${esc(v.hora || '—')}</small></td>
+                                            <td>${v.rifCliente ? esc(v.rifCliente) : '<span class="viasa-empty-placeholder">Por completar</span>'}</td>
+                                            <td>${v.razonSocial ? esc(v.razonSocial) : '<span class="viasa-empty-placeholder">Por completar</span>'}</td>
+                                            <td><strong>${esc(v.numFactura || '—')}</strong></td>
+                                            <td>${esc(v.numControl || '—')}</td>
                                             <td>${esc(v.notaCreditoNum)}</td>
                                             <td>${esc(v.notaDebitoNum)}</td>
                                             <td>${esc(v.facturaAfectada)}</td>
@@ -3193,11 +3230,11 @@
                                         <tr data-row-id="${esc(c.id)}" class="${sel ? 'is-selected' : ''} ${c.anulado ? 'is-annulled' : ''}"
                                             onclick="ViasaContabilidadEngine.seleccionarRegistro('libro_compras','${esc(c.id)}')">
                                             <td><input type="checkbox" ${sel ? 'checked' : ''} aria-label="Seleccionar compra ${esc(c.numFactura)}"></td>
-                                            <td>${esc(c.fecha)}</td>
-                                            <td>${esc(c.rifProveedor)}</td>
-                                            <td>${esc(c.razonSocial)}<br><small style="color:#2C180E;">${esc(c.rubro)}</small></td>
-                                            <td><strong>${esc(c.numFactura)}</strong></td>
-                                            <td>${esc(c.numControl)}</td>
+                                            <td>${c.fecha ? esc(c.fecha) : '<span class="viasa-empty-placeholder">Por completar</span>'}</td>
+                                            <td>${c.rifProveedor ? esc(c.rifProveedor) : '<span class="viasa-empty-placeholder">Por completar</span>'}</td>
+                                            <td>${c.razonSocial ? esc(c.razonSocial) : '<span class="viasa-empty-placeholder">Por completar</span>'}<br><small style="color:#2C180E;">${esc(c.rubro || '—')}</small></td>
+                                            <td><strong>${esc(c.numFactura || '—')}</strong></td>
+                                            <td>${esc(c.numControl || '—')}</td>
                                             <td>${esc(c.ncNdRef)}</td>
                                             <td class="seniat-num">${MathFin.fmtBs(c.comprasExentasBs)}</td>
                                             <td class="seniat-num">${MathFin.fmtBs(c.baseImponible16Bs)}</td>
@@ -3236,12 +3273,13 @@
         renderViewRetencionesSPE(kpi) {
             const ed = this.editorState.vista === 'retenciones_spe' && this.editorState.modo ? this.editorState : null;
             const facturasElegibles = this.libroVentas.filter(v => v.tipoDocumento === 'FACTURA' && !v.anulado && (v.ivaDebito16Bs + v.ivaReducido8Bs) > 0);
+            const clientesSPE = this.obtenerClientesSPE();
 
             return `
                 <div class="seniat-ord-card">
                     <div class="seniat-ord-card-head">
                         <h3 class="seniat-ord-section-title">Comprobantes de Retención de IVA Recibidos (Clientes SPE • 75% / 100%)</h3>
-                        <p class="seniat-ord-section-sub">Cruce directo con el Libro de Ventas para rebajar la cuota de Débito Fiscal en la declaración mensual ordinaria</p>
+                        <p class="seniat-ord-section-sub">Cruce directo con el Libro de Ventas y clientes SPE identificados en CRM (${clientesSPE.length} cliente(s) SPE activo(s)) para rebajar el Débito Fiscal en la declaración ordinaria</p>
                     </div>
 
                     <div class="seniat-ord-grid-4">
@@ -3292,6 +3330,13 @@
                                     <label class="seniat-ord-label">Fecha de Recepción</label>
                                     <input id="ret-spe-fecha" type="date" class="seniat-ord-input" value="${esc(ed.draft.fechaRecepcion)}"
                                            onchange="ViasaContabilidadEngine.editorState.draft.fechaRecepcion=this.value;">
+                                </div>
+                                <div class="seniat-ord-field">
+                                    <label class="seniat-ord-label">Cliente SPE del CRM (Cruce Automático)</label>
+                                    <select id="ret-spe-cliente-crm" class="seniat-ord-select" onchange="ViasaContabilidadEngine.seleccionarClienteSPE(this.value);">
+                                        <option value="">-- Seleccionar cliente SPE (${clientesSPE.length}) --</option>
+                                        ${clientesSPE.map(c => `<option value="${esc(c.id)}" ${ed.draft.clienteSPEId === c.id ? 'selected' : ''}>${esc(c.nombre)} • ${esc(c.documento || c.rif || '')} (${esc(c.tipo_cliente || c.taxpayer_type || 'SPE')})</option>`).join('')}
+                                    </select>
                                 </div>
                             </div>
                         </div>

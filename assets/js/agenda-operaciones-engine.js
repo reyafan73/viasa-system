@@ -1372,18 +1372,18 @@
                         <button type="button" class="agenda-modal-close" onclick="window.ViasaAgendaEngine.cerrarModalCompromiso()">&times;</button>
                     </div>
 
-                    <form id="form-agenda-compromiso" onsubmit="window.ViasaAgendaEngine.guardarCompromisoDesdeModal(event)">
+                    <form id="form-agenda-compromiso" onsubmit="window.ViasaAgendaEngine.guardarCompromisoDesdeModal(event)" novalidate>
                         <input type="hidden" name="compromisoId" value="${ev ? ev.id : ''}" />
 
                         <div class="agenda-modal-body">
                             <!-- FILA 1: TÍTULO Y CATEGORÍA -->
                             <div class="agenda-form-grid-2">
                                 <div class="agenda-form-field">
-                                    <label class="agenda-label">Título del Compromiso / Lote *</label>
-                                    <input type="text" name="titulo" class="agenda-input" required placeholder="Ej. Elaboración Lote Pan Hamburguesa PILÓN..." value="${ev ? this.escapeHtml(ev.titulo) : ''}" />
+                                    <label class="agenda-label">Título del Compromiso / Lote</label>
+                                    <input type="text" name="titulo" class="agenda-input" placeholder="Ej. Elaboración Lote Pan Hamburguesa PILÓN..." value="${ev ? this.escapeHtml(ev.titulo) : ''}" />
                                 </div>
                                 <div class="agenda-form-field">
-                                    <label class="agenda-label">Categoría Operativa *</label>
+                                    <label class="agenda-label">Categoría Operativa</label>
                                     <select name="categoria" id="agenda-form-cat" class="agenda-input" onchange="window.ViasaAgendaEngine.onCambioCategoriaForm(this.value)">
                                         <option value="produccion" ${catDefault === 'produccion' ? 'selected' : ''}>🔥 Producción y Lotes de Horno</option>
                                         <option value="entrega" ${catDefault === 'entrega' ? 'selected' : ''}>🚚 Entregas y Despachos B2B/Clientes</option>
@@ -1397,19 +1397,19 @@
                             <!-- FILA 2: FECHA, HORAS Y PRIORIDAD -->
                             <div class="agenda-form-grid-4">
                                 <div class="agenda-form-field">
-                                    <label class="agenda-label">Fecha Programada *</label>
-                                    <input type="date" name="fecha" class="agenda-input" required value="${fechaDefault}" />
+                                    <label class="agenda-label">Fecha Programada</label>
+                                    <input type="date" name="fecha" class="agenda-input" value="${fechaDefault}" />
                                 </div>
                                 <div class="agenda-form-field">
-                                    <label class="agenda-label">Hora Inicio *</label>
-                                    <input type="time" name="horaInicio" class="agenda-input" required value="${horaInicioDefault}" />
+                                    <label class="agenda-label">Hora Inicio</label>
+                                    <input type="time" name="horaInicio" class="agenda-input" value="${horaInicioDefault}" />
                                 </div>
                                 <div class="agenda-form-field">
-                                    <label class="agenda-label">Hora Fin *</label>
-                                    <input type="time" name="horaFin" class="agenda-input" required value="${horaFinDefault}" />
+                                    <label class="agenda-label">Hora Fin</label>
+                                    <input type="time" name="horaFin" class="agenda-input" value="${horaFinDefault}" />
                                 </div>
                                 <div class="agenda-form-field">
-                                    <label class="agenda-label">Prioridad *</label>
+                                    <label class="agenda-label">Prioridad</label>
                                     <select name="prioridad" class="agenda-input">
                                         <option value="normal" ${ev && ev.prioridad === 'normal' ? 'selected' : ''}>Normal</option>
                                         <option value="alta" ${ev && ev.prioridad === 'alta' ? 'selected' : ''}>Alta</option>
@@ -1476,7 +1476,7 @@
                                         <input type="text" name="clienteNombre" id="agenda-input-cliente-nombre" class="agenda-input" placeholder="Nombre del cliente..." value="${ev && ev.clienteNombre ? this.escapeHtml(ev.clienteNombre) : ''}" />
                                     </div>
                                     <div class="agenda-form-field">
-                                        <label class="agenda-label">Correo Electrónico (Email) *</label>
+                                        <label class="agenda-label">Correo Electrónico (Email)</label>
                                         <input type="email" name="clienteEmail" id="agenda-input-cliente-email" class="agenda-input" placeholder="correo@cliente.com" value="${ev && ev.clienteEmail ? this.escapeHtml(ev.clienteEmail) : ''}" />
                                     </div>
                                 </div>
@@ -1663,18 +1663,31 @@
 
         async guardarCompromisoDesdeModal(e) {
             e.preventDefault();
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== '') };
             const form = e.target;
             const compId = form.compromisoId.value;
             const esNuevo = !compId;
 
+            if (esNuevo && !G.hasAnyValue(
+                form.titulo?.value, form.notas?.value,
+                form.productoId?.value, form.responsable?.value,
+                form.clienteNombre?.value, form.clienteEmail?.value, form.clienteRif?.value,
+                form.proveedorNombre?.value, form.proveedorEmail?.value,
+                G.safeNum(form.montoUSD?.value, 0), G.safeNum(form.montoFacturaUSD?.value, 0),
+                G.safeNum(form.cantidadLotes?.value, 0)
+            )) {
+                alert(G.EMPTY_RECORD_MSG);
+                return;
+            }
+
             const nuevoObj = {
                 id: compId || `CMP-${Date.now()}`,
                 titulo: form.titulo.value.trim(),
-                categoria: form.categoria.value,
-                fecha: form.fecha.value,
-                horaInicio: form.horaInicio.value,
-                horaFin: form.horaFin.value,
-                prioridad: form.prioridad.value,
+                categoria: form.categoria.value || 'produccion',
+                fecha: form.fecha.value || '',
+                horaInicio: form.horaInicio.value || '',
+                horaFin: form.horaFin.value || '',
+                prioridad: form.prioridad.value || 'normal',
                 estado: form.estado ? form.estado.value : 'programado',
                 notas: form.notas.value.trim(),
                 enviarEmailNotif: form.enviarEmailNotif ? form.enviarEmailNotif.checked : false,
@@ -1687,7 +1700,7 @@
                 const prods = (window.ViasaDatabase && Array.isArray(window.ViasaDatabase.productos)) ? window.ViasaDatabase.productos : [];
                 const p = prods.find(x => x.id === nuevoObj.productoId);
                 nuevoObj.productoNombre = p ? p.nombre : '';
-                nuevoObj.cantidadLotes = parseInt(form.cantidadLotes ? form.cantidadLotes.value : 0, 10);
+                nuevoObj.cantidadLotes = G.safeNum(form.cantidadLotes ? form.cantidadLotes.value : 0, 0);
                 nuevoObj.turnoNombre = form.turnoNombre ? form.turnoNombre.value : '';
                 nuevoObj.responsable = form.responsable ? form.responsable.value.trim() : '';
             } else if (nuevoObj.categoria === 'entrega' || nuevoObj.categoria === 'reunion') {
@@ -1695,13 +1708,13 @@
                 nuevoObj.clienteEmail = form.clienteEmail ? form.clienteEmail.value.trim() : '';
                 nuevoObj.clienteRif = form.clienteRif ? form.clienteRif.value.trim() : '';
                 nuevoObj.clienteTelefono = form.clienteTelefono ? form.clienteTelefono.value.trim() : '';
-                nuevoObj.montoUSD = parseFloat(form.montoUSD ? form.montoUSD.value : 0) || 0;
+                nuevoObj.montoUSD = G.safeNum(form.montoUSD ? form.montoUSD.value : 0, 0);
             } else if (nuevoObj.categoria === 'recepcion' || nuevoObj.categoria === 'pago') {
                 nuevoObj.proveedorNombre = form.proveedorNombre ? form.proveedorNombre.value.trim() : '';
                 nuevoObj.proveedorEmail = form.proveedorEmail ? form.proveedorEmail.value.trim() : '';
                 nuevoObj.representanteVentas = form.representanteVentas ? form.representanteVentas.value.trim() : '';
                 nuevoObj.muelleRecepcion = form.muelleRecepcion ? form.muelleRecepcion.value : '';
-                nuevoObj.montoUSD = parseFloat(form.montoFacturaUSD ? form.montoFacturaUSD.value : 0) || 0;
+                nuevoObj.montoUSD = G.safeNum(form.montoFacturaUSD ? form.montoFacturaUSD.value : 0, 0);
             }
 
             if (esNuevo) {

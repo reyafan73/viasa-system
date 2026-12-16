@@ -362,6 +362,7 @@
 
         async guardarEmpleadoForm(e) {
             e.preventDefault();
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== '') };
             const idHidden = document.getElementById('emp-id-hidden').value;
             const cedula = document.getElementById('emp-cedula').value.trim();
             const nombres = document.getElementById('emp-nombres').value.trim();
@@ -370,15 +371,21 @@
             const cargo = document.getElementById('emp-cargo').value.trim();
             const telefono = document.getElementById('emp-telefono').value.trim();
             const email = document.getElementById('emp-email').value.trim();
-            const salario = parseFloat(document.getElementById('emp-salario').value) || 0;
+            const rawSal = document.getElementById('emp-salario').value;
+            const salario = G.safeNum(rawSal, 0);
             const horario = document.getElementById('emp-horario').value;
-            const pin = document.getElementById('emp-pin').value.trim() || '1234';
+            const rawPin = document.getElementById('emp-pin').value.trim();
+            const pin = rawPin || '';
             const fotoVal = document.getElementById('emp-foto-base64')?.value || '';
 
             const emps = await this.obtenerEmpleados();
             let index = emps.findIndex(x => x.id === idHidden);
+            if (index < 0 && !G.hasAnyValue(cedula, nombres, apellidos, cargo, telefono, email, G.safeNum(rawSal, 0), rawPin, fotoVal)) {
+                alert(G.EMPTY_RECORD_MSG);
+                return;
+            }
 
-            const qrToken = `VIASA-EMP-TOKEN-${cedula.replace(/[^0-9]/g, '')}-${pin}`;
+            const qrToken = (cedula || pin) ? `VIASA-EMP-TOKEN-${cedula.replace(/[^0-9]/g, '')}-${pin || '0000'}` : '';
             const fotoFinal = fotoVal || (index >= 0 ? this.obtenerFotoEmpleado(emps[index]) : this.obtenerFotoPorDefecto({ departamento: depto, nombres, cargo }));
 
             let empData = {
@@ -826,6 +833,7 @@
 
         async guardarTurnoForm(e) {
             e.preventDefault();
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== '') };
             const idHidden = document.getElementById('turno-id-hidden').value.trim();
             const orden = parseInt(document.getElementById('turno-orden').value) || 1;
             const nombre = document.getElementById('turno-nombre').value.trim();
@@ -835,8 +843,8 @@
             const icono = document.getElementById('turno-icono').value;
             const pautas = document.getElementById('turno-pautas').value.trim();
 
-            if (!nombre) {
-                alert('Por favor indica el nombre del turno.');
+            if (!idHidden && !G.hasAnyValue(nombre, horaInicio, horaFin, pautas)) {
+                alert(G.EMPTY_RECORD_MSG);
                 return;
             }
 

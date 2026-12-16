@@ -12,7 +12,7 @@
 
     const VIASA_STORAGE_PREFIX = 'viasa_sys_';
     const DB_NAME = 'VIASA_SYSTEM_DB_v1';
-    const DB_VERSION = 11;
+    const DB_VERSION = 15;
     const VIASA_DB_SCHEMA_VERSION = '1.5.0';
 
     const STORES = [
@@ -77,7 +77,11 @@
         'shift_marketplace',
         'despachos_rutas',
         'agenda_operaciones',
-        'agenda_bitacora_emails'
+        'agenda_bitacora_emails',
+        'categorias_proveedores',
+        'provider_categories',
+        'provider_payment_methods',
+        'client_payment_methods'
     ];
 
     class ViasaStorageEngine {
@@ -1069,6 +1073,69 @@
 
     // Instancia global aislada para VIASA System
     window.ViasaStorage = new ViasaStorageEngine();
+
+    // Utilidad global de guardado flexible y null-safety (v4.23.0)
+    window.ViasaFormGuard = {
+        EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro',
+        safeStr(v) {
+            return v === null || v === undefined ? '' : String(v).trim();
+        },
+        safeNum(v, fallback = 0) {
+            if (v === null || v === undefined || typeof v === 'boolean') return fallback;
+            if (typeof v === 'number') return Number.isFinite(v) ? v : fallback;
+            const s = String(v).trim();
+            if (!s) return fallback;
+            const n = Number(s);
+            return Number.isFinite(n) ? n : fallback;
+        },
+        hasAnyValue(...args) {
+            const check = (val) => {
+                if (val === null || val === undefined || val === false) return false;
+                if (typeof val === 'string') return val.trim().length > 0;
+                if (typeof val === 'number') return Number.isFinite(val) && val !== 0;
+                if (typeof val === 'boolean') return val === true;
+                if (Array.isArray(val)) return val.some(item => check(item));
+                if (typeof val === 'object') return Object.values(val).some(item => check(item));
+                return false;
+            };
+            return args.some(arg => check(arg));
+        },
+        ensureUniqueId(existingId, prefix = 'REG') {
+            const clean = this.safeStr(existingId);
+            if (clean) return clean;
+            const rand = Math.random().toString(36).slice(2, 7).toUpperCase();
+            return `${prefix}-${Date.now().toString(36).toUpperCase()}-${rand}`;
+        },
+        isDuplicateValue(list, fieldOrGetter, value, currentId = null, idField = 'id') {
+            const needle = this.safeStr(value);
+            if (!needle) return false;
+            const getter = typeof fieldOrGetter === 'function'
+                ? fieldOrGetter
+                : (item) => (item ? item[fieldOrGetter] : '');
+            const needleLower = needle.toLowerCase();
+            return Array.isArray(list) && list.some(item => {
+                if (!item) return false;
+                if (currentId !== null && currentId !== undefined && currentId !== '' && String(item[idField] ?? '') === String(currentId)) {
+                    return false;
+                }
+                const candidate = this.safeStr(getter(item));
+                return candidate !== '' && candidate.toLowerCase() === needleLower;
+            });
+        },
+        displayOrPlaceholder(v, placeholder = 'Por completar') {
+            const s = this.safeStr(v);
+            return s || placeholder;
+        },
+        titleFallback(primaryName, ...fallbacks) {
+            const p = this.safeStr(primaryName);
+            if (p) return p;
+            for (const fb of fallbacks) {
+                const s = this.safeStr(fb);
+                if (s) return s;
+            }
+            return 'Sin nombre (Completar datos)';
+        }
+    };
 
     // Iniciar monitor de sincronización cuando el DOM esté listo
     if (document.readyState === 'loading') {

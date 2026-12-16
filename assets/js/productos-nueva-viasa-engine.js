@@ -1047,18 +1047,17 @@
                 }
             }
 
-            // Identificación y trazabilidad: Códigos de Barra y QR
+            // Identificación y trazabilidad: Códigos de Barra y QR (sin colisiones en registros parciales)
             if (prod.barcode && prod.sku && (prod.barcode === prod.sku || prod.barcode.toUpperCase() === prod.sku.toUpperCase() || /^[a-zA-Z]{2,4}-[a-zA-Z0-9]+-[0-9]+/i.test(prod.barcode))) {
                 prod.barcode = '';
             }
-            if (!prod.barcode && !prod.codigoBarras) {
-                prod.barcode = this.generarEAN13Auto(prod.id ? prod.id.replace(/\D/g, '') : null);
-            } else if (!prod.barcode && prod.codigoBarras) {
+            if (!prod.barcode && prod.codigoBarras) {
                 prod.barcode = prod.codigoBarras;
             }
-            prod.tipoCodigo = prod.tipoCodigo || (/^\d{12,13}$/.test(prod.barcode) ? 'EAN13' : 'CODE128');
+            prod.barcode = prod.barcode || '';
+            prod.tipoCodigo = prod.tipoCodigo || (prod.barcode && /^\d{12,13}$/.test(prod.barcode) ? 'EAN13' : 'CODE128');
             prod.codigoBarras = prod.barcode;
-            prod.qrCode = prod.qrCode || this.generarPayloadQR(prod);
+            prod.qrCode = prod.qrCode || (prod.sku || prod.barcode || prod.nombre ? this.generarPayloadQR(prod) : '');
             prod.codigoQR = prod.qrCode;
             prod.customBarcodeImage = prod.customBarcodeImage || null;
             prod.customQrImage = prod.customQrImage || null;
@@ -1279,18 +1278,24 @@
          * Calculado siempre desde los registros (nunca almacenado) para garantizar cuadre absoluto.
          */
         calcStock(p) {
-            const produccion = p.lotesProduccion.reduce((s, l) => s + l.cantidad, 0);
-            const prodMostrador = p.lotesProduccion.reduce((s, l) => s + l.destinoMostrador, 0);
-            const prodReserva = p.lotesProduccion.reduce((s, l) => s + l.destinoB2B, 0);
-            const ventasLocal = p.movimientosDistribucion.filter(m => m.tipoDestino === 'MOSTRADOR_LOCAL').reduce((s, m) => s + m.cantidad, 0);
-            const despachosB2B = p.movimientosDistribucion.filter(m => m.tipoDestino === 'CLIENTE_ALIADO_B2B').reduce((s, m) => s + m.cantidad, 0);
-            const mermas = p.mermas.reduce((s, x) => s + x.cantidad, 0);
-            const salMostrador = p.movimientosDistribucion.reduce((s, m) => s + (m.deduceMostrador || 0), 0) + p.mermas.reduce((s, x) => s + (x.deduceMostrador || 0), 0);
-            const salReserva = p.movimientosDistribucion.reduce((s, m) => s + (m.deduceReserva || 0), 0) + p.mermas.reduce((s, x) => s + (x.deduceReserva || 0), 0);
-            const mostrador = p.stockInicialMostrador + prodMostrador - salMostrador;
-            const reserva = p.stockInicialReserva + prodReserva - salReserva;
-            const total = p.stockInicial + produccion - ventasLocal - despachosB2B - mermas;
-            return { inicial: p.stockInicial, produccion, ventasLocal, despachosB2B, mermas, mostrador, reserva, total, cuadra: total === mostrador + reserva };
+            const lotes = Array.isArray(p?.lotesProduccion) ? p.lotesProduccion : [];
+            const movs = Array.isArray(p?.movimientosDistribucion) ? p.movimientosDistribucion : [];
+            const mermList = Array.isArray(p?.mermas) ? p.mermas : [];
+            const produccion = lotes.reduce((s, l) => s + (Number(l?.cantidad) || 0), 0);
+            const prodMostrador = lotes.reduce((s, l) => s + (Number(l?.destinoMostrador) || 0), 0);
+            const prodReserva = lotes.reduce((s, l) => s + (Number(l?.destinoB2B) || 0), 0);
+            const ventasLocal = movs.filter(m => m?.tipoDestino === 'MOSTRADOR_LOCAL').reduce((s, m) => s + (Number(m?.cantidad) || 0), 0);
+            const despachosB2B = movs.filter(m => m?.tipoDestino === 'CLIENTE_ALIADO_B2B').reduce((s, m) => s + (Number(m?.cantidad) || 0), 0);
+            const mermas = mermList.reduce((s, x) => s + (Number(x?.cantidad) || 0), 0);
+            const salMostrador = movs.reduce((s, m) => s + (Number(m?.deduceMostrador) || 0), 0) + mermList.reduce((s, x) => s + (Number(x?.deduceMostrador) || 0), 0);
+            const salReserva = movs.reduce((s, m) => s + (Number(m?.deduceReserva) || 0), 0) + mermList.reduce((s, x) => s + (Number(x?.deduceReserva) || 0), 0);
+            const stockIni = Number(p?.stockInicial) || 0;
+            const stockIniMos = Number(p?.stockInicialMostrador) || 0;
+            const stockIniRes = Number(p?.stockInicialReserva) || 0;
+            const mostrador = stockIniMos + prodMostrador - salMostrador;
+            const reserva = stockIniRes + prodReserva - salReserva;
+            const total = stockIni + produccion - ventasLocal - despachosB2B - mermas;
+            return { inicial: stockIni, produccion, ventasLocal, despachosB2B, mermas, mostrador, reserva, total, cuadra: total === mostrador + reserva };
         },
 
         calcMargen(precio, costo) {
@@ -1507,26 +1512,31 @@
         },
 
         cardHtml(p) {
+            const G = window.ViasaFormGuard || { titleFallback: (a, ...b) => a || b.find(Boolean) || 'Sin nombre (Completar datos)' };
+            const tituloProd = G.titleFallback(p?.nombre, p?.sku, p?.barcode);
+            const skuTxt = String(p?.sku || '').trim();
+            const catTxt = String(p?.categoria || '').trim();
+            const presTxt = String(p?.presentacion || '').trim();
             const st = this.calcStock(p);
             const sem = this.semaforo(p);
             const margen = this.calcMargen(p.pvpUnitarioUsd, p.costoUnitarioUsd);
             const margenB2B = this.calcMargen(p.precioAliadoUsd, p.costoUnitarioUsd);
-            const margenColor = margen >= p.margenObjetivoPct ? '#4ade80' : (margen > 0 ? '#facc15' : '#f87171');
+            const margenColor = margen >= (Number(p.margenObjetivoPct) || 0) ? '#4ade80' : (margen > 0 ? '#facc15' : '#f87171');
             const fiscal = p.condicionFiscal === 'GRAVADO'
                 ? '<span class="pnv-badge" style="background:rgba(30,64,175,0.9);color:#DBEAFE;">GRAVADO 16%</span>'
                 : '<span class="pnv-badge" style="background:rgba(6,95,70,0.9);color:#D1FAE5;">EXENTO IVA</span>';
             const id = esc(p.id);
             const rawFoto = p.fotoUrl || p.imagen || p.foto || p.imageUrl || p.imagen_producto || p.foto_url;
             const esRutaLocalMala = typeof rawFoto === 'string' && (/^[A-Za-z]:[\\/]/.test(rawFoto) || /\\(Temp|AppData)\\/i.test(rawFoto) || rawFoto.startsWith('VIASA_System_Data'));
-            const cleanRawFoto = (esRutaLocalMala || !rawFoto) ? ((p.sku || p.id) ? `/media/products/${p.sku || p.id}.webp` : '') : rawFoto;
-            const fallbackArt = makeFoodArtDataUrl(p.nombre ? p.nombre.slice(0, 32) : 'Producto Nueva Viasa', p.presentacion ? p.presentacion.slice(0, 38) : 'Catálogo Oficial', '#1e293b', '#0f172a', '#f59e0b', '🥐');
+            const cleanRawFoto = (esRutaLocalMala || !rawFoto) ? ((skuTxt || p.id) ? `/media/products/${skuTxt || p.id}.webp` : '') : rawFoto;
+            const fallbackArt = makeFoodArtDataUrl(esc(tituloProd.slice(0, 32)), esc(presTxt ? presTxt.slice(0, 38) : 'Catálogo Oficial'), '#1e293b', '#0f172a', '#f59e0b', '🥐');
             const fotoSrc = (window.ViasaMediaStorage ? window.ViasaMediaStorage.resolveUrl(cleanRawFoto) : (window.ViasaImageResolver ? window.ViasaImageResolver.resolve(cleanRawFoto) : cleanRawFoto)) || fallbackArt;
             return `
             <article class="pnv-product-card" onclick="ViasaProductosExclusivosEngine.abrirDetalle('${id}')" style="${p.activo === false ? 'opacity:0.6;' : ''}">
                 <div class="pnv-img-wrap">
-                    <img src="${esc(fotoSrc)}" alt="${esc(p.nombre)}" data-viasa-media-src="${esc(cleanRawFoto || p._fotoUri || '')}" loading="eager" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.onerror=null;if(window.ViasaMediaStorage&&window.ViasaMediaStorage.resolverOfflineEnImg){window.ViasaMediaStorage.resolverOfflineEnImg(this,'${esc(cleanRawFoto || '')}','${fallbackArt}');}else{this.src='${fallbackArt}';}">
+                    <img src="${esc(fotoSrc)}" alt="${esc(tituloProd)}" data-viasa-media-src="${esc(cleanRawFoto || p._fotoUri || '')}" loading="eager" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.onerror=null;if(window.ViasaMediaStorage&&window.ViasaMediaStorage.resolverOfflineEnImg){window.ViasaMediaStorage.resolverOfflineEnImg(this,'${esc(cleanRawFoto || '')}','${fallbackArt}');}else{this.src='${fallbackArt}';}">
                     <div class="pnv-badge-top-left">
-                        <span class="pnv-badge" style="background:rgba(15,23,42,0.85);color:#FDE68A;border:1px solid rgba(251,191,36,0.4);">${esc(p.categoria)}</span>
+                        <span class="pnv-badge" style="background:rgba(15,23,42,0.85);color:#FDE68A;border:1px solid rgba(251,191,36,0.4);">${catTxt ? esc(catTxt) : 'Por completar'}</span>
                         ${fiscal}
                     </div>
                     <div class="pnv-badge-top-right">
@@ -1536,11 +1546,11 @@
                 </div>
                 <div class="pnv-cloud-img-badge"><i class="fa-solid fa-cloud-check"></i><span>✓ Imagen en Servidor Cloud • PANADERÍA NUEVA VIASA, C.A.</span></div>
                 <div class="pnv-card-body">
-                    <h3 class="pnv-product-title">${esc(p.nombre)}</h3>
+                    <h3 class="pnv-product-title">${esc(tituloProd)}</h3>
                     <div class="pnv-sku-line">
-                        <span><i class="fa-solid fa-barcode"></i> ${esc(p.sku)} • ${esc(p.barcode || '—')}</span>
+                        <span><i class="fa-solid fa-barcode"></i> ${skuTxt ? esc(skuTxt) : '<span class="viasa-empty-placeholder">Por completar</span>'} • ${esc(p.barcode || '—')}</span>
                     </div>
-                    <div style="font-size:0.76rem;color:#CBD5E1;"><i class="fa-solid fa-box" style="color:#FBBF24;"></i> ${esc(p.presentacion)}</div>
+                    <div style="font-size:0.76rem;color:#CBD5E1;"><i class="fa-solid fa-box" style="color:#FBBF24;"></i> ${presTxt ? esc(presTxt) : '<span class="viasa-empty-placeholder">Por completar</span>'}</div>
                     
                     <!-- Tarjeta / Vista rápida de códigos de barras y QR -->
                     <div class="pnv-card-codes-box" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.abrirEstudioStickers('${id}')" title="Clic para abrir Estudio de Códigos e Impresión de Stickers">
@@ -1885,7 +1895,7 @@
 
             const html = `
                 ${this.modalHeader(p ? '✏️ Modificar Producto Nueva Viasa' : '➕ Nuevo Producto Nueva Viasa', p ? `${esc(p.sku)} • ${esc(p.nombre)}` : 'Registro en el Catálogo Maestro Exclusivo', 'pnv-form-overlay')}
-                <form id="pnv-form-producto" class="pnv-modal-body" onsubmit="event.preventDefault();ViasaProductosExclusivosEngine.guardarFormProducto('${p ? esc(p.id) : ''}')" oninput="ViasaProductosExclusivosEngine.recalcForm()">
+                <form id="pnv-form-producto" class="pnv-modal-body" onsubmit="event.preventDefault();ViasaProductosExclusivosEngine.guardarFormProducto('${p ? esc(p.id) : ''}')" oninput="ViasaProductosExclusivosEngine.recalcForm()" novalidate>
                     <!-- Inputs ocultos persistentes para archivos de medios -->
                     <input type="file" id="pnv-form-foto-input" accept="image/png,image/jpeg,image/jpg,image/webp,image/svg+xml,image/*" style="display:none;" onchange="ViasaProductosExclusivosEngine.previewFotoForm(this)">
                     <input type="file" id="pnv-form-barcode-input" accept="image/png,image/jpeg,image/jpg,image/webp,image/svg+xml,image/*,.png,.jpg,.jpeg,.webp,.svg" style="display:none;" onchange="ViasaProductosExclusivosEngine.subirBarcodeForm(this)">
@@ -1904,11 +1914,11 @@
                             <select name="activo" class="pnv-input"><option value="1" ${v.activo !== false ? 'selected' : ''}>Activo</option><option value="0" ${v.activo === false ? 'selected' : ''}>Inactivo (dado de baja)</option></select>
                         </div>
                         <div class="pnv-form-grid">
-                            <div class="pnv-field" style="grid-column:span 2;"><label class="pnv-label">Nombre del producto *</label><input name="nombre" class="pnv-input" required maxlength="120" value="${esc(v.nombre)}"></div>
-                            <div class="pnv-field"><label class="pnv-label">Código SKU *</label><input name="sku" class="pnv-input" required maxlength="30" value="${esc(v.sku)}"></div>
+                            <div class="pnv-field" style="grid-column:span 2;"><label class="pnv-label">Nombre del producto</label><input name="nombre" class="pnv-input" maxlength="120" value="${esc(v.nombre)}"></div>
+                            <div class="pnv-field"><label class="pnv-label">Código SKU</label><input name="sku" class="pnv-input" maxlength="30" value="${esc(v.sku)}"></div>
                             <div class="pnv-field" style="grid-column:span 2;">
                                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                                    <label class="pnv-label" style="margin-bottom:0;"><i class="fa-solid fa-barcode" style="color:#FBBF24;"></i> Código de Barras Asignado (Escanear o escribir número) *</label>
+                                    <label class="pnv-label" style="margin-bottom:0;"><i class="fa-solid fa-barcode" style="color:#FBBF24;"></i> Código de Barras Asignado (Escanear o escribir número)</label>
                                     <div style="display:flex;gap:6px;">
                                         <button type="button" class="pnv-btn pnv-btn-ghost pnv-btn-xs" style="color:#FBBF24;border-color:rgba(251,191,36,0.35);" onclick="ViasaProductosExclusivosEngine.regenerarCodigoForm('EAN13')">⚡ Generar EAN-13 (759...)</button>
                                         <button type="button" class="pnv-btn pnv-btn-ghost pnv-btn-xs" onclick="ViasaProductosExclusivosEngine.regenerarCodigoForm('CODE128')">⚡ Generar Code-128</button>
@@ -1925,18 +1935,18 @@
                                     <!-- Renderizado dinámico de códigos en vivo -->
                                 </div>
                             </div>
-                            <div class="pnv-field"><label class="pnv-label">Presentación *</label><input name="presentacion" class="pnv-input" required placeholder="Unidad 500 g, Paquete x 6, Bandeja..." value="${esc(v.presentacion)}"></div>
-                            <div class="pnv-field"><label class="pnv-label">Categoría *</label><select name="categoria" class="pnv-input">${opt(CATEGORIAS, v.categoria)}</select></div>
+                            <div class="pnv-field"><label class="pnv-label">Presentación</label><input name="presentacion" class="pnv-input" placeholder="Unidad 500 g, Paquete x 6, Bandeja..." value="${esc(v.presentacion)}"></div>
+                            <div class="pnv-field"><label class="pnv-label">Categoría</label><select name="categoria" class="pnv-input">${opt(CATEGORIAS, v.categoria)}</select></div>
                             <div class="pnv-field"><label class="pnv-label">Condición IVA (SENIAT)</label><select name="condicionFiscal" class="pnv-input"><option value="EXENTO" ${v.condicionFiscal !== 'GRAVADO' ? 'selected' : ''}>Exento</option><option value="GRAVADO" ${v.condicionFiscal === 'GRAVADO' ? 'selected' : ''}>Gravado 16%</option></select></div>
                             <div class="pnv-field"><label class="pnv-label">Vida útil (días)</label><input name="vidaUtilDias" type="number" min="1" step="1" class="pnv-input" value="${esc(v.vidaUtilDias)}"></div>
                             <div class="pnv-field"><label class="pnv-label">Stock inicial — Mostrador</label><input name="stockInicialMostrador" type="number" min="0" step="1" class="pnv-input" value="${esc(v.stockInicialMostrador)}"></div>
                             <div class="pnv-field"><label class="pnv-label">Stock inicial — Reserva B2B</label><input name="stockInicialReserva" type="number" min="0" step="1" class="pnv-input" value="${esc(v.stockInicialReserva)}"></div>
                             <div class="pnv-field"><label class="pnv-label">Stock mínimo de alerta</label><input name="stockMinimo" type="number" min="0" step="1" class="pnv-input" value="${esc(v.stockMinimo)}"></div>
                             <div class="pnv-field"><label class="pnv-label">Margen objetivo (%)</label><input name="margenObjetivoPct" type="number" min="0" max="99" step="0.01" class="pnv-input" value="${esc(v.margenObjetivoPct)}"></div>
-                            <div class="pnv-field"><label class="pnv-label">Costo unitario (USD) *</label><input name="costoUnitarioUsd" type="number" min="0" step="0.01" class="pnv-input" required value="${esc(v.costoUnitarioUsd)}"></div>
+                            <div class="pnv-field"><label class="pnv-label">Costo unitario (USD)</label><input name="costoUnitarioUsd" type="number" min="0" step="0.01" class="pnv-input" value="${esc(v.costoUnitarioUsd)}"></div>
                             <div class="pnv-field"><label class="pnv-label">Costo unitario (Bs. BCV)</label><input name="costoBs" type="number" min="0" step="0.01" class="pnv-input" value="${round2(round2(v.costoUnitarioUsd) * tasa)}" oninput="event.stopPropagation();ViasaProductosExclusivosEngine.costoBsAUsd(this.value)"></div>
-                            <div class="pnv-field"><label class="pnv-label">Precio mostrador / PVP (USD) *</label><input name="pvpUnitarioUsd" type="number" min="0.01" step="0.01" class="pnv-input" required value="${esc(v.pvpUnitarioUsd)}"></div>
-                            <div class="pnv-field"><label class="pnv-label">Precio clientes mayoristas B2B (USD) *</label><input name="precioAliadoUsd" type="number" min="0.01" step="0.01" class="pnv-input" required value="${esc(v.precioAliadoUsd)}"></div>
+                            <div class="pnv-field"><label class="pnv-label">Precio mostrador / PVP (USD)</label><input name="pvpUnitarioUsd" type="number" min="0.01" step="0.01" class="pnv-input" value="${esc(v.pvpUnitarioUsd)}"></div>
+                            <div class="pnv-field"><label class="pnv-label">Precio clientes mayoristas B2B (USD)</label><input name="precioAliadoUsd" type="number" min="0.01" step="0.01" class="pnv-input" value="${esc(v.precioAliadoUsd)}"></div>
                             <div id="pnv-form-calc" class="pnv-calc-box" style="grid-column:span 2;"></div>
                         </div>
                     </div>
@@ -2341,6 +2351,7 @@
         },
 
         async guardarFormProducto(id) {
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== ''), isDuplicateValue: () => false, titleFallback: (a, ...b) => a || b.find(Boolean) || 'Sin nombre (Completar datos)' };
             const f = document.getElementById('pnv-form-producto');
             if (!f) return;
             let tipoCodigo = (f.tipoCodigo ? f.tipoCodigo.value : 'EAN13');
@@ -2352,26 +2363,25 @@
                 barcodeVal = '';
             }
 
-            if (tipoCodigo === 'EAN13') {
-                const cleanDigits = barcodeVal.replace(/\D/g, '');
-                if (cleanDigits.length === 12 || cleanDigits.length === 13) {
-                    barcodeVal = ean13Normalize(cleanDigits);
-                } else if (!barcodeVal) {
-                    barcodeVal = this.generarEAN13Auto();
-                } else if (!this._customBarcodeImageForm) {
-                    tipoCodigo = 'CODE128';
+            if (barcodeVal) {
+                if (tipoCodigo === 'EAN13') {
+                    const cleanDigits = barcodeVal.replace(/\D/g, '');
+                    if (cleanDigits.length === 12 || cleanDigits.length === 13) {
+                        barcodeVal = ean13Normalize(cleanDigits);
+                    } else if (!this._customBarcodeImageForm) {
+                        tipoCodigo = 'CODE128';
+                    }
                 }
-            } else {
-                if (!barcodeVal) barcodeVal = this.generarCode128Auto();
             }
 
             const pExistente = id ? this.getProducto(id) : null;
+            const safeMediaKey = (skuVal || id || `pnv-${Date.now().toString(36)}`).toLowerCase();
 
             // 1. Unificar Fotografía del Producto (DataURL optimizado en memoria + URI canónica)
             const finalFotoUrl = this._fotoTemporal || (pExistente ? (pExistente.fotoUrl || pExistente.imagen || pExistente.foto || pExistente.imageUrl || pExistente.imagen_producto) : '');
             const finalFotoUri = this._fotoTemporalUri || (pExistente ? (pExistente._fotoUri || pExistente.foto_uri) : '');
             if (finalFotoUrl && window.ViasaImageResolver) {
-                window.ViasaImageResolver.register(skuVal, finalFotoUrl);
+                if (skuVal) window.ViasaImageResolver.register(skuVal, finalFotoUrl);
                 if (id) window.ViasaImageResolver.register(id, finalFotoUrl);
                 if (finalFotoUri) window.ViasaImageResolver.register(finalFotoUri, finalFotoUrl);
             }
@@ -2387,11 +2397,11 @@
                 usarBarcodePropio = false;
             } else if (this._customBarcodeImageForm) {
                 finalBarcodeImg = this._customBarcodeImageForm;
-                finalBarcodeUri = this._customBarcodeImageUri || `viasa-media://codigos_barras_y_qr/barcode-${skuVal.toLowerCase()}-${barcodeVal}.png`;
+                finalBarcodeUri = this._customBarcodeImageUri || `viasa-media://codigos_barras_y_qr/barcode-${safeMediaKey}-${barcodeVal || 'auto'}.png`;
                 usarBarcodePropio = true;
                 if (window.ViasaImageResolver) {
                     window.ViasaImageResolver.register(finalBarcodeUri, finalBarcodeImg);
-                    window.ViasaImageResolver.register(`barcode-${skuVal}`, finalBarcodeImg);
+                    window.ViasaImageResolver.register(`barcode-${safeMediaKey}`, finalBarcodeImg);
                 }
             } else if (pExistente && (pExistente.customBarcodeImage || pExistente.barcodeImage || pExistente.imagen_codigo_barras || pExistente.customBarcodeImg)) {
                 finalBarcodeImg = pExistente.customBarcodeImage || pExistente.barcodeImage || pExistente.imagen_codigo_barras || pExistente.customBarcodeImg;
@@ -2410,11 +2420,11 @@
                 usarQrPropio = false;
             } else if (this._customQrImageForm) {
                 finalQrImg = this._customQrImageForm;
-                finalQrUri = this._customQrImageUri || `viasa-media://codigos_barras_y_qr/qr-${skuVal.toLowerCase()}.png`;
+                finalQrUri = this._customQrImageUri || `viasa-media://codigos_barras_y_qr/qr-${safeMediaKey}.png`;
                 usarQrPropio = true;
                 if (window.ViasaImageResolver) {
                     window.ViasaImageResolver.register(finalQrUri, finalQrImg);
-                    window.ViasaImageResolver.register(`qr-${skuVal}`, finalQrImg);
+                    window.ViasaImageResolver.register(`qr-${safeMediaKey}`, finalQrImg);
                 }
             } else if (pExistente && (pExistente.customQrImage || pExistente.qrImage || pExistente.imagen_qr || pExistente.customQrImg)) {
                 finalQrImg = pExistente.customQrImage || pExistente.qrImage || pExistente.imagen_qr || pExistente.customQrImg;
@@ -2423,7 +2433,7 @@
             }
 
             const datos = {
-                nombre: f.nombre.value.trim(),
+                nombre: (f.nombre ? f.nombre.value : '').trim(),
                 sku: skuVal,
                 barcode: barcodeVal,
                 tipoCodigo: tipoCodigo,
@@ -2457,28 +2467,37 @@
                 usar_imagen_qr_propia: usarQrPropio,
                 _qrUri: finalQrUri,
 
-                presentacion: f.presentacion.value.trim(),
-                categoria: f.categoria.value,
-                condicionFiscal: f.condicionFiscal.value,
-                vidaUtilDias: Math.max(1, parseInt(f.vidaUtilDias.value, 10) || 1),
-                stockInicialMostrador: Math.max(0, parseInt(f.stockInicialMostrador.value, 10) || 0),
-                stockInicialReserva: Math.max(0, parseInt(f.stockInicialReserva.value, 10) || 0),
-                stockMinimo: Math.max(0, parseInt(f.stockMinimo.value, 10) || 0),
-                margenObjetivoPct: round2(f.margenObjetivoPct.value),
-                costoUnitarioUsd: round2(f.costoUnitarioUsd.value),
-                pvpUnitarioUsd: round2(f.pvpUnitarioUsd.value),
-                precioAliadoUsd: round2(f.precioAliadoUsd.value),
-                activo: f.activo.value === '1'
+                presentacion: (f.presentacion ? f.presentacion.value : '').trim(),
+                categoria: f.categoria ? f.categoria.value : '',
+                condicionFiscal: f.condicionFiscal ? f.condicionFiscal.value : 'EXENTO',
+                vidaUtilDias: Math.max(0, parseInt(f.vidaUtilDias?.value, 10) || 0),
+                stockInicialMostrador: Math.max(0, parseInt(f.stockInicialMostrador?.value, 10) || 0),
+                stockInicialReserva: Math.max(0, parseInt(f.stockInicialReserva?.value, 10) || 0),
+                stockMinimo: Math.max(0, parseInt(f.stockMinimo?.value, 10) || 0),
+                margenObjetivoPct: round2(G.safeNum(f.margenObjetivoPct?.value, 0)),
+                costoUnitarioUsd: round2(G.safeNum(f.costoUnitarioUsd?.value, 0)),
+                pvpUnitarioUsd: round2(G.safeNum(f.pvpUnitarioUsd?.value, 0)),
+                precioAliadoUsd: round2(G.safeNum(f.precioAliadoUsd?.value, 0)),
+                activo: f.activo ? f.activo.value === '1' : true
             };
-            datos.qrCode = this.generarPayloadQR(datos, null, 'texto');
+            datos.qrCode = (datos.nombre || datos.sku || datos.barcode) ? this.generarPayloadQR(datos, null, 'texto') : '';
             datos.codigoQR = datos.qrCode;
             datos.stockInicial = datos.stockInicialMostrador + datos.stockInicialReserva;
             datos.ivaPorcentaje = datos.condicionFiscal === 'GRAVADO' ? 16 : 0;
 
-            if (!datos.nombre || !datos.sku || !datos.presentacion) { this.toast('⚠️ Complete nombre, SKU y presentación.', 'error'); return; }
-            if (this.productos.some(p => p.sku === datos.sku && p.id !== id)) { this.toast(`⚠️ El SKU ${datos.sku} ya existe en el catálogo.`, 'error'); return; }
-            if (datos.pvpUnitarioUsd <= 0 || datos.precioAliadoUsd <= 0) { this.toast('⚠️ Los precios deben ser mayores que cero.', 'error'); return; }
-            if ((datos.pvpUnitarioUsd < datos.costoUnitarioUsd || datos.precioAliadoUsd < datos.costoUnitarioUsd) &&
+            if (!id && !G.hasAnyValue(datos.nombre, datos.sku, datos.barcode, datos.presentacion, datos.costoUnitarioUsd, datos.pvpUnitarioUsd, datos.precioAliadoUsd, datos.stockInicialMostrador, datos.stockInicialReserva, finalFotoUrl, finalBarcodeImg, finalQrImg)) {
+                this.toast(G.EMPTY_RECORD_MSG, 'error');
+                return;
+            }
+            if (datos.sku && G.isDuplicateValue(this.productos, 'sku', datos.sku, id)) {
+                this.toast(`⚠️ El SKU ${datos.sku} ya existe en el catálogo.`, 'error');
+                return;
+            }
+            if (datos.barcode && G.isDuplicateValue(this.productos, 'barcode', datos.barcode, id)) {
+                this.toast(`⚠️ El código de barras ${datos.barcode} ya existe en otro producto.`, 'error');
+                return;
+            }
+            if (datos.costoUnitarioUsd > 0 && ((datos.pvpUnitarioUsd > 0 && datos.pvpUnitarioUsd < datos.costoUnitarioUsd) || (datos.precioAliadoUsd > 0 && datos.precioAliadoUsd < datos.costoUnitarioUsd)) &&
                 !confirm('Hay precios por debajo del costo de producción. ¿Desea guardar de todas formas?')) return;
 
             let targetProd = null;
@@ -2507,7 +2526,11 @@
                     creadoPor: this.usuarioActual(), creadoEn: new Date().toISOString()
                 }, datos));
                 if (!nuevo.fotoUrl) {
-                    nuevo.fotoUrl = makeFoodArtDataUrl(datos.nombre.slice(0, 34), datos.presentacion.slice(0, 40), '#451a03', '#0f172a', '#f59e0b', '🥐');
+                    nuevo.fotoUrl = makeFoodArtDataUrl(
+                        G.titleFallback(datos.nombre, datos.sku, datos.barcode).slice(0, 34),
+                        (datos.presentacion || 'Por completar').slice(0, 40),
+                        '#451a03', '#0f172a', '#f59e0b', '🥐'
+                    );
                     nuevo.imagen = nuevo.fotoUrl;
                     nuevo.foto = nuevo.fotoUrl;
                 }
@@ -2609,6 +2632,11 @@
             const p = this.getProducto(this.detalleId);
             const inner = document.getElementById('pnv-detalle-inner');
             if (!p || !inner) return;
+            const G = window.ViasaFormGuard || { titleFallback: (a, ...b) => a || b.find(Boolean) || 'Sin nombre (Completar datos)' };
+            const tituloProd = G.titleFallback(p?.nombre, p?.sku, p?.barcode);
+            const skuTxt = String(p?.sku || '').trim();
+            const catTxt = String(p?.categoria || '').trim();
+            const presTxt = String(p?.presentacion || '').trim();
             const st = this.calcStock(p);
             const sem = this.semaforo(p);
             const tabs = [
@@ -2620,23 +2648,23 @@
             ];
             const resumen = (label, val, color) => `<div class="pnv-sum-cell"><span>${label}</span><b style="color:${color || '#fff'};">${val}</b></div>`;
             const rawFoto = p.fotoUrl || p.imagen || p.foto || p.imageUrl || p.imagen_producto || p.foto_url;
-            const fallbackDetArt = makeFoodArtDataUrl(p.nombre ? p.nombre.slice(0, 32) : 'Producto Nueva Viasa', p.presentacion ? p.presentacion.slice(0, 38) : 'Catálogo Oficial', '#1e293b', '#0f172a', '#f59e0b', '🥐');
+            const fallbackDetArt = makeFoodArtDataUrl(esc(tituloProd.slice(0, 32)), esc(presTxt ? presTxt.slice(0, 38) : 'Catálogo Oficial'), '#1e293b', '#0f172a', '#f59e0b', '🥐');
             const fotoSrc = (window.ViasaMediaStorage ? window.ViasaMediaStorage.resolveUrl(rawFoto) : (window.ViasaImageResolver ? window.ViasaImageResolver.resolve(rawFoto) : rawFoto)) || fallbackDetArt;
 
             inner.innerHTML = `
                 <div class="pnv-modal-header" style="align-items:stretch;">
                     <div style="display:flex;gap:16px;align-items:center;">
                         <div style="position:relative;cursor:pointer;flex-shrink:0;" onclick="ViasaProductosExclusivosEngine.cambiarFoto('${esc(p.id)}')" title="Haga clic para subir o cambiar fotografía">
-                            <img src="${esc(fotoSrc)}" alt="${esc(p.nombre)}" style="width:96px;height:76px;object-fit:cover;border-radius:10px;border:1.5px solid rgba(251,191,36,0.6);display:block;">
+                            <img src="${esc(fotoSrc)}" alt="${esc(tituloProd)}" style="width:96px;height:76px;object-fit:cover;border-radius:10px;border:1.5px solid rgba(251,191,36,0.6);display:block;">
                             <div style="position:absolute;bottom:3px;right:3px;background:rgba(15,23,42,0.9);color:#FDE68A;border:1px solid rgba(251,191,36,0.5);border-radius:6px;padding:2px 6px;font-size:0.65rem;display:flex;align-items:center;gap:3px;font-weight:800;">
                                 <i class="fa-solid fa-camera"></i> Subir
                             </div>
                         </div>
                         <div>
-                            <h2 style="margin:0;font-size:1.3rem;font-weight:900;color:#fff;">${esc(p.nombre)}</h2>
-                            <div style="font-size:0.78rem;color:#94A3B8;font-family:'JetBrains Mono',monospace;margin-top:3px;">${esc(p.sku)} • ${esc(p.barcode || '—')} • ${esc(p.presentacion)}</div>
+                            <h2 style="margin:0;font-size:1.3rem;font-weight:900;color:#fff;">${esc(tituloProd)}</h2>
+                            <div style="font-size:0.78rem;color:#94A3B8;font-family:'JetBrains Mono',monospace;margin-top:3px;">${esc(skuTxt || 'Por completar')} • ${esc(p.barcode || '—')} • ${esc(presTxt || 'Por completar')}</div>
                             <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
-                                <span class="pnv-badge" style="background:rgba(15,23,42,0.9);color:#FDE68A;border:1px solid rgba(251,191,36,0.4);">${esc(p.categoria)}</span>
+                                <span class="pnv-badge" style="background:rgba(15,23,42,0.9);color:#FDE68A;border:1px solid rgba(251,191,36,0.4);">${esc(catTxt || 'Por completar')}</span>
                                 <span class="pnv-badge" style="background:${p.condicionFiscal === 'GRAVADO' ? 'rgba(30,64,175,0.9)' : 'rgba(6,95,70,0.9)'};color:#fff;">${p.condicionFiscal === 'GRAVADO' ? 'GRAVADO 16%' : 'EXENTO IVA'}</span>
                                 <span class="pnv-badge" style="background:${sem.bg};color:#fff;border:1px solid ${sem.color};">${sem.txt}</span>
                             </div>
@@ -2697,14 +2725,14 @@
             return `
                 <div class="pnv-section">
                     <div class="pnv-section-title"><i class="fa-solid fa-plus"></i> Nuevo Lote Producido (Horno → Panadería)</div>
-                    <form id="pnv-form-lote" class="pnv-form-grid pnv-form-grid-4" onsubmit="event.preventDefault();ViasaProductosExclusivosEngine.registrarLote()">
-                        <div class="pnv-field"><label class="pnv-label">N.º de lote *</label><input name="loteId" class="pnv-input" required value="${sigLote}"></div>
-                        <div class="pnv-field"><label class="pnv-label">Piezas creadas *</label><input name="cantidad" type="number" min="1" step="1" class="pnv-input" required oninput="ViasaProductosExclusivosEngine.repartoLote()"></div>
+                    <form id="pnv-form-lote" class="pnv-form-grid pnv-form-grid-4" onsubmit="event.preventDefault();ViasaProductosExclusivosEngine.registrarLote()" novalidate>
+                        <div class="pnv-field"><label class="pnv-label">N.º de lote</label><input name="loteId" class="pnv-input" value="${sigLote}"></div>
+                        <div class="pnv-field"><label class="pnv-label">Piezas creadas</label><input name="cantidad" type="number" min="1" step="1" class="pnv-input" oninput="ViasaProductosExclusivosEngine.repartoLote()"></div>
                         <div class="pnv-field"><label class="pnv-label">Asignar a Mostrador Local</label><input name="destinoMostrador" type="number" min="0" step="1" class="pnv-input" oninput="ViasaProductosExclusivosEngine.repartoLote()"></div>
                         <div class="pnv-field"><label class="pnv-label">Asignar a Reserva B2B (auto)</label><input name="destinoB2B" class="pnv-input" readonly value="0"></div>
-                        <div class="pnv-field"><label class="pnv-label">Fecha y hora de salida *</label><input name="fechaHora" type="datetime-local" class="pnv-input" required value="${fh}" onchange="this.form.vencimiento.value=ViasaProductosExclusivosEngine._venc(this.value)"></div>
-                        <div class="pnv-field"><label class="pnv-label">Vencimiento estimado *</label><input name="vencimiento" type="date" class="pnv-input" required value="${addDays(fh, p.vidaUtilDias)}"></div>
-                        <div class="pnv-field"><label class="pnv-label">Maestro panadero responsable *</label><input name="maestroPanadero" class="pnv-input" required list="pnv-maestros"></div>
+                        <div class="pnv-field"><label class="pnv-label">Fecha y hora de salida</label><input name="fechaHora" type="datetime-local" class="pnv-input" value="${fh}" onchange="this.form.vencimiento.value=ViasaProductosExclusivosEngine._venc(this.value)"></div>
+                        <div class="pnv-field"><label class="pnv-label">Vencimiento estimado</label><input name="vencimiento" type="date" class="pnv-input" value="${addDays(fh, p.vidaUtilDias)}"></div>
+                        <div class="pnv-field"><label class="pnv-label">Maestro panadero responsable</label><input name="maestroPanadero" class="pnv-input" list="pnv-maestros"></div>
                         <div class="pnv-field"><label class="pnv-label">Turno</label><select name="turno" class="pnv-input">${TURNOS.map(t => `<option>${t}</option>`).join('')}</select></div>
                         <div class="pnv-field" style="grid-column:span 3;"><label class="pnv-label">Observación de calidad</label><input name="observacion" class="pnv-input" maxlength="200"></div>
                         <div class="pnv-field" style="justify-content:flex-end;"><button type="submit" class="pnv-btn pnv-btn-gold" style="width:100%;justify-content:center;"><i class="fa-solid fa-plus"></i> Registrar Lote</button></div>
@@ -2736,25 +2764,29 @@
         },
 
         registrarLote() {
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== '') };
             const p = this.getProducto(this.detalleId);
             const f = document.getElementById('pnv-form-lote');
             if (!p || !f) return;
-            const cantidad = parseInt(f.cantidad.value, 10) || 0;
-            const mostrador = f.destinoMostrador.value === '' ? cantidad : (parseInt(f.destinoMostrador.value, 10) || 0);
-            const loteId = f.loteId.value.trim().toUpperCase();
-            if (cantidad <= 0) { this.toast('⚠️ La cantidad de piezas debe ser mayor que cero.', 'error'); return; }
-            if (mostrador < 0 || mostrador > cantidad) { this.toast('⚠️ La asignación a mostrador no puede superar las piezas creadas.', 'error'); return; }
-            if (p.lotesProduccion.some(l => l.id === loteId)) { this.toast(`⚠️ El lote ${loteId} ya existe para este producto.`, 'error'); return; }
-            if (f.vencimiento.value < f.fechaHora.value.slice(0, 10)) { this.toast('⚠️ La fecha de vencimiento no puede ser anterior a la de producción.', 'error'); return; }
+            const cantidad = Math.max(0, parseInt(f.cantidad.value, 10) || 0);
+            const mostrador = f.destinoMostrador.value === '' ? cantidad : Math.max(0, parseInt(f.destinoMostrador.value, 10) || 0);
+            const rawLote = f.loteId.value.trim().toUpperCase();
+            if (!G.hasAnyValue(rawLote, cantidad, f.maestroPanadero.value, f.observacion.value, f.vencimiento.value)) {
+                this.toast(G.EMPTY_RECORD_MSG, 'error'); return;
+            }
+            const loteId = rawLote || uid('LOT').toUpperCase();
+            if (mostrador > cantidad && cantidad > 0) { this.toast('⚠️ La asignación a mostrador no puede superar las piezas creadas.', 'error'); return; }
+            if (rawLote && p.lotesProduccion.some(l => l.id === loteId)) { this.toast(`⚠️ El lote ${loteId} ya existe para este producto.`, 'error'); return; }
+            if (f.vencimiento.value && f.fechaHora.value && f.vencimiento.value < f.fechaHora.value.slice(0, 10)) { this.toast('⚠️ La fecha de vencimiento no puede ser anterior a la de producción.', 'error'); return; }
             p.lotesProduccion.push({
                 id: loteId,
-                fechaHora: f.fechaHora.value.replace('T', ' '),
-                vencimiento: f.vencimiento.value,
+                fechaHora: (f.fechaHora.value || '').replace('T', ' '),
+                vencimiento: f.vencimiento.value || '',
                 cantidad,
-                destinoMostrador: mostrador,
-                destinoB2B: cantidad - mostrador,
+                destinoMostrador: Math.min(mostrador, cantidad),
+                destinoB2B: Math.max(0, cantidad - Math.min(mostrador, cantidad)),
                 maestroPanadero: f.maestroPanadero.value.trim(),
-                turno: f.turno.value,
+                turno: f.turno.value || '',
                 observacion: f.observacion.value.trim(),
                 registradoPor: this.usuarioActual(),
                 registradoEn: new Date().toISOString()
@@ -2806,29 +2838,29 @@
                 <div class="pnv-section">
                     <div class="pnv-section-title"><i class="fa-solid fa-dolly"></i> Registrar Salida: Mostrador Local o Cliente Aliado (B2B)</div>
                     <div class="pnv-hint" style="margin-top:0;margin-bottom:10px;">Disponible ahora — Mostrador Local: <b>${fmtInt(st.mostrador)}</b> • Reserva B2B: <b>${fmtInt(st.reserva)}</b> • Total: <b>${fmtInt(st.total)}</b> unidades.</div>
-                    <form id="pnv-form-mov" class="pnv-form-grid pnv-form-grid-4" onsubmit="event.preventDefault();ViasaProductosExclusivosEngine.registrarMovimiento()">
-                        <div class="pnv-field"><label class="pnv-label">Destino *</label>
+                    <form id="pnv-form-mov" class="pnv-form-grid pnv-form-grid-4" onsubmit="event.preventDefault();ViasaProductosExclusivosEngine.registrarMovimiento()" novalidate>
+                        <div class="pnv-field"><label class="pnv-label">Destino</label>
                             <select name="tipoDestino" class="pnv-input" onchange="ViasaProductosExclusivosEngine.cambioDestino()">
                                 <option value="CLIENTE_ALIADO_B2B">Cliente Aliado Comercial (B2B)</option>
                                 <option value="MOSTRADOR_LOCAL">Panadería Nueva Viasa (Mostrador / Cafetín)</option>
                             </select></div>
-                        <div class="pnv-field" style="grid-column:span 2;"><label class="pnv-label">Cliente / Destino * <span style="color:#64748B;">(vinculado a CRM y Clientes)</span></label>
-                            <input name="clienteNombre" class="pnv-input" list="pnv-clientes" required onchange="ViasaProductosExclusivosEngine.autoRif(this.value)">
+                        <div class="pnv-field" style="grid-column:span 2;"><label class="pnv-label">Cliente / Destino <span style="color:#64748B;">(vinculado a CRM y Clientes)</span></label>
+                            <input name="clienteNombre" class="pnv-input" list="pnv-clientes" onchange="ViasaProductosExclusivosEngine.autoRif(this.value)">
                             <datalist id="pnv-clientes">${[...clientes.keys()].map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
                         <div class="pnv-field"><label class="pnv-label">RIF del cliente</label><input name="clienteRif" class="pnv-input" placeholder="J-00000000-0"></div>
-                        <div class="pnv-field"><label class="pnv-label">N.º Nota de Entrega / Factura *</label><input name="documentoRef" class="pnv-input" required></div>
-                        <div class="pnv-field"><label class="pnv-label">Cantidad de piezas *</label><input name="cantidad" type="number" min="1" step="1" class="pnv-input" required oninput="ViasaProductosExclusivosEngine.totalMov()"></div>
-                        <div class="pnv-field"><label class="pnv-label">Precio unitario (USD) *</label><input name="precioUnitUsd" type="number" min="0" step="0.01" class="pnv-input" required value="${round2(p.precioAliadoUsd)}" oninput="ViasaProductosExclusivosEngine.totalMov()"></div>
+                        <div class="pnv-field"><label class="pnv-label">N.º Nota de Entrega / Factura</label><input name="documentoRef" class="pnv-input"></div>
+                        <div class="pnv-field"><label class="pnv-label">Cantidad de piezas</label><input name="cantidad" type="number" min="1" step="1" class="pnv-input" oninput="ViasaProductosExclusivosEngine.totalMov()"></div>
+                        <div class="pnv-field"><label class="pnv-label">Precio unitario (USD)</label><input name="precioUnitUsd" type="number" min="0" step="0.01" class="pnv-input" value="${round2(p.precioAliadoUsd)}" oninput="ViasaProductosExclusivosEngine.totalMov()"></div>
                         <div class="pnv-field"><label class="pnv-label">Estado de pago</label><select name="estadoPago" class="pnv-input">${sel(ESTADOS_PAGO)}</select></div>
-                        <div class="pnv-field"><label class="pnv-label">Fecha y hora *</label><input name="fechaHora" type="datetime-local" class="pnv-input" required value="${nowLocalInput()}"></div>
+                        <div class="pnv-field"><label class="pnv-label">Fecha y hora</label><input name="fechaHora" type="datetime-local" class="pnv-input" value="${nowLocalInput()}"></div>
                         <div class="pnv-field" style="grid-column:span 3;"><label class="pnv-label">Total de la operación</label><div id="pnv-mov-total" class="pnv-input" style="font-weight:800;color:#FBBF24;">USD 0,00 • Bs. 0,00</div></div>
                         <div class="pnv-custody" style="grid-column:1/-1;">
-                            <div class="pnv-section-title" style="margin-bottom:8px;"><i class="fa-solid fa-signature"></i> Firma y Cadena de Custodia (obligatoria)</div>
+                            <div class="pnv-section-title" style="margin-bottom:8px;"><i class="fa-solid fa-signature"></i> Firma y Cadena de Custodia (opcional)</div>
                             <div class="pnv-form-grid pnv-form-grid-4">
-                                <div class="pnv-field"><label class="pnv-label">¿Quién autorizó? *</label><select name="autorizoNombre" class="pnv-input" required>${sel(AUTORIZADORES)}</select></div>
-                                <div class="pnv-field"><label class="pnv-label">PIN / usuario del autorizante *</label><input name="pin" type="password" minlength="4" class="pnv-input" required autocomplete="off"></div>
-                                <div class="pnv-field"><label class="pnv-label">¿Quién despachó / entregó? *</label><input name="despachoNombre" class="pnv-input" required></div>
-                                <div class="pnv-field"><label class="pnv-label">¿Quién recibió? *</label><input name="recibioNombre" class="pnv-input" required placeholder="Mostrador, chofer o cliente destino"></div>
+                                <div class="pnv-field"><label class="pnv-label">¿Quién autorizó?</label><select name="autorizoNombre" class="pnv-input">${sel(AUTORIZADORES)}</select></div>
+                                <div class="pnv-field"><label class="pnv-label">PIN / usuario del autorizante</label><input name="pin" type="password" minlength="4" class="pnv-input" autocomplete="off"></div>
+                                <div class="pnv-field"><label class="pnv-label">¿Quién despachó / entregó?</label><input name="despachoNombre" class="pnv-input"></div>
+                                <div class="pnv-field"><label class="pnv-label">¿Quién recibió?</label><input name="recibioNombre" class="pnv-input" placeholder="Mostrador, chofer o cliente destino"></div>
                             </div>
                         </div>
                         <div class="pnv-field" style="grid-column:1/-1;flex-direction:row;justify-content:flex-end;gap:8px;">
@@ -2893,30 +2925,30 @@
         },
 
         registrarMovimiento() {
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== '') };
             const p = this.getProducto(this.detalleId);
             const f = document.getElementById('pnv-form-mov');
             if (!p || !f) return;
-            const cantidad = parseInt(f.cantidad.value, 10) || 0;
+            const cantidad = Math.max(0, parseInt(f.cantidad.value, 10) || 0);
             const tipo = f.tipoDestino.value;
-            const campos = ['clienteNombre', 'documentoRef', 'despachoNombre', 'recibioNombre'];
-            if (campos.some(c => !f[c].value.trim())) { this.toast('⚠️ Complete todos los campos obligatorios de la cadena de custodia.', 'error'); return; }
-            if (String(f.pin.value).length < 4) { this.toast('⚠️ El PIN del autorizante debe tener al menos 4 caracteres.', 'error'); return; }
-            if (cantidad <= 0) { this.toast('⚠️ La cantidad debe ser mayor que cero.', 'error'); return; }
-            const asignacion = this.asignarSalida(p, cantidad, tipo === 'MOSTRADOR_LOCAL' ? 'MOSTRADOR' : 'RESERVA');
+            if (!G.hasAnyValue(f.clienteNombre.value, f.clienteRif.value, f.documentoRef.value, cantidad, f.despachoNombre.value, f.recibioNombre.value)) {
+                this.toast(G.EMPTY_RECORD_MSG, 'error'); return;
+            }
+            const asignacion = cantidad > 0 ? this.asignarSalida(p, cantidad, tipo === 'MOSTRADOR_LOCAL' ? 'MOSTRADOR' : 'RESERVA') : { deduceMostrador: 0, deduceReserva: 0 };
             if (!asignacion) { this.toast(`⚠️ Stock insuficiente: solo hay ${fmtInt(this.calcStock(p).total)} unidades disponibles.`, 'error'); return; }
             const mov = Object.assign({
                 id: uid('MOV'),
-                fechaHora: f.fechaHora.value.replace('T', ' '),
+                fechaHora: (f.fechaHora.value || '').replace('T', ' '),
                 tipoDestino: tipo,
                 clienteNombre: f.clienteNombre.value.trim(),
                 clienteRif: f.clienteRif.value.trim().toUpperCase(),
                 documentoRef: f.documentoRef.value.trim().toUpperCase(),
                 cantidad,
-                precioUnitUsd: round2(f.precioUnitUsd.value),
+                precioUnitUsd: round2(G.safeNum(f.precioUnitUsd.value, 0)),
                 tasaBCV: this.getTasa(),
-                estadoPago: f.estadoPago.value,
-                autorizoNombre: f.autorizoNombre.value,
-                autorizoPin: `PIN ${maskPin(f.pin.value)}`,
+                estadoPago: f.estadoPago.value || '',
+                autorizoNombre: f.autorizoNombre.value || '',
+                autorizoPin: f.pin.value ? `PIN ${maskPin(f.pin.value)}` : '',
                 autorizoFechaHora: new Date().toLocaleString('es-VE'),
                 despachoNombre: f.despachoNombre.value.trim(),
                 recibioNombre: f.recibioNombre.value.trim(),
@@ -2949,17 +2981,17 @@
             return `
                 <div class="pnv-section">
                     <div class="pnv-section-title"><i class="fa-solid fa-plus"></i> Registrar Merma o Incidencia</div>
-                    <form id="pnv-form-merma" class="pnv-form-grid pnv-form-grid-4" onsubmit="event.preventDefault();ViasaProductosExclusivosEngine.registrarMerma()">
-                        <div class="pnv-field" style="grid-column:span 2;"><label class="pnv-label">Causa exacta *</label><select name="causa" class="pnv-input">${CAUSAS_MERMA.map((c, i) => `<option value="${esc(c)}">${i + 1}. ${esc(c)}</option>`).join('')}</select></div>
-                        <div class="pnv-field"><label class="pnv-label">Piezas perdidas *</label><input name="cantidad" type="number" min="1" step="1" class="pnv-input" required oninput="ViasaProductosExclusivosEngine.totalMerma()"></div>
+                    <form id="pnv-form-merma" class="pnv-form-grid pnv-form-grid-4" onsubmit="event.preventDefault();ViasaProductosExclusivosEngine.registrarMerma()" novalidate>
+                        <div class="pnv-field" style="grid-column:span 2;"><label class="pnv-label">Causa exacta</label><select name="causa" class="pnv-input">${CAUSAS_MERMA.map((c, i) => `<option value="${esc(c)}">${i + 1}. ${esc(c)}</option>`).join('')}</select></div>
+                        <div class="pnv-field"><label class="pnv-label">Piezas perdidas</label><input name="cantidad" type="number" min="1" step="1" class="pnv-input" oninput="ViasaProductosExclusivosEngine.totalMerma()"></div>
                         <div class="pnv-field"><label class="pnv-label">Descontar de</label><select name="origen" class="pnv-input"><option value="MOSTRADOR">Mostrador Local (${fmtInt(st.mostrador)})</option><option value="RESERVA">Reserva B2B (${fmtInt(st.reserva)})</option></select></div>
-                        <div class="pnv-field"><label class="pnv-label">Fecha *</label><input name="fecha" type="date" class="pnv-input" required value="${nowLocalInput().slice(0, 10)}"></div>
+                        <div class="pnv-field"><label class="pnv-label">Fecha</label><input name="fecha" type="date" class="pnv-input" value="${nowLocalInput().slice(0, 10)}"></div>
                         <div class="pnv-field"><label class="pnv-label">Costo unitario (USD)</label><input class="pnv-input" readonly value="${fmtNum(p.costoUnitarioUsd)}"></div>
                         <div class="pnv-field" style="grid-column:span 2;"><label class="pnv-label">Costo total de la pérdida</label><div id="pnv-merma-total" class="pnv-input" style="font-weight:800;color:#f87171;">USD 0,00 • Bs. 0,00</div></div>
-                        <div class="pnv-field"><label class="pnv-label">Responsable del reporte *</label><input name="reportadoPor" class="pnv-input" required></div>
-                        <div class="pnv-field"><label class="pnv-label">¿Quién autorizó la descarga? *</label><select name="autorizadoPor" class="pnv-input">${AUTORIZADORES.map(a => `<option>${esc(a)}</option>`).join('')}</select></div>
-                        <div class="pnv-field"><label class="pnv-label">PIN del autorizante *</label><input name="pin" type="password" minlength="4" class="pnv-input" required autocomplete="off"></div>
-                        <div class="pnv-field"><label class="pnv-label">Evidencia / observación *</label><input name="detalleCausa" class="pnv-input" required maxlength="240"></div>
+                        <div class="pnv-field"><label class="pnv-label">Responsable del reporte</label><input name="reportadoPor" class="pnv-input"></div>
+                        <div class="pnv-field"><label class="pnv-label">¿Quién autorizó la descarga?</label><select name="autorizadoPor" class="pnv-input">${AUTORIZADORES.map(a => `<option>${esc(a)}</option>`).join('')}</select></div>
+                        <div class="pnv-field"><label class="pnv-label">PIN del autorizante</label><input name="pin" type="password" minlength="4" class="pnv-input" autocomplete="off"></div>
+                        <div class="pnv-field"><label class="pnv-label">Evidencia / observación</label><input name="detalleCausa" class="pnv-input" maxlength="240"></div>
                         <div class="pnv-field" style="grid-column:1/-1;flex-direction:row;justify-content:flex-end;"><button type="submit" class="pnv-btn pnv-btn-danger"><i class="fa-solid fa-triangle-exclamation"></i> Registrar Merma y Descontar Stock</button></div>
                     </form>
                     <div class="pnv-hint">Cada merma descuenta automáticamente del stock y alimenta el Libro de Mermas y Autoconsumo y la columna de salidas del Libro de Inventario Fiscal (Art. 177 Ley de ISLR) en Contabilidad y SENIAT.</div>
@@ -2983,26 +3015,27 @@
         },
 
         registrarMerma() {
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== '') };
             const p = this.getProducto(this.detalleId);
             const f = document.getElementById('pnv-form-merma');
             if (!p || !f) return;
-            const cantidad = parseInt(f.cantidad.value, 10) || 0;
-            if (cantidad <= 0) { this.toast('⚠️ La cantidad debe ser mayor que cero.', 'error'); return; }
-            if (String(f.pin.value).length < 4) { this.toast('⚠️ El PIN del autorizante debe tener al menos 4 caracteres.', 'error'); return; }
-            if (!f.reportadoPor.value.trim() || !f.detalleCausa.value.trim()) { this.toast('⚠️ Indique el responsable y la evidencia de la merma.', 'error'); return; }
-            const asignacion = this.asignarSalida(p, cantidad, f.origen.value);
+            const cantidad = Math.max(0, parseInt(f.cantidad.value, 10) || 0);
+            if (!G.hasAnyValue(cantidad, f.reportadoPor.value, f.detalleCausa.value)) {
+                this.toast(G.EMPTY_RECORD_MSG, 'error'); return;
+            }
+            const asignacion = cantidad > 0 ? this.asignarSalida(p, cantidad, f.origen.value) : { deduceMostrador: 0, deduceReserva: 0 };
             if (!asignacion) { this.toast(`⚠️ Stock insuficiente: solo hay ${fmtInt(this.calcStock(p).total)} unidades disponibles.`, 'error'); return; }
             const merma = Object.assign({
                 id: uid('MER'),
-                fecha: f.fecha.value,
-                causa: f.causa.value,
+                fecha: f.fecha.value || '',
+                causa: f.causa.value || '',
                 detalleCausa: f.detalleCausa.value.trim(),
                 cantidad,
-                costoUnitUsd: round2(p.costoUnitarioUsd),
+                costoUnitUsd: round2(G.safeNum(p.costoUnitarioUsd, 0)),
                 tasaBCV: this.getTasa(),
                 reportadoPor: f.reportadoPor.value.trim(),
-                autorizadoPor: f.autorizadoPor.value,
-                autorizoPin: `PIN ${maskPin(f.pin.value)}`,
+                autorizadoPor: f.autorizadoPor.value || '',
+                autorizoPin: f.pin.value ? `PIN ${maskPin(f.pin.value)}` : '',
                 registradoPor: this.usuarioActual()
             }, asignacion);
             p.mermas.push(merma);
@@ -3070,10 +3103,10 @@
                             <tbody>${ins || '<tr><td colspan="6" class="pnv-td-empty">Sin insumos vinculados.</td></tr>'}</tbody>
                             <tfoot><tr><td colspan="2"><b>Costo de receta por unidad</b></td><td class="num"><b>USD ${fmtNum(costoRec)}</b></td><td class="num"><b>Bs. ${fmtNum(this.bs(costoRec))}</b></td><td colspan="2"></td></tr></tfoot>
                         </table></div>
-                        <form id="pnv-form-insumo" class="pnv-form-grid pnv-form-grid-4" style="margin-top:10px;" onsubmit="event.preventDefault();ViasaProductosExclusivosEngine.agregarInsumo()">
-                            <div class="pnv-field" style="grid-column:span 2;"><input name="insumo" class="pnv-input" placeholder="Insumo (harina, azúcar, empaque, sticker...)" required></div>
-                            <div class="pnv-field"><input name="cantidad" class="pnv-input" placeholder="Cantidad (ej. 250 g)" required></div>
-                            <div class="pnv-field" style="flex-direction:row;gap:6px;"><input name="costoUsd" type="number" min="0" step="0.01" class="pnv-input" placeholder="USD" required><button type="submit" class="pnv-btn pnv-btn-gold pnv-btn-sm">+</button></div>
+                        <form id="pnv-form-insumo" class="pnv-form-grid pnv-form-grid-4" style="margin-top:10px;" onsubmit="event.preventDefault();ViasaProductosExclusivosEngine.agregarInsumo()" novalidate>
+                            <div class="pnv-field" style="grid-column:span 2;"><input name="insumo" class="pnv-input" placeholder="Insumo (harina, azúcar, empaque, sticker...)"></div>
+                            <div class="pnv-field"><input name="cantidad" class="pnv-input" placeholder="Cantidad (ej. 250 g)"></div>
+                            <div class="pnv-field" style="flex-direction:row;gap:6px;"><input name="costoUsd" type="number" min="0" step="0.01" class="pnv-input" placeholder="USD"><button type="submit" class="pnv-btn pnv-btn-gold pnv-btn-sm">+</button></div>
                         </form>
                         <div class="pnv-calc-box" style="margin-top:12px;">
                             <div><span>Costo ficha (actual)</span><b>USD ${fmtNum(p.costoUnitarioUsd)}</b></div>

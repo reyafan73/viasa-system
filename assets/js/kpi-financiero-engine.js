@@ -1600,12 +1600,12 @@
                         <button type="button" onclick="document.getElementById('modal-kpi-registro')?.remove()" style="width:32px; height:32px; border-radius:8px; background:#EFE6D8; border:1px solid #C8B89E; color:#2C1A12; font-size:18px; font-weight:900; cursor:pointer;">&times;</button>
                     </div>
 
-                    <form onsubmit="ViasaKpiFinancieroEngine.guardarRegistroModal(event, '${tipo}', '${registroId || ''}')" style="display:flex; flex-direction:column; flex:1 1 auto; min-height:0; overflow:hidden;">
+                    <form onsubmit="ViasaKpiFinancieroEngine.guardarRegistroModal(event, '${tipo}', '${registroId || ''}')" style="display:flex; flex-direction:column; flex:1 1 auto; min-height:0; overflow:hidden;" novalidate>
                         <div style="flex:1 1 auto; overflow-y:auto; padding:18px 20px; display:flex; flex-direction:column; gap:12px;">
                             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                                 <div>
-                                    <label style="font-size:11.5px; font-weight:800; color:#2C1A12; display:block; margin-bottom:4px;">Fecha del Movimiento: *</label>
-                                    <input type="date" id="kpi-reg-fecha" value="${isEdit ? regEditar.fecha : hoy}" required style="width:100%; padding:8px 10px; border:1.5px solid #C8B89E; border-radius:8px; font-size:13px; color:#2C1A12; background:#FFFFFF;">
+                                    <label style="font-size:11.5px; font-weight:800; color:#2C1A12; display:block; margin-bottom:4px;">Fecha del Movimiento:</label>
+                                    <input type="date" id="kpi-reg-fecha" value="${isEdit ? regEditar.fecha : hoy}" style="width:100%; padding:8px 10px; border:1.5px solid #C8B89E; border-radius:8px; font-size:13px; color:#2C1A12; background:#FFFFFF;">
                                 </div>
                                 <div>
                                     <label style="font-size:11.5px; font-weight:800; color:#2C1A12; display:block; margin-bottom:4px;">Hora:</label>
@@ -1614,21 +1614,21 @@
                             </div>
 
                             <div>
-                                <label style="font-size:11.5px; font-weight:800; color:#2C1A12; display:block; margin-bottom:4px;">${esIngreso ? 'Fuente / Categoría de Ingreso:' : 'Categoría de Egreso / Gasto:'} *</label>
-                                <select id="kpi-reg-cat" required style="width:100%; padding:9px 10px; border:1.5px solid #C8B89E; border-radius:8px; font-size:12.5px; font-weight:700; color:#2C1A12; background:#FFFFFF;">
+                                <label style="font-size:11.5px; font-weight:800; color:#2C1A12; display:block; margin-bottom:4px;">${esIngreso ? 'Fuente / Categoría de Ingreso:' : 'Categoría de Egreso / Gasto:'}</label>
+                                <select id="kpi-reg-cat" style="width:100%; padding:9px 10px; border:1.5px solid #C8B89E; border-radius:8px; font-size:12.5px; font-weight:700; color:#2C1A12; background:#FFFFFF;">
                                     ${cats.map(c => `<option value="${c.id}" ${isEdit && regEditar.categoriaId === c.id ? 'selected' : ''}>${c.label}</option>`).join('')}
                                 </select>
                             </div>
 
                             <div>
-                                <label style="font-size:11.5px; font-weight:800; color:#2C1A12; display:block; margin-bottom:4px;">Concepto / Descripción Clara: *</label>
-                                <input type="text" id="kpi-reg-concepto" required value="${isEdit ? escHtml(regEditar.concepto) : ''}" placeholder="${esIngreso ? 'Ej: Encargo Torta Especial o Despacho Panadería' : 'Ej: Pago 5 Sacos Harina MONACA / Factura CORPOELEC'}" style="width:100%; padding:9px 10px; border:1.5px solid #C8B89E; border-radius:8px; font-size:13px; color:#2C1A12; background:#FFFFFF;">
+                                <label style="font-size:11.5px; font-weight:800; color:#2C1A12; display:block; margin-bottom:4px;">Concepto / Descripción Clara:</label>
+                                <input type="text" id="kpi-reg-concepto" value="${isEdit ? escHtml(regEditar.concepto) : ''}" placeholder="${esIngreso ? 'Ej: Encargo Torta Especial o Despacho Panadería' : 'Ej: Pago 5 Sacos Harina MONACA / Factura CORPOELEC'}" style="width:100%; padding:9px 10px; border:1.5px solid #C8B89E; border-radius:8px; font-size:13px; color:#2C1A12; background:#FFFFFF;">
                             </div>
 
                             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                                 <div>
-                                    <label style="font-size:11.5px; font-weight:800; color:#2C1A12; display:block; margin-bottom:4px;">Monto ($ USD): *</label>
-                                    <input type="number" step="0.01" min="0.01" id="kpi-reg-monto" required value="${isEdit ? regEditar.montoUSD : ''}" placeholder="0.00" style="width:100%; padding:9px 10px; border:2px solid ${esIngreso ? '#15803D' : '#B91C1C'}; border-radius:8px; font-size:15px; font-weight:900; color:#2C1A12; background:#FFFFFF;">
+                                    <label style="font-size:11.5px; font-weight:800; color:#2C1A12; display:block; margin-bottom:4px;">Monto ($ USD):</label>
+                                    <input type="number" step="0.01" min="0.01" id="kpi-reg-monto" value="${isEdit ? regEditar.montoUSD : ''}" placeholder="0.00" style="width:100%; padding:9px 10px; border:2px solid ${esIngreso ? '#15803D' : '#B91C1C'}; border-radius:8px; font-size:15px; font-weight:900; color:#2C1A12; background:#FFFFFF;">
                                 </div>
                                 <div>
                                     <label style="font-size:11.5px; font-weight:800; color:#2C1A12; display:block; margin-bottom:4px;">Método de Pago:</label>
@@ -1655,18 +1655,24 @@
 
         async guardarRegistroModal(event, tipo, registroId = '') {
             event.preventDefault();
-            const rawFecha = document.getElementById('kpi-reg-fecha')?.value || getLocalDateStr();
-            const pf = parseFechaLocalYYYYMMDD(rawFecha) || { fechaNorm: rawFecha, anio: 2026, mes: 11, dia: 1, mesCod: '2026-11' };
-            const fecha = pf.fechaNorm;
-            const hora = document.getElementById('kpi-reg-hora')?.value || '12:00';
-            const categoriaId = document.getElementById('kpi-reg-cat')?.value;
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== '') };
+            const rawFecha = document.getElementById('kpi-reg-fecha')?.value || '';
+            const rawHora = document.getElementById('kpi-reg-hora')?.value || '';
+            const pf = parseFechaLocalYYYYMMDD(rawFecha || getLocalDateStr()) || { fechaNorm: rawFecha || getLocalDateStr(), anio: 2026, mes: 11, dia: 1, mesCod: '2026-11' };
+            const fecha = rawFecha ? pf.fechaNorm : getLocalDateStr();
+            const hora = rawHora || '12:00';
+            const categoriaId = document.getElementById('kpi-reg-cat')?.value || '';
             const concepto = String(document.getElementById('kpi-reg-concepto')?.value || '').trim();
-            const montoUSD = r2(Number(document.getElementById('kpi-reg-monto')?.value));
+            const rawMonto = document.getElementById('kpi-reg-monto')?.value;
+            const montoUSD = r2(Math.max(0, G.safeNum(rawMonto, 0)));
             const metodoPago = document.getElementById('kpi-reg-metodo')?.value || 'Punto de Venta (Bs.)';
 
-            if (!concepto || !(montoUSD > 0)) return;
-
             const isEdit = !!registroId;
+            if (!isEdit && !G.hasAnyValue(concepto, montoUSD, rawFecha ? rawFecha : '')) {
+                if (window.ViasaApp?.mostrarNotificacionToast) window.ViasaApp.mostrarNotificacionToast(G.EMPTY_RECORD_MSG, 'warning');
+                else alert(G.EMPTY_RECORD_MSG);
+                return;
+            }
 
             if (isEdit) {
                 const list = tipo === 'ingreso' ? this.ingresosManuales : this.egresosManuales;
@@ -3351,7 +3357,7 @@
             return [
                 ...ingList.map(i => ({ ...i, _tipo: 'ingreso' })),
                 ...egrList.map(e => ({ ...e, _tipo: 'egreso' }))
-            ].sort((a, b) => (a.fecha + (a.hora || '00:00')).localeCompare(b.fecha + (b.hora || '00:00')));
+            ].sort((a, b) => String((a?.fecha || '') + (a?.hora || '00:00')).localeCompare(String((b?.fecha || '') + (b?.hora || '00:00'))));
         },
 
         async exportarFormato(formato) {
@@ -3406,7 +3412,7 @@
             return [
                 ...d.ingMes.map(i => ({ ...i, _tipo: 'ingreso' })),
                 ...d.egrMes.map(e => ({ ...e, _tipo: 'egreso' }))
-            ].sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
+            ].sort((a, b) => String((a?.fecha || '') + (a?.hora || '')).localeCompare(String((b?.fecha || '') + (b?.hora || ''))));
         },
 
         _generarExcel(d) {

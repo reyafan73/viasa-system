@@ -653,29 +653,32 @@
 
         async guardarTrabajadorDesdeModal() {
             if (!this.trabajadorEditando) return;
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== '') };
 
-            const nombre = document.getElementById('form-pnv-nombre')?.value.trim();
-            const cedula = document.getElementById('form-pnv-cedula')?.value.trim();
-            const cargo = document.getElementById('form-pnv-cargo')?.value.trim();
-            const areaCodigo = document.getElementById('form-pnv-area')?.value;
-            const turno = document.getElementById('form-pnv-turno')?.value;
-            const fechaIngreso = document.getElementById('form-pnv-ingreso')?.value;
-            const tipoSangre = document.getElementById('form-pnv-sangre')?.value;
-            const alergias = document.getElementById('form-pnv-alergias')?.value.trim();
-            const telefonoEmergencia = document.getElementById('form-pnv-emergencia')?.value.trim();
-            const estatus = document.getElementById('form-pnv-estatus')?.value;
+            const nombre = document.getElementById('form-pnv-nombre')?.value.trim() || '';
+            const cedula = document.getElementById('form-pnv-cedula')?.value.trim() || '';
+            const cargo = document.getElementById('form-pnv-cargo')?.value.trim() || '';
+            const areaCodigo = document.getElementById('form-pnv-area')?.value || '';
+            const turno = document.getElementById('form-pnv-turno')?.value || '';
+            const fechaIngreso = document.getElementById('form-pnv-ingreso')?.value || '';
+            const tipoSangre = document.getElementById('form-pnv-sangre')?.value || '';
+            const alergias = document.getElementById('form-pnv-alergias')?.value.trim() || '';
+            const telefonoEmergencia = document.getElementById('form-pnv-emergencia')?.value.trim() || '';
+            const estatus = document.getElementById('form-pnv-estatus')?.value || 'ACTIVO';
 
-            if (!nombre || !cedula || !cargo) {
-                alert('⚠️ Por favor completa los campos obligatorios: Nombre, Cédula y Cargo.');
+            const isEdit = this.coleccionEmpleados.some(e => e.id === this.trabajadorEditando.id);
+            if (!isEdit && !G.hasAnyValue(nombre, cedula, cargo, fechaIngreso, alergias, telefonoEmergencia, this.trabajadorEditando.fotoUrl, this.trabajadorEditando.foto)) {
+                alert(G.EMPTY_RECORD_MSG);
                 return;
             }
 
-            const cedulaDuplicada = this.coleccionEmpleados.find(
+            const cedulaDigits = cedula.replace(/\D/g, '');
+            const cedulaDuplicada = cedulaDigits ? this.coleccionEmpleados.find(
                 e => e.id !== this.trabajadorEditando.id &&
-                     e.cedula.replace(/\D/g, '') === cedula.replace(/\D/g, '')
-            );
+                     String(e.cedula || '').replace(/\D/g, '') === cedulaDigits
+            ) : null;
             if (cedulaDuplicada) {
-                alert(`⛔ Error: La cédula ${cedula} ya está asignada a "${cedulaDuplicada.nombreCompleto}".`);
+                alert(`⛔ Error: La cédula ${cedula} ya está asignada a "${cedulaDuplicada.nombreCompleto || 'otro registro'}".`);
                 return;
             }
 
@@ -686,8 +689,8 @@
             this.trabajadorEditando.turno = turno;
             this.trabajadorEditando.fechaIngreso = fechaIngreso;
             this.trabajadorEditando.tipoSangre = tipoSangre;
-            this.trabajadorEditando.alergias = alergias || 'Ninguna conocida';
-            this.trabajadorEditando.telefonoEmergencia = telefonoEmergencia || '0414-1234567';
+            this.trabajadorEditando.alergias = alergias;
+            this.trabajadorEditando.telefonoEmergencia = telefonoEmergencia;
             this.trabajadorEditando.estatus = estatus;
 
             // Garantizar consistencia con RRHH y LOTTT
@@ -1341,22 +1344,22 @@
                         <div class="pnv-form-data-side">
                             <div class="pnv-form-row-2">
                                 <div class="pnv-form-group">
-                                    <label class="pnv-form-label">Nombres y Apellidos *</label>
-                                    <input type="text" id="form-pnv-nombre" class="pnv-form-input" value="${emp.nombreCompleto}" placeholder="Ej. Carlos Hernández" required />
+                                    <label class="pnv-form-label">Nombres y Apellidos</label>
+                                    <input type="text" id="form-pnv-nombre" class="pnv-form-input" value="${emp.nombreCompleto}" placeholder="Ej. Carlos Hernández" />
                                 </div>
                                 <div class="pnv-form-group">
-                                    <label class="pnv-form-label">Cédula de Identidad *</label>
-                                    <input type="text" id="form-pnv-cedula" class="pnv-form-input" value="${emp.cedula}" placeholder="Ej. V-18.765.432" oninput="window.ViasaCarnetsEngine.actualizarCedulaEnFormulario(this.value)" required />
+                                    <label class="pnv-form-label">Cédula de Identidad</label>
+                                    <input type="text" id="form-pnv-cedula" class="pnv-form-input" value="${emp.cedula}" placeholder="Ej. V-18.765.432" oninput="window.ViasaCarnetsEngine.actualizarCedulaEnFormulario(this.value)" />
                                 </div>
                             </div>
 
                             <div class="pnv-form-row-2">
                                 <div class="pnv-form-group">
-                                    <label class="pnv-form-label">Cargo Específico *</label>
-                                    <input type="text" id="form-pnv-cargo" class="pnv-form-input" value="${emp.cargo}" placeholder="Ej. Maestro Panadero Jefe" required />
+                                    <label class="pnv-form-label">Cargo Específico</label>
+                                    <input type="text" id="form-pnv-cargo" class="pnv-form-input" value="${emp.cargo}" placeholder="Ej. Maestro Panadero Jefe" />
                                 </div>
                                 <div class="pnv-form-group">
-                                    <label class="pnv-form-label">Área / Departamento *</label>
+                                    <label class="pnv-form-label">Área / Departamento</label>
                                     <select id="form-pnv-area" class="pnv-form-input" onchange="window.ViasaCarnetsEngine.actualizarAreaEnFormulario(this.value)">
                                         <option value="ADM" ${emp.areaCodigo === 'ADM' ? 'selected' : ''}>Gerencia y Administración (ADM)</option>
                                         <option value="PROD" ${emp.areaCodigo === 'PROD' ? 'selected' : ''}>Producción / Panadería / Pastelería (PROD)</option>

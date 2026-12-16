@@ -49,3 +49,195 @@ CREATE POLICY "Acceso lectura/escritura Casillero Respaldos"
     FOR ALL
     USING (true)
     WITH CHECK (true);
+
+-- 5. Tabla Dedicada de Categorías de Proveedores (VIASA System)
+CREATE TABLE IF NOT EXISTS public.provider_categories (
+    id TEXT PRIMARY KEY,
+    name TEXT DEFAULT '',
+    icono TEXT DEFAULT '🏷️',
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_provider_categories_name_nonempty
+    ON public.provider_categories (lower(trim(name)))
+    WHERE name IS NOT NULL AND trim(name) <> '';
+
+ALTER TABLE public.provider_categories ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Acceso lectura/escritura Categorias Proveedores" ON public.provider_categories;
+CREATE POLICY "Acceso lectura/escritura Categorias Proveedores"
+    ON public.provider_categories
+    FOR ALL
+    USING (true)
+    WITH CHECK (true);
+
+-- 6. Tabla de Métodos y Datos de Pago por Proveedor (VIASA System)
+CREATE TABLE IF NOT EXISTS public.provider_payment_methods (
+    id TEXT PRIMARY KEY,
+    provider_id TEXT DEFAULT '',
+    type TEXT DEFAULT 'pago_movil',
+    summary TEXT,
+    details JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.provider_payment_methods ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Acceso lectura/escritura Metodos Pago Proveedores" ON public.provider_payment_methods;
+CREATE POLICY "Acceso lectura/escritura Metodos Pago Proveedores"
+    ON public.provider_payment_methods
+    FOR ALL
+    USING (true)
+    WITH CHECK (true);
+
+-- 7. Tabla Dedicada de Clientes CRM con Condición Tributaria y Representante (VIASA System)
+CREATE TABLE IF NOT EXISTS public.crm_clients (
+    id TEXT PRIMARY KEY,
+    nombre TEXT DEFAULT '',
+    documento TEXT,
+    tipo TEXT DEFAULT '',
+    tipo_cliente TEXT DEFAULT '',
+    taxpayer_type TEXT DEFAULT '',
+    es_agente_retencion_spe BOOLEAN DEFAULT FALSE,
+    telefono TEXT,
+    email TEXT,
+    direccion TEXT,
+    representante_nombre TEXT DEFAULT '',
+    representante_telefono_1 TEXT DEFAULT '',
+    representante_telefono_2 TEXT DEFAULT '',
+    saldo_wallet_usd NUMERIC(12,2) DEFAULT 0,
+    puntos_club INTEGER DEFAULT 0,
+    preferencias_notas TEXT DEFAULT '',
+    payment_methods JSONB NOT NULL DEFAULT '[]'::jsonb,
+    compras_historicas_total_usd NUMERIC(14,2) DEFAULT 0,
+    productos_favoritos JSONB NOT NULL DEFAULT '[]'::jsonb,
+    sucursal_id TEXT DEFAULT 'SEDE-PRINCIPAL',
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.crm_clients ALTER COLUMN nombre DROP NOT NULL;
+ALTER TABLE public.crm_clients ALTER COLUMN nombre SET DEFAULT '';
+ALTER TABLE public.crm_clients ADD COLUMN IF NOT EXISTS tipo_cliente TEXT DEFAULT '';
+ALTER TABLE public.crm_clients ADD COLUMN IF NOT EXISTS taxpayer_type TEXT DEFAULT '';
+ALTER TABLE public.crm_clients ADD COLUMN IF NOT EXISTS es_agente_retencion_spe BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.crm_clients ADD COLUMN IF NOT EXISTS representante_nombre TEXT DEFAULT '';
+ALTER TABLE public.crm_clients ADD COLUMN IF NOT EXISTS representante_telefono_1 TEXT DEFAULT '';
+ALTER TABLE public.crm_clients ADD COLUMN IF NOT EXISTS representante_telefono_2 TEXT DEFAULT '';
+ALTER TABLE public.crm_clients ADD COLUMN IF NOT EXISTS payment_methods JSONB NOT NULL DEFAULT '[]'::jsonb;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_crm_clients_documento_nonempty
+    ON public.crm_clients (lower(trim(documento)))
+    WHERE documento IS NOT NULL AND trim(documento) <> '';
+
+ALTER TABLE public.crm_clients ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Acceso lectura/escritura Clientes CRM" ON public.crm_clients;
+CREATE POLICY "Acceso lectura/escritura Clientes CRM"
+    ON public.crm_clients
+    FOR ALL
+    USING (true)
+    WITH CHECK (true);
+
+-- 8. Tabla de Métodos y Datos de Pago por Cliente CRM (VIASA System)
+CREATE TABLE IF NOT EXISTS public.client_payment_methods (
+    id TEXT PRIMARY KEY,
+    client_id TEXT DEFAULT '',
+    type TEXT DEFAULT 'pago_movil',
+    type_label TEXT,
+    summary TEXT,
+    details JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_client_payment_methods_client_id ON public.client_payment_methods (client_id);
+
+ALTER TABLE public.client_payment_methods ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Acceso lectura/escritura Metodos Pago Clientes" ON public.client_payment_methods;
+CREATE POLICY "Acceso lectura/escritura Metodos Pago Clientes"
+    ON public.client_payment_methods
+    FOR ALL
+    USING (true)
+    WITH CHECK (true);
+
+-- 9. Tablas Flexibles (Guardado Parcial Progresivo + Índices Únicos Parciales v4.23.0)
+ALTER TABLE IF EXISTS public.provider_categories DROP CONSTRAINT IF EXISTS provider_categories_name_key;
+ALTER TABLE IF EXISTS public.provider_categories ALTER COLUMN name DROP NOT NULL;
+ALTER TABLE IF EXISTS public.provider_categories ALTER COLUMN name SET DEFAULT '';
+ALTER TABLE IF EXISTS public.provider_payment_methods ALTER COLUMN provider_id DROP NOT NULL;
+ALTER TABLE IF EXISTS public.provider_payment_methods ALTER COLUMN type DROP NOT NULL;
+ALTER TABLE IF EXISTS public.client_payment_methods ALTER COLUMN client_id DROP NOT NULL;
+ALTER TABLE IF EXISTS public.client_payment_methods ALTER COLUMN type DROP NOT NULL;
+
+CREATE TABLE IF NOT EXISTS public.providers (
+    id TEXT PRIMARY KEY,
+    rif TEXT,
+    nombre TEXT DEFAULT '',
+    categoria TEXT DEFAULT '',
+    telefono_empresa_1 TEXT DEFAULT '',
+    telefono_empresa_2 TEXT DEFAULT '',
+    telefono_rep_1 TEXT DEFAULT '',
+    telefono_rep_2 TEXT DEFAULT '',
+    representante TEXT DEFAULT '',
+    direccion TEXT DEFAULT '',
+    dias_credito INTEGER DEFAULT 0,
+    calificacion NUMERIC(3,1) DEFAULT 5.0,
+    payment_methods JSONB NOT NULL DEFAULT '[]'::jsonb,
+    insumos_principales JSONB NOT NULL DEFAULT '[]'::jsonb,
+    notas TEXT DEFAULT '',
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_providers_rif_nonempty
+    ON public.providers (lower(trim(rif)))
+    WHERE rif IS NOT NULL AND trim(rif) <> '';
+
+ALTER TABLE public.providers ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Proveedores" ON public.providers;
+CREATE POLICY "Acceso lectura/escritura Proveedores" ON public.providers FOR ALL USING (true) WITH CHECK (true);
+
+CREATE TABLE IF NOT EXISTS public.products (
+    id TEXT PRIMARY KEY,
+    sku TEXT,
+    barcode TEXT,
+    nombre TEXT DEFAULT '',
+    presentacion TEXT DEFAULT '',
+    categoria TEXT DEFAULT '',
+    costo_unitario_usd NUMERIC(12,4) DEFAULT 0,
+    pvp_unitario_usd NUMERIC(12,4) DEFAULT 0,
+    precio_aliado_usd NUMERIC(12,4) DEFAULT 0,
+    stock INTEGER DEFAULT 0,
+    condicion_fiscal TEXT DEFAULT 'GRAVADO',
+    foto_url TEXT DEFAULT '',
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_products_sku_nonempty
+    ON public.products (lower(trim(sku)))
+    WHERE sku IS NOT NULL AND trim(sku) <> '';
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_products_barcode_nonempty
+    ON public.products (lower(trim(barcode)))
+    WHERE barcode IS NOT NULL AND trim(barcode) <> '';
+
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Productos" ON public.products;
+CREATE POLICY "Acceso lectura/escritura Productos" ON public.products FOR ALL USING (true) WITH CHECK (true);

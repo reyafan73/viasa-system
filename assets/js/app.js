@@ -134,6 +134,19 @@
         ordenesProduccion: [],
         mermas: [],
         proveedores: [],
+        categoriasProveedores: [],
+        DEFAULT_PROVEEDOR_CATEGORIAS: [
+            { id: 'PRVCAT-001', nombre: 'Harinas y Trigo', icono: '🌾' },
+            { id: 'PRVCAT-002', nombre: 'Grasas y Mantequillas', icono: '🧈' },
+            { id: 'PRVCAT-003', nombre: 'Levaduras y Cultivos', icono: '🍞' },
+            { id: 'PRVCAT-004', nombre: 'Azúcares y Melados', icono: '🍯' },
+            { id: 'PRVCAT-005', nombre: 'Lácteos y Quesos', icono: '🧀' },
+            { id: 'PRVCAT-006', nombre: 'Jamones y Embutidos', icono: '🥓' },
+            { id: 'PRVCAT-007', nombre: 'Frutos Secos y Semillas', icono: '🌰' },
+            { id: 'PRVCAT-008', nombre: 'Conservas y Aceitunas', icono: '🫒' },
+            { id: 'PRVCAT-009', nombre: 'Dulces y Rellenos', icono: '🍬' },
+            { id: 'PRVCAT-010', nombre: 'Mejoradores y Sal', icono: '🧪' }
+        ],
         ordenesCompra: [],
         cuentasPorPagar: [],
         categoriaActiva: 'todas',
@@ -154,6 +167,10 @@
 
         // Estado de Proveedores, Compras y CxP (Módulo 4)
         subViewProveedores: 'directorio', // 'directorio', 'ordenes', 'cxp'
+        vistaDirectorioPRV: null, // 'grid' | 'table' | 'list' (persistido en localStorage)
+        menuVistaPRVAbierto: false,
+        ordenTablaPRV: { campo: null, dir: 'asc' },
+        _prvViewMenuListenersBound: false,
         filtroBusquedaPRV: '',
         filtroCategoriaPRV: 'todas',
         filtroEstadoCxP: 'todos',
@@ -790,6 +807,13 @@
                 if (e.key === 'Escape' || e.keyCode === 27) {
                     if (this.showIntroVideo) {
                         this.finalizarIntroVideo();
+                        return;
+                    }
+                    const catPrvModal = document.getElementById('modal-prv-categoria-crud');
+                    if (catPrvModal && catPrvModal.classList.contains('active')) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        this.cerrarModalCategoriaProveedor();
                         return;
                     }
                     const visorFoto = document.getElementById('modal-visor-fotografia-empleado');
@@ -1980,6 +2004,7 @@
             if (!this.proveedores || this.proveedores.length === 0) {
                 this.proveedores = window.ViasaDatabase.proveedores || [];
             }
+            await this.cargarCategoriasProveedores({ preferServer: true });
         },
 
         async cargarOrdenesCompra() {
@@ -3890,12 +3915,13 @@
             }
 
             if (this.filtroBusqueda) {
+                const q = String(this.filtroBusqueda || '').toLowerCase();
                 lista = lista.filter(p =>
-                    (p.nombre || '').toLowerCase().includes(this.filtroBusqueda) ||
-                    (p.codigoBarras && String(p.codigoBarras).toLowerCase().includes(this.filtroBusqueda)) ||
-                    (p.barcode && String(p.barcode).toLowerCase().includes(this.filtroBusqueda)) ||
-                    (p.sku && String(p.sku).toLowerCase().includes(this.filtroBusqueda)) ||
-                    (p.codigoSKU && String(p.codigoSKU).toLowerCase().includes(this.filtroBusqueda))
+                    String(p?.nombre || '').toLowerCase().includes(q) ||
+                    String(p?.codigoBarras || '').toLowerCase().includes(q) ||
+                    String(p?.barcode || '').toLowerCase().includes(q) ||
+                    String(p?.sku || '').toLowerCase().includes(q) ||
+                    String(p?.codigoSKU || '').toLowerCase().includes(q)
                 );
             }
 
@@ -3912,17 +3938,19 @@
             const puedeGestionar = this.puedeGestionarCatalogoPOS();
             const showManage = Boolean(this.modoGestionPOS && puedeGestionar);
             const tasa = Number(this.tasaBCV) || 36.85;
+            const G = window.ViasaFormGuard || { titleFallback: (a, ...b) => a || b.find(Boolean) || 'Sin nombre (Completar datos)' };
 
             grid.innerHTML = lista.map(p => {
                 const safeId = this._escapeHtmlPOS(p.id);
-                const safeNom = this._escapeHtmlPOS(p.nombre || 'Producto');
+                const prodNombre = G.titleFallback(p?.nombre, p?.sku, p?.codigoBarras || p?.barcode);
+                const safeNom = this._escapeHtmlPOS(prodNombre);
                 const precioUSD = Number(p.precioUSD) || 0;
                 const precioBs = (precioUSD * tasa).toFixed(2);
                 const taxPill = p.exentoIVA
                     ? `<span class="pos-tax-tag exento" title="Exento de IVA SENIAT">(E)</span>`
                     : `<span class="pos-tax-tag iva" title="Gravado con 16% IVA SENIAT">(G)</span>`;
 
-                const skuRaw = p.sku || p.codigoSKU || (p.id ? `PNV-${String(p.id).toUpperCase().slice(0, 8)}` : 'PNV-PROD');
+                const skuRaw = p.sku || p.codigoSKU || (p.id ? `PNV-${String(p.id).toUpperCase().slice(0, 8)}` : 'Por completar');
                 const skuDisplay = this._escapeHtmlPOS(skuRaw);
 
                 const rawImg = p.imagen || p.fotoUrl || p.foto || p.imageUrl || p.imagen_producto || p.foto_url;
@@ -3949,8 +3977,8 @@
                 const isAgotado = stockVal <= 0;
                 const stockClass = isAgotado ? 'stock-agotado' : 'stock-optimo';
 
-                let presentacionTexto = (p.presentacion || p.presentacion_peso || p.peso || '').trim();
-                let unidadRaw = (p.unidad || 'UND').trim();
+                let presentacionTexto = String(p.presentacion || p.presentacion_peso || p.peso || '').trim();
+                let unidadRaw = String(p.unidad || 'UND').trim();
                 let unidadCorta = unidadRaw;
                 if (unidadRaw.length > 5 || /\d/.test(unidadRaw)) {
                     if (!presentacionTexto) presentacionTexto = unidadRaw;
@@ -4871,40 +4899,49 @@
 
         async guardarNuevoProductoPOS(e) {
             if (e && e.preventDefault) e.preventDefault();
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== ''), isDuplicateValue: () => false, ensureUniqueId: (x, p) => x || `${p}-${Date.now()}` };
 
             const editId = (document.getElementById('pos-prod-id').value || '').trim();
             const sku = (document.getElementById('pos-prod-sku').value || '').trim();
             const barcodeVal = (document.getElementById('pos-prod-barcode')?.value || '').trim();
             const nombre = (document.getElementById('pos-prod-nombre').value || '').trim();
-            const categoria = document.getElementById('pos-prod-categoria').value;
-            const costoUSD = parseFloat(document.getElementById('pos-prod-costo').value) || 0;
-            const precioUSD = parseFloat(document.getElementById('pos-prod-precio-usd').value) || 0;
-            const seniat = document.getElementById('pos-prod-seniat').value;
-            const unidad = document.getElementById('pos-prod-unidad').value;
-            const tipoExistencia = document.getElementById('pos-prod-tipo-stock').value;
-            const stock = parseInt(document.getElementById('pos-prod-stock').value, 10) || 0;
-            const stockMinimo = parseInt(document.getElementById('pos-prod-stock-min').value, 10) || 10;
-            const destino = document.getElementById('pos-prod-destino').value;
+            const categoria = document.getElementById('pos-prod-categoria').value || '';
+            const rawCosto = document.getElementById('pos-prod-costo').value;
+            const rawPrecio = document.getElementById('pos-prod-precio-usd').value;
+            const costoUSD = Math.max(0, G.safeNum(rawCosto, 0));
+            const precioUSD = Math.max(0, G.safeNum(rawPrecio, 0));
+            const seniat = document.getElementById('pos-prod-seniat').value || 'EXENTO';
+            const unidad = document.getElementById('pos-prod-unidad').value || '';
+            const tipoExistencia = document.getElementById('pos-prod-tipo-stock').value || '';
+            const rawStock = document.getElementById('pos-prod-stock').value;
+            const rawStockMin = document.getElementById('pos-prod-stock-min').value;
+            const stock = Math.max(0, parseInt(G.safeNum(rawStock, 0), 10) || 0);
+            const stockMinimo = Math.max(0, parseInt(G.safeNum(rawStockMin, 0), 10) || 0);
+            const destino = document.getElementById('pos-prod-destino').value || '';
             const activo = document.getElementById('pos-prod-activo').checked;
 
-            if (!nombre) {
-                this.mostrarNotificacionToast('⚠️ Debe ingresar el nombre del producto.', 'warning');
+            const isEdit = Boolean(editId && this.productos.some(p => p.id === editId));
+            if (!isEdit && !G.hasAnyValue(nombre, sku, barcodeVal, costoUSD, precioUSD, stock, this._tempProdImage)) {
+                this.mostrarNotificacionToast(G.EMPTY_RECORD_MSG, 'warning');
                 return;
             }
-            if (precioUSD <= 0) {
-                this.mostrarNotificacionToast('⚠️ El precio de venta debe ser mayor a 0.', 'warning');
+            if (sku && G.isDuplicateValue(this.productos, 'sku', sku, editId)) {
+                this.mostrarNotificacionToast(`⚠️ El código/SKU "${sku}" ya existe en otro producto.`, 'warning');
+                return;
+            }
+            if (barcodeVal && G.isDuplicateValue(this.productos, 'barcode', barcodeVal, editId)) {
+                this.mostrarNotificacionToast(`⚠️ El código de barras "${barcodeVal}" ya existe en otro producto.`, 'warning');
                 return;
             }
 
-            const id = editId || ('PRD-' + (sku.replace(/^PRD-/i, '') || Date.now().toString(36).toUpperCase()));
+            const id = G.ensureUniqueId(editId || (sku ? ('PRD-' + sku.replace(/^PRD-/i, '')) : ''), 'PRD');
             const exentoIVA = seniat === 'EXENTO';
-            const codigoFinal = barcodeVal || sku || id;
 
             const prodObj = {
                 id: id,
-                sku: sku || id,
-                codigoBarras: codigoFinal,
-                barcode: codigoFinal,
+                sku: sku,
+                codigoBarras: barcodeVal,
+                barcode: barcodeVal,
                 nombre: nombre,
                 categoria: categoria,
                 costoUSD: costoUSD,
@@ -5003,19 +5040,21 @@
 
         async guardarNuevoRubroPOS(e) {
             if (e && e.preventDefault) e.preventDefault();
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== ''), ensureUniqueId: (x, p) => x || `${p}-${Date.now()}` };
 
-            const id = (document.getElementById('pos-rubro-id').value || '').trim();
+            const rawId = (document.getElementById('pos-rubro-id').value || '').trim();
             const nombre = (document.getElementById('pos-rubro-nombre').value || '').trim();
             const desc = (document.getElementById('pos-rubro-desc').value || '').trim();
             const color = document.getElementById('pos-rubro-color').value || '#f59e0b';
             const icono = document.getElementById('pos-rubro-icono').value || 'fa-bread-slice';
             const orden = parseInt(document.getElementById('pos-rubro-orden').value, 10) || 10;
-            const estado = document.getElementById('pos-rubro-estado').value;
+            const estado = document.getElementById('pos-rubro-estado').value || 'activo';
 
-            if (!id || !nombre) {
-                this.mostrarNotificacionToast('⚠️ Código y Nombre de Rubro son obligatorios.', 'warning');
+            if (!G.hasAnyValue(rawId, nombre, desc)) {
+                this.mostrarNotificacionToast(G.EMPTY_RECORD_MSG, 'warning');
                 return;
             }
+            const id = G.ensureUniqueId(rawId, 'RUB');
 
             const rubroObj = {
                 id: id,
@@ -5281,13 +5320,8 @@
             const nuevoNombre = (document.getElementById('pos-edit-rubro-nombre').value || '').trim();
             const nuevoIcono = document.getElementById('pos-edit-rubro-icono').value;
             const nuevoColor = document.getElementById('pos-edit-rubro-color').value;
-            const nuevoOrden = parseInt(document.getElementById('pos-edit-rubro-orden').value, 10) || 10;
+            const nuevoOrden = parseInt(document.getElementById('pos-edit-rubro-orden').value, 10) || 0;
             const nuevoEstado = document.getElementById('pos-edit-rubro-estado').value;
-
-            if (!nuevoNombre) {
-                this.mostrarNotificacionToast('⚠️ El nombre del rubro no puede estar vacío.', 'warning');
-                return;
-            }
 
             rubro.nombre = nuevoNombre;
             rubro.icono = nuevoIcono;
@@ -7068,11 +7102,17 @@
                 ` : `
                     <div class="mp-grid">
                         ${itemsFiltrados.map(mp => {
-                            const isLow = (mp.stockActual || 0) <= (mp.stockMinimo || 0);
-                            const maxRef = Math.max((mp.stockMinimo || 5) * 2.5, mp.stockActual || 1);
-                            const pct = Math.min(100, Math.max(8, ((mp.stockActual || 0) / maxRef) * 100));
-                            const valorLineaUSD = (mp.stockActual || 0) * (mp.costoUSD || 0);
-                            const valorLineaBs = valorLineaUSD * this.tasaBCV;
+                            const stockAct = Number(mp?.stockActual || 0);
+                            const stockMin = Number(mp?.stockMinimo || 0);
+                            const costoUnit = Number(mp?.costoUSD || 0);
+                            const tasaVal = Number(this.tasaBCV || 0);
+                            const isLow = stockAct <= stockMin;
+                            const maxRef = Math.max((stockMin || 5) * 2.5, stockAct || 1);
+                            const pct = Math.min(100, Math.max(8, (stockAct / maxRef) * 100));
+                            const valorLineaUSD = stockAct * costoUnit;
+                            const valorLineaBs = valorLineaUSD * tasaVal;
+                            const mpNom = window.ViasaFormGuard ? window.ViasaFormGuard.titleFallback(mp?.nombre, mp?.id) : (mp?.nombre || mp?.id || 'Sin nombre');
+                            const mpUnidad = mp?.unidad || 'und';
                             
                             return `
                                 <div class="mp-card ${isLow ? 'critical' : ''}">
@@ -7083,8 +7123,8 @@
                                                     <i class="fa-solid ${mp.icono || 'fa-wheat-awn'}"></i>
                                                 </div>
                                                 <div>
-                                                    <div style="font-weight: 800; font-size: 0.95rem; color: var(--text-primary); line-height: 1.2;">${mp.nombre}</div>
-                                                    <span style="font-size: 0.72rem; color: #38bdf8; font-weight: 800;">${mp.id}</span>
+                                                    <div style="font-weight: 800; font-size: 0.95rem; color: var(--text-primary); line-height: 1.2;">${this._escapeHtmlPOS(mpNom)}</div>
+                                                    <span style="font-size: 0.72rem; color: #38bdf8; font-weight: 800;">${this._escapeHtmlPOS(mp.id || '')}</span>
                                                 </div>
                                             </div>
                                             <span class="mp-badge-tag ${isLow ? 'low' : 'ok'}">
@@ -7100,19 +7140,19 @@
                                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.78rem; margin-bottom: 10px;">
                                             <div style="background: var(--bg-main); padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border-color);">
                                                 <div style="color: var(--text-secondary); font-size: 0.7rem;">Stock Actual:</div>
-                                                <strong style="font-size: 0.95rem; color: ${isLow ? '#ef4444' : '#10b981'};">${mp.stockActual} ${mp.unidad}</strong>
+                                                <strong style="font-size: 0.95rem; color: ${isLow ? '#ef4444' : '#10b981'};">${stockAct} ${this._escapeHtmlPOS(mpUnidad)}</strong>
                                             </div>
                                             <div style="background: var(--bg-main); padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border-color);">
                                                 <div style="color: var(--text-secondary); font-size: 0.7rem;">Stock Mínimo:</div>
-                                                <strong style="font-size: 0.95rem; color: var(--text-secondary);">${mp.stockMinimo} ${mp.unidad}</strong>
+                                                <strong style="font-size: 0.95rem; color: var(--text-secondary);">${stockMin} ${this._escapeHtmlPOS(mpUnidad)}</strong>
                                             </div>
                                         </div>
 
                                         <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 8px;">
-                                            <div>Costo Unitario: <strong style="color: var(--accent-wheat);">$${(mp.costoUSD || 0).toFixed(2)}</strong> <span style="font-size: 0.7rem;">(Bs. ${((mp.costoUSD || 0) * this.tasaBCV).toFixed(2)})</span></div>
+                                            <div>Costo Unitario: <strong style="color: var(--accent-wheat);">$${costoUnit.toFixed(2)}</strong> <span style="font-size: 0.7rem;">(Bs. ${(costoUnit * tasaVal).toFixed(2)})</span></div>
                                             <div>Valor en Stock: <strong style="color: #38bdf8;">$${valorLineaUSD.toFixed(2)}</strong> <span style="font-size: 0.7rem;">(Bs. ${valorLineaBs.toFixed(2)})</span></div>
-                                            ${mp.lote ? `<div>Lote: <code>${mp.lote}</code></div>` : ''}
-                                            ${mp.fechaCaducidad ? `<div>Caducidad: <strong style="color: #fcd34d;">${mp.fechaCaducidad}</strong></div>` : ''}
+                                            ${mp.lote ? `<div>Lote: <code>${this._escapeHtmlPOS(mp.lote)}</code></div>` : ''}
+                                            ${mp.fechaCaducidad ? `<div>Caducidad: <strong style="color: #fcd34d;">${this._escapeHtmlPOS(mp.fechaCaducidad)}</strong></div>` : ''}
                                         </div>
                                     </div>
 
@@ -7308,29 +7348,30 @@
 
         async procesarRecepcionAlmacen(e) {
             if (e) e.preventDefault();
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== '') };
 
             const mpId = document.getElementById('recp-materia-prima-id').value;
-            const cantidad = parseFloat(document.getElementById('recp-cantidad').value) || 0;
-            const costoCompra = parseFloat(document.getElementById('recp-costo-unitario').value) || 0;
+            const cantidad = Math.max(0, G.safeNum(document.getElementById('recp-cantidad').value, 0));
+            const costoCompra = Math.max(0, G.safeNum(document.getElementById('recp-costo-unitario').value, 0));
             const lote = document.getElementById('recp-lote').value.trim();
             const caducidad = document.getElementById('recp-caducidad').value;
             const factura = document.getElementById('recp-factura').value.trim();
 
-            if (cantidad <= 0) {
-                alert('⚠️ La cantidad que ingresa debe ser mayor a 0.');
+            if (!G.hasAnyValue(cantidad, costoCompra, lote, caducidad, factura)) {
+                alert(G.EMPTY_RECORD_MSG);
                 return;
             }
 
             const mp = this.materiaPrima.find(item => item.id === mpId);
-            if (!mp) return;
+            if (!mp) { alert(G.EMPTY_RECORD_MSG); return; }
 
             // Recálculo del costo promedio ponderado
-            const stockPrevio = mp.stockActual || 0;
-            const costoPrevio = mp.costoUSD || 0;
+            const stockPrevio = G.safeNum(mp.stockActual, 0);
+            const costoPrevio = G.safeNum(mp.costoUSD, 0);
             const nuevoStock = stockPrevio + cantidad;
-            const nuevoCostoPromedio = nuevoStock > 0 
-                ? ((stockPrevio * costoPrevio) + (cantidad * costoCompra)) / nuevoStock 
-                : costoCompra;
+            const nuevoCostoPromedio = nuevoStock > 0
+                ? ((stockPrevio * costoPrevio) + (cantidad * costoCompra)) / nuevoStock
+                : (costoCompra || costoPrevio);
 
             mp.stockActual = parseFloat(nuevoStock.toFixed(2));
             mp.costoUSD = parseFloat(nuevoCostoPromedio.toFixed(2));
@@ -7831,37 +7872,42 @@
 
         async guardarRecetaMaestra(e) {
             if (e) e.preventDefault();
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== ''), ensureUniqueId: (x, p) => x || `${p}-${Date.now()}` };
 
-            const id = document.getElementById('receta-id').value || `rec_${Date.now().toString().slice(-6)}`;
+            const idInput = (document.getElementById('receta-id').value || '').trim();
+            const isEdit = Boolean(idInput && (this.recetasFormulas || []).some(r => r.id === idInput));
+            const id = G.ensureUniqueId(idInput, 'rec');
             const nombre = document.getElementById('receta-nombre').value.trim();
-            const productoResultante = document.getElementById('receta-producto-id').value;
-            const rendimientoEstimadoUnidades = parseInt(document.getElementById('receta-rendimiento').value) || 1;
-            const tiempoAmasadoMin = parseInt(document.getElementById('receta-tiempo-amasado').value) || 18;
-            const tiempoHorneadoMin = parseInt(document.getElementById('receta-tiempo-horneado').value) || 22;
-            const tempHornoC = parseInt(document.getElementById('receta-temp-horno').value) || 220;
+            const productoResultante = document.getElementById('receta-producto-id').value || '';
+            const rendimientoEstimadoUnidades = Math.max(0, parseInt(G.safeNum(document.getElementById('receta-rendimiento').value, 0), 10) || 0);
+            const tiempoAmasadoMin = Math.max(0, parseInt(G.safeNum(document.getElementById('receta-tiempo-amasado').value, 0), 10) || 0);
+            const tiempoHorneadoMin = Math.max(0, parseInt(G.safeNum(document.getElementById('receta-tiempo-horneado').value, 0), 10) || 0);
+            const tempHornoC = Math.max(0, parseInt(G.safeNum(document.getElementById('receta-temp-horno').value, 0), 10) || 0);
 
             const tbody = document.getElementById('receta-ingredientes-tbody');
             const ingredientes = [];
 
             if (tbody) {
                 tbody.querySelectorAll('tr').forEach(row => {
-                    const mpId = row.querySelector('.ing-select-mp').value;
-                    const cant = parseFloat(row.querySelector('.ing-cant-input').value) || 0;
-                    const pct = parseFloat(row.querySelector('.ing-pct-input').value) || 0;
+                    const mpId = row.querySelector('.ing-select-mp')?.value || '';
+                    const cant = G.safeNum(row.querySelector('.ing-cant-input')?.value, 0);
+                    const pct = G.safeNum(row.querySelector('.ing-pct-input')?.value, 0);
                     const mp = this.materiaPrima.find(m => m.id === mpId);
 
-                    ingredientes.push({
-                        materiaPrimaId: mpId,
-                        nombre: mp ? mp.nombre : 'Insumo',
-                        cantidad: cant,
-                        unidad: 'kg',
-                        porcentaje: pct
-                    });
+                    if (mpId || cant > 0 || pct > 0) {
+                        ingredientes.push({
+                            materiaPrimaId: mpId,
+                            nombre: mp ? mp.nombre : 'Insumo',
+                            cantidad: cant,
+                            unidad: 'kg',
+                            porcentaje: pct
+                        });
+                    }
                 });
             }
 
-            if (ingredientes.length === 0) {
-                alert('⚠️ La fórmula debe tener al menos un ingrediente.');
+            if (!isEdit && !G.hasAnyValue(nombre, productoResultante, ingredientes, rendimientoEstimadoUnidades)) {
+                alert(G.EMPTY_RECORD_MSG);
                 return;
             }
 
@@ -8140,21 +8186,22 @@
 
         async guardarMerma(e) {
             if (e) e.preventDefault();
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== '') };
 
-            const tipoMerma = document.getElementById('merma-tipo').value;
-            const origen = document.getElementById('merma-origen').value;
+            const tipoMerma = document.getElementById('merma-tipo').value || '';
+            const origen = document.getElementById('merma-origen').value || '';
             const select = document.getElementById('merma-item-id');
-            const selectedOpt = select.options[select.selectedIndex];
-            const itemId = select.value;
+            const selectedOpt = select && select.selectedIndex >= 0 ? select.options[select.selectedIndex] : null;
+            const itemId = select ? select.value : '';
             const itemNombre = selectedOpt ? selectedOpt.text.split(' (Costo:')[0] : 'Ítem';
-            const unidad = selectedOpt ? selectedOpt.getAttribute('data-unidad') : 'UND';
-            const costoUnit = selectedOpt ? parseFloat(selectedOpt.getAttribute('data-costo') || 0) : 0;
-            const cantidad = parseFloat(document.getElementById('merma-cantidad').value) || 0;
+            const unidad = (selectedOpt && selectedOpt.getAttribute('data-unidad')) || 'UND';
+            const costoUnit = G.safeNum(selectedOpt ? selectedOpt.getAttribute('data-costo') : 0, 0);
+            const cantidad = Math.max(0, G.safeNum(document.getElementById('merma-cantidad').value, 0));
             const motivo = document.getElementById('merma-motivo').value.trim();
             const responsable = document.getElementById('merma-responsable').value.trim();
 
-            if (cantidad <= 0) {
-                alert('⚠️ Ingrese una cantidad mermada mayor a 0.');
+            if (!G.hasAnyValue(cantidad, motivo, responsable)) {
+                alert(G.EMPTY_RECORD_MSG);
                 return;
             }
 
@@ -8635,42 +8682,46 @@
 
         async guardarMantenimientoActivo(e) {
             if (e) e.preventDefault();
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== '') };
 
-            const activoId = document.getElementById('mant-form-activo-id')?.value;
+            const activoId = document.getElementById('mant-form-activo-id')?.value || '';
             const tipo = document.getElementById('mant-form-tipo')?.value || 'Preventivo';
             const fecha = document.getElementById('mant-form-fecha')?.value || new Date().toISOString().slice(0, 10);
-            const horometro = parseInt(document.getElementById('mant-form-horometro')?.value || 0, 10);
-            const tecnico = document.getElementById('mant-form-tecnico')?.value || 'Téc. General';
-            const descripcion = document.getElementById('mant-form-descripcion')?.value || 'Mantenimiento regular';
-            const costoMO = parseFloat(document.getElementById('mant-form-costo-mo')?.value || 0);
-            const proxServicio = document.getElementById('mant-form-proximo-servicio')?.value;
+            const rawHorometro = document.getElementById('mant-form-horometro')?.value;
+            const horometro = parseInt(G.safeNum(rawHorometro, 0), 10) || 0;
+            const tecnico = (document.getElementById('mant-form-tecnico')?.value || '').trim();
+            const descripcion = (document.getElementById('mant-form-descripcion')?.value || '').trim();
+            const rawCostoMO = document.getElementById('mant-form-costo-mo')?.value;
+            const costoMO = G.safeNum(rawCostoMO, 0);
+            const proxServicio = document.getElementById('mant-form-proximo-servicio')?.value || '';
 
-            const activo = (this.activosMaquinaria || []).find(a => a.id === activoId);
-            if (!activo) {
-                alert('⚠️ Debe seleccionar una máquina válida.');
-                return;
-            }
+            const activo = (this.activosMaquinaria || []).find(a => a.id === activoId) || null;
 
             // Repuestos
             const repuestos = [];
             let totalRepuestosUSD = 0;
             document.querySelectorAll('.fila-repuesto-item').forEach(f => {
                 const nombre = f.querySelector('.repuesto-nombre')?.value?.trim();
-                const cant = parseFloat(f.querySelector('.repuesto-cant')?.value || 1);
-                const costo = parseFloat(f.querySelector('.repuesto-costo')?.value || 0);
-                if (nombre) {
-                    repuestos.push({ repuesto: nombre, cantidad: cant, costoUSD: costo });
+                const cant = G.safeNum(f.querySelector('.repuesto-cant')?.value, 0);
+                const costo = G.safeNum(f.querySelector('.repuesto-costo')?.value, 0);
+                if (nombre || cant > 0 || costo > 0) {
+                    repuestos.push({ repuesto: nombre || 'Repuesto', cantidad: cant, costoUSD: costo });
                     totalRepuestosUSD += (cant * costo);
                 }
             });
 
+            if (!activo && !G.hasAnyValue(tecnico, descripcion, costoMO, horometro, proxServicio, repuestos)) {
+                alert(G.EMPTY_RECORD_MSG);
+                return;
+            }
+
             const totalUSD = totalRepuestosUSD + costoMO;
-            const totalBs = totalUSD * this.tasaBCV;
+            const totalBs = totalUSD * (this.tasaBCV || 36.85);
 
             const nuevoMant = {
                 id: `MANT-${Date.now().toString().slice(-6)}`,
                 activoId,
-                activoNombre: activo.nombre,
+                activoNombre: activo ? activo.nombre : 'Equipo por asignar',
                 tipo,
                 fecha,
                 horometroAlMomento: horometro,
@@ -8683,26 +8734,28 @@
                 tecnico,
                 empresaServicio: 'Mantenimiento Viasa / Autorizado',
                 estado: 'completado',
-                observaciones: `Servicio preventivo/correctivo ejecutado exitosamente.`
+                observaciones: `Servicio preventivo/correctivo ejecutado.`
             };
 
             await window.ViasaStorage.guardarRegistro('mantenimientos_maquinaria', nuevoMant);
 
-            // Actualizar estado y horómetro del activo
-            activo.horometroHoras = horometro;
-            activo.ultimoMantenimiento = fecha;
-            if (proxServicio) activo.proximoMantenimiento = proxServicio;
-            activo.estado = 'operativo';
-            await window.ViasaStorage.guardarRegistro('activos_maquinaria', activo);
+            // Actualizar estado y horómetro del activo si existe
+            if (activo) {
+                activo.horometroHoras = horometro;
+                activo.ultimoMantenimiento = fecha;
+                if (proxServicio) activo.proximoMantenimiento = proxServicio;
+                activo.estado = 'operativo';
+                await window.ViasaStorage.guardarRegistro('activos_maquinaria', activo);
+            }
 
             // Registrar en Auditoría Forense SHA-256
             if (typeof this.registrarLogAuditoriaForense === 'function') {
                 await this.registrarLogAuditoriaForense(
                     'MANTENIMIENTO_MAQUINARIA',
                     'activos',
-                    `Mantenimiento ${tipo} ejecutado en ${activo.nombre} (${activo.codigo}) por ${tecnico}. Total: $${totalUSD.toFixed(2)}`,
+                    `Mantenimiento ${tipo} ejecutado en ${activo ? activo.nombre : 'Equipo'} (${activo ? (activo.codigo || activo.id) : 'N/A'}) por ${tecnico || 'Técnico'}. Total: $${totalUSD.toFixed(2)}`,
                     window.ViasaAuth?.getCurrentUser()?.nombreCompleto || 'Administrador',
-                    { horometroAnterior: activo.horometroHoras },
+                    { horometroAnterior: activo ? activo.horometroHoras : 0 },
                     { nuevoHorometro: horometro, proximoServicio: proxServicio, costoUSD: totalUSD }
                 );
             }
@@ -8775,9 +8828,408 @@
         // MÓDULO 4: PROVEEDORES, ÓRDENES DE COMPRA Y CUENTAS POR PAGAR (CxP)
         // ==============================================================
         cambiarSubViewProveedores(subView) {
+            this.menuVistaPRVAbierto = false;
             this.subViewProveedores = subView;
             this.renderProveedores();
             if (window.ViasaAudio) window.ViasaAudio.playClick();
+        },
+
+        getVistaDirectorioPRV() {
+            const validas = ['grid', 'table', 'list'];
+            try {
+                const saved = localStorage.getItem('viasa_proveedores_dir_view');
+                if (validas.includes(saved)) {
+                    this.vistaDirectorioPRV = saved;
+                    return saved;
+                }
+            } catch (_) {}
+            if (!validas.includes(this.vistaDirectorioPRV)) {
+                this.vistaDirectorioPRV = 'grid';
+            }
+            return this.vistaDirectorioPRV;
+        },
+
+        _initListenersMenuVistaPRV() {
+            if (this._prvViewMenuListenersBound) return;
+            this._prvViewMenuListenersBound = true;
+
+            document.addEventListener('click', (ev) => {
+                if (!this.menuVistaPRVAbierto) return;
+                const wrapper = document.getElementById('prv-tab-dir-wrapper');
+                if (wrapper && wrapper.contains(ev.target)) return;
+                this.cerrarMenuVistaProveedores();
+            });
+
+            document.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Escape' && this.menuVistaPRVAbierto) {
+                    this.cerrarMenuVistaProveedores();
+                }
+            });
+        },
+
+        cerrarMenuVistaProveedores() {
+            this.menuVistaPRVAbierto = false;
+            const pop = document.getElementById('prv-dir-view-popover');
+            const btn = document.getElementById('btn-prv-dir-view-menu');
+            if (pop) pop.classList.remove('open');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+        },
+
+        toggleMenuVistaProveedores(event) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            this._initListenersMenuVistaPRV();
+
+            if (this.subViewProveedores !== 'directorio') {
+                this.subViewProveedores = 'directorio';
+                this.menuVistaPRVAbierto = true;
+                this.renderProveedores();
+                if (window.ViasaAudio) window.ViasaAudio.playClick();
+                return;
+            }
+
+            this.menuVistaPRVAbierto = !this.menuVistaPRVAbierto;
+            const pop = document.getElementById('prv-dir-view-popover');
+            const btn = document.getElementById('btn-prv-dir-view-menu');
+            if (pop) pop.classList.toggle('open', this.menuVistaPRVAbierto);
+            if (btn) btn.setAttribute('aria-expanded', this.menuVistaPRVAbierto ? 'true' : 'false');
+            if (window.ViasaAudio) window.ViasaAudio.playClick();
+        },
+
+        cambiarVistaDirectorioPRV(modo, event) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            const validas = ['grid', 'table', 'list'];
+            if (!validas.includes(modo)) return;
+
+            this.vistaDirectorioPRV = modo;
+            this.menuVistaPRVAbierto = false;
+            try {
+                localStorage.setItem('viasa_proveedores_dir_view', modo);
+            } catch (_) {}
+
+            if (this.subViewProveedores !== 'directorio') {
+                this.subViewProveedores = 'directorio';
+            }
+            this.renderProveedores();
+            if (window.ViasaAudio) window.ViasaAudio.playClick();
+        },
+
+        ordenarTablaProveedores(campo, event) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            if (!this.ordenTablaPRV) {
+                this.ordenTablaPRV = { campo: null, dir: 'asc' };
+            }
+            if (this.ordenTablaPRV.campo === campo) {
+                this.ordenTablaPRV.dir = this.ordenTablaPRV.dir === 'asc' ? 'desc' : 'asc';
+            } else {
+                this.ordenTablaPRV.campo = campo;
+                this.ordenTablaPRV.dir = 'asc';
+            }
+            this.renderProveedores();
+            if (window.ViasaAudio) window.ViasaAudio.playClick();
+        },
+
+        _obtenerProveedoresOrdenadosTabla(lista) {
+            const copia = Array.isArray(lista) ? [...lista] : [];
+            const ord = this.ordenTablaPRV || {};
+            if (!ord.campo) return copia;
+
+            const factor = ord.dir === 'desc' ? -1 : 1;
+            copia.sort((a, b) => {
+                let cmp = 0;
+                if (ord.campo === 'nombreEmpresa') {
+                    cmp = String(a?.nombreEmpresa || '').localeCompare(String(b?.nombreEmpresa || ''), 'es', { sensitivity: 'base' });
+                } else if (ord.campo === 'categoria') {
+                    cmp = String(a?.categoria || '').localeCompare(String(b?.categoria || ''), 'es', { sensitivity: 'base' });
+                } else if (ord.campo === 'diasCredito') {
+                    cmp = (Number(a?.diasCredito) || 0) - (Number(b?.diasCredito) || 0);
+                } else if (ord.campo === 'calificacion') {
+                    cmp = (Number(a?.calificacion) || 0) - (Number(b?.calificacion) || 0);
+                }
+                return cmp * factor;
+            });
+            return copia;
+        },
+
+        _obtenerWaUrlPRV(prv) {
+            const waNumRep = String(prv?.telefonoRep1 || prv?.telefonoEmpresa1 || prv?.telefono || '').replace(/\D/g, '');
+            if (!waNumRep) return '';
+            const norm = waNumRep.startsWith('0') ? waNumRep.slice(1) : waNumRep;
+            return `https://api.whatsapp.com/send?phone=58${norm}&text=${encodeURIComponent('Hola, nos comunicamos de Panadería y Pastelería Nueva Viasa.')}`;
+        },
+
+        _formatearResumenPagosPRV(prv) {
+            if (Array.isArray(prv?.payment_methods) && prv.payment_methods.length > 0) {
+                const list = prv.payment_methods
+                    .map(m => `${m.typeLabel || m.type || 'Pago'}: ${m.summary || ''}`.trim())
+                    .filter(Boolean);
+                if (list.length > 0) return list;
+            }
+            const fallback = String(prv?.bancoPago || prv?.pagoMovil || '').trim();
+            return fallback ? [fallback] : ['Por completar'];
+        },
+
+        _renderIconoSortTablaPRV(campo) {
+            const ord = this.ordenTablaPRV || {};
+            if (ord.campo !== campo) {
+                return '<span class="prv-sort-ind" aria-hidden="true">⇅</span>';
+            }
+            return `<span class="prv-sort-ind is-active" aria-hidden="true">${ord.dir === 'asc' ? '▲' : '▼'}</span>`;
+        },
+
+        _renderProveedoresTabla(lista) {
+            const ordenada = this._obtenerProveedoresOrdenadosTabla(lista);
+            const esc = (s) => this._escapeHtmlPOS(String(s ?? ''));
+            const G = window.ViasaFormGuard || { titleFallback: (a, ...b) => a || b.find(Boolean) || 'Sin nombre (Completar datos)' };
+
+            return `
+                <div class="prv-table-wrap">
+                    <table class="prv-dir-table" aria-label="Tabla detallada de proveedores">
+                        <thead>
+                            <tr>
+                                <th class="prv-th-sortable" onclick="ViasaApp.ordenarTablaProveedores('nombreEmpresa', event)" title="Ordenar por Empresa">
+                                    <span>Proveedor</span> ${this._renderIconoSortTablaPRV('nombreEmpresa')}
+                                </th>
+                                <th class="prv-th-sortable" onclick="ViasaApp.ordenarTablaProveedores('categoria', event)" title="Ordenar por Categoría">
+                                    <span>Categoría</span> ${this._renderIconoSortTablaPRV('categoria')}
+                                </th>
+                                <th>
+                                    <div class="prv-th-dual-sort">
+                                        <button type="button" class="prv-th-sort-btn" onclick="ViasaApp.ordenarTablaProveedores('diasCredito', event)" title="Ordenar por Días de Crédito">
+                                            Crédito ${this._renderIconoSortTablaPRV('diasCredito')}
+                                        </button>
+                                        <span class="prv-th-sep" aria-hidden="true">/</span>
+                                        <button type="button" class="prv-th-sort-btn" onclick="ViasaApp.ordenarTablaProveedores('calificacion', event)" title="Ordenar por Calificación">
+                                            Calif. ${this._renderIconoSortTablaPRV('calificacion')}
+                                        </button>
+                                    </div>
+                                </th>
+                                <th>Teléfonos Empresa</th>
+                                <th>Vendedor / Representante</th>
+                                <th>Dirección y Pago</th>
+                                <th>Insumos</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${ordenada.map(prv => {
+                                const telsEmp = [prv?.telefonoEmpresa1 || prv?.telefono, prv?.telefonoEmpresa2, prv?.telefonoEmpresa3].map(v => String(v || '').trim()).filter(Boolean);
+                                const telsRep = [prv?.telefonoRep1, prv?.telefonoRep2].map(v => String(v || '').trim()).filter(Boolean);
+                                const waUrl = this._obtenerWaUrlPRV(prv);
+                                const pagos = this._formatearResumenPagosPRV(prv);
+                                const diasCred = Number(prv?.diasCredito) || 0;
+                                const insumos = Array.isArray(prv?.insumosSuministrados) ? prv.insumosSuministrados : [];
+                                const nombrePrv = G.titleFallback(prv?.nombreEmpresa, prv?.rif, prv?.contacto);
+                                const rifHtml = prv?.rif ? esc(prv.rif) : '<span class="viasa-empty-placeholder">Por completar</span>';
+                                const catHtml = prv?.categoria ? esc(prv.categoria) : '<span class="viasa-empty-placeholder">Por completar</span>';
+                                const repTxt = String(prv?.contacto || prv?.vendedor || '').trim();
+                                const repHtml = repTxt ? esc(repTxt) : '<span class="viasa-empty-placeholder">Por completar</span>';
+                                const dirTxt = String(prv?.direccion || '').trim();
+                                const dirHtml = dirTxt ? esc(dirTxt) : '<span class="viasa-empty-placeholder">Por completar</span>';
+                                const califTxt = Number.isFinite(Number(prv?.calificacion)) && prv?.calificacion !== '' ? Number(prv.calificacion).toFixed(1) : '5.0';
+
+                                return `
+                                    <tr class="prv-dir-tr" data-prv-id="${esc(prv.id)}" onclick="ViasaApp.abrirFichaTecnicaIntegralProveedor('${esc(prv.id)}')" title="Clic para abrir Ficha Técnica de ${esc(nombrePrv)}">
+                                        <td>
+                                            <div class="prv-td-provider">
+                                                <div class="prv-tbl-logo">
+                                                    ${prv.logo
+                                                        ? `<img src="${esc(prv.logo)}" alt="Logo ${esc(nombrePrv)}">`
+                                                        : `<i class="fa-solid fa-truck-field" aria-hidden="true"></i>`}
+                                                </div>
+                                                <div class="prv-tbl-name">${esc(nombrePrv)}</div>
+                                                <div class="prv-tbl-rif">RIF: ${rifHtml}</div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="prv-td-center">
+                                                <span class="prv-tbl-cat-badge">
+                                                    <i class="fa-solid fa-tag" aria-hidden="true"></i> ${catHtml}
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="prv-td-center">
+                                                <span class="prv-badge-credit ${diasCred > 0 ? 'has-credit' : 'no-credit'}">
+                                                    <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> ${diasCred > 0 ? `${diasCred} Días` : 'Contado'}
+                                                </span>
+                                                <span class="prv-tbl-stars" title="Calificación del Proveedor">
+                                                    <i class="fa-solid fa-star" aria-hidden="true"></i> ${esc(califTxt)}
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="prv-td-center">
+                                                ${telsEmp.length > 0
+                                                    ? telsEmp.map(t => `<a href="tel:${esc(String(t).replace(/\s+/g, ''))}" onclick="event.stopPropagation()" class="prv-tbl-phone-link"><i class="fa-solid fa-phone" aria-hidden="true"></i> ${esc(t)}</a>`).join('')
+                                                    : '<span class="viasa-empty-placeholder">Por completar</span>'}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="prv-td-center">
+                                                <div class="prv-tbl-rep-name">${repHtml}</div>
+                                                ${telsRep.length > 0
+                                                    ? `<div class="prv-tbl-rep-phones">${telsRep.map(t => `<a href="tel:${esc(String(t).replace(/\s+/g, ''))}" onclick="event.stopPropagation()" class="prv-tbl-subphone-link"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> ${esc(t)}</a>`).join('')}</div>`
+                                                    : '<span class="viasa-empty-placeholder">Por completar</span>'}
+                                                ${waUrl
+                                                    ? `<a href="${esc(waUrl)}" onclick="event.stopPropagation()" target="_blank" class="prv-tbl-wa-btn" title="Chatear por WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> WhatsApp</a>`
+                                                    : `<button type="button" class="prv-tbl-wa-btn viasa-action-disabled" disabled onclick="event.stopPropagation()" title="Sin teléfono registrado"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> WhatsApp</button>`}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="prv-td-center prv-tbl-dir-pay">
+                                                <div class="prv-tbl-address"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${dirHtml}</div>
+                                                <div class="prv-tbl-pay-list">
+                                                    ${pagos.map(p => p === 'Por completar'
+                                                        ? '<span class="viasa-empty-placeholder">Por completar</span>'
+                                                        : `<span class="prv-tbl-pay-chip"><i class="fa-solid fa-building-columns" aria-hidden="true"></i> ${esc(p)}</span>`
+                                                    ).join('')}
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="prv-td-chips">
+                                                ${insumos.length > 0
+                                                    ? insumos.map(ins => `<span class="prv-tbl-insumo-chip">${esc(ins)}</span>`).join('')
+                                                    : '<span class="prv-tbl-muted">—</span>'}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="prv-tbl-actions">
+                                                <button type="button" class="prv-tbl-act-btn prv-tbl-act-edit" onclick="event.stopPropagation(); ViasaApp.abrirModalProveedor('${esc(prv.id)}')" title="Editar Proveedor" aria-label="Editar ${esc(nombrePrv)}">
+                                                    <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+                                                </button>
+                                                <button type="button" class="prv-tbl-act-btn prv-tbl-act-del" onclick="event.stopPropagation(); ViasaApp.eliminarProveedor('${esc(prv.id)}')" title="Eliminar Proveedor" aria-label="Eliminar ${esc(nombrePrv)}">
+                                                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        },
+
+        _renderProveedoresListado(lista) {
+            const esc = (s) => this._escapeHtmlPOS(String(s ?? ''));
+            const G = window.ViasaFormGuard || { titleFallback: (a, ...b) => a || b.find(Boolean) || 'Sin nombre (Completar datos)' };
+
+            return `
+                <div class="prv-list-stack" aria-label="Listado detallado de proveedores">
+                    ${lista.map(prv => {
+                        const telsEmp = [prv?.telefonoEmpresa1 || prv?.telefono, prv?.telefonoEmpresa2, prv?.telefonoEmpresa3].map(v => String(v || '').trim()).filter(Boolean);
+                        const telsRep = [prv?.telefonoRep1, prv?.telefonoRep2].map(v => String(v || '').trim()).filter(Boolean);
+                        const waUrl = this._obtenerWaUrlPRV(prv);
+                        const pagos = this._formatearResumenPagosPRV(prv);
+                        const diasCred = Number(prv?.diasCredito) || 0;
+                        const insumos = Array.isArray(prv?.insumosSuministrados) ? prv.insumosSuministrados : [];
+                        const nombrePrv = G.titleFallback(prv?.nombreEmpresa, prv?.rif, prv?.contacto);
+                        const rifHtml = prv?.rif ? esc(prv.rif) : '<span class="viasa-empty-placeholder">Por completar</span>';
+                        const catHtml = prv?.categoria ? esc(prv.categoria) : '<span class="viasa-empty-placeholder">Por completar</span>';
+                        const repTxt = String(prv?.contacto || prv?.vendedor || '').trim();
+                        const repHtml = repTxt ? esc(repTxt) : '<span class="viasa-empty-placeholder">Por completar</span>';
+                        const dirTxt = String(prv?.direccion || '').trim();
+                        const dirHtml = dirTxt ? esc(dirTxt) : '<span class="viasa-empty-placeholder">Por completar</span>';
+                        const califTxt = Number.isFinite(Number(prv?.calificacion)) && prv?.calificacion !== '' ? Number(prv.calificacion).toFixed(1) : '5.0';
+
+                        return `
+                            <div class="prv-list-row" data-prv-id="${esc(prv.id)}" onclick="ViasaApp.abrirFichaTecnicaIntegralProveedor('${esc(prv.id)}')" title="Clic para abrir Ficha Técnica de ${esc(nombrePrv)}">
+                                <!-- Bloque Izquierdo: Identidad -->
+                                <div class="prv-list-col-identity">
+                                    <div class="prv-list-id-top">
+                                        <div class="prv-list-logo">
+                                            ${prv.logo
+                                                ? `<img src="${esc(prv.logo)}" alt="Logo ${esc(nombrePrv)}">`
+                                                : `<i class="fa-solid fa-truck-field" aria-hidden="true"></i>`}
+                                        </div>
+                                        <div class="prv-list-title-wrap">
+                                            <div class="prv-list-name">${esc(nombrePrv)}</div>
+                                            <div class="prv-list-rif">RIF: ${rifHtml}</div>
+                                        </div>
+                                    </div>
+                                    <div class="prv-list-badges">
+                                        <span class="prv-tbl-cat-badge"><i class="fa-solid fa-tag" aria-hidden="true"></i> ${catHtml}</span>
+                                        <span class="prv-badge-credit ${diasCred > 0 ? 'has-credit' : 'no-credit'}">
+                                            <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> ${diasCred > 0 ? `${diasCred} Días Crédito` : 'Contado'}
+                                        </span>
+                                        <span class="prv-tbl-stars" title="Calificación del Proveedor">
+                                            <i class="fa-solid fa-star" aria-hidden="true"></i> ${esc(califTxt)}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Bloque Central: Información Operativa Completa -->
+                                <div class="prv-list-col-details">
+                                    <div class="prv-list-ops-grid">
+                                        <div class="prv-list-ops-box">
+                                            <div class="prv-list-ops-label"><i class="fa-solid fa-building" aria-hidden="true"></i> Teléfonos Empresa</div>
+                                            <div class="prv-list-ops-values">
+                                                ${telsEmp.length > 0
+                                                    ? telsEmp.map(t => `<a href="tel:${esc(String(t).replace(/\s+/g, ''))}" onclick="event.stopPropagation()" class="prv-tbl-phone-link"><i class="fa-solid fa-phone" aria-hidden="true"></i> ${esc(t)}</a>`).join('')
+                                                    : '<span class="viasa-empty-placeholder">Por completar</span>'}
+                                            </div>
+                                        </div>
+                                        <div class="prv-list-ops-box">
+                                            <div class="prv-list-ops-label"><i class="fa-solid fa-user-tie" aria-hidden="true"></i> Vendedor / Representante</div>
+                                            <div class="prv-list-rep-name">${repHtml}</div>
+                                            <div class="prv-list-ops-values">
+                                                ${telsRep.length > 0
+                                                    ? telsRep.map(t => `<a href="tel:${esc(String(t).replace(/\s+/g, ''))}" onclick="event.stopPropagation()" class="prv-tbl-subphone-link"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> ${esc(t)}</a>`).join('')
+                                                    : '<span class="viasa-empty-placeholder">Por completar</span>'}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="prv-list-meta-line">
+                                        <span class="prv-list-meta-item"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <strong>Dirección:</strong> ${dirHtml}</span>
+                                        <span class="prv-list-meta-item"><i class="fa-solid fa-building-columns" aria-hidden="true"></i> <strong>Pago:</strong> ${pagos[0] === 'Por completar' ? '<span class="viasa-empty-placeholder">Por completar</span>' : esc(pagos.join(' | '))}</span>
+                                    </div>
+
+                                    <div class="prv-list-bottom-meta">
+                                        ${insumos.length > 0 ? `
+                                            <div class="prv-list-insumos">
+                                                <span class="prv-list-insumos-lbl">Insumos:</span>
+                                                ${insumos.map(ins => `<span class="prv-tbl-insumo-chip">${esc(ins)}</span>`).join('')}
+                                            </div>
+                                        ` : ''}
+                                        ${prv.notas ? `<div class="prv-list-notes">"${esc(prv.notas)}"</div>` : ''}
+                                    </div>
+                                </div>
+
+                                <!-- Bloque Derecho: Acciones -->
+                                <div class="prv-list-col-actions">
+                                    ${waUrl ? `
+                                        <a href="${esc(waUrl)}" onclick="event.stopPropagation()" target="_blank" class="prv-list-act-btn prv-list-act-wa" title="Chatear por WhatsApp">
+                                            <i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>WhatsApp</span>
+                                        </a>
+                                    ` : `
+                                        <button type="button" class="prv-list-act-btn prv-list-act-wa viasa-action-disabled" disabled onclick="event.stopPropagation()" title="Sin teléfono registrado">
+                                            <i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>WhatsApp</span>
+                                        </button>
+                                    `}
+                                    <button type="button" class="prv-list-act-btn prv-list-act-edit" onclick="event.stopPropagation(); ViasaApp.abrirModalProveedor('${esc(prv.id)}')" title="Editar Proveedor">
+                                        <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Editar</span>
+                                    </button>
+                                    <button type="button" class="prv-list-act-btn prv-list-act-del" onclick="event.stopPropagation(); ViasaApp.eliminarProveedor('${esc(prv.id)}')" title="Eliminar Proveedor">
+                                        <i class="fa-solid fa-xmark" aria-hidden="true"></i><span>Eliminar</span>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
         },
 
         filtrarProveedores(query) {
@@ -8857,9 +9309,37 @@
 
                 <!-- Sub-Pestañas de Navegación del Módulo 4 -->
                 <div class="prv-tab-bar">
-                    <button type="button" class="prv-tab-btn ${this.subViewProveedores === 'directorio' ? 'active' : ''}" onclick="ViasaApp.cambiarSubViewProveedores('directorio')">
-                        <i class="fa-solid fa-address-book"></i> 1. Directorio y Evaluación (${this.proveedores.length})
-                    </button>
+                    <div id="prv-tab-dir-wrapper" class="prv-tab-dir-wrapper">
+                        <div role="button" tabindex="0" id="tab-btn-prv-directorio" class="prv-tab-btn prv-tab-dir-pill ${this.subViewProveedores === 'directorio' ? 'active' : ''}" onclick="ViasaApp.cambiarSubViewProveedores('directorio')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ViasaApp.cambiarSubViewProveedores('directorio');}">
+                            <span class="prv-tab-dir-label">
+                                <i class="fa-solid fa-address-book"></i>
+                                <span>1. Directorio y Evaluación (${this.proveedores.length})</span>
+                            </span>
+                            <button type="button" id="btn-prv-dir-view-menu" class="prv-dir-view-trigger" title="Cambiar vista del directorio" aria-label="Cambiar vista del directorio" aria-haspopup="menu" aria-expanded="${this.menuVistaPRVAbierto ? 'true' : 'false'}" onclick="ViasaApp.toggleMenuVistaProveedores(event)">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                                    <circle cx="8" cy="3" r="1.5"/>
+                                    <circle cx="8" cy="8" r="1.5"/>
+                                    <circle cx="8" cy="13" r="1.5"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <div id="prv-dir-view-popover" class="prv-dir-view-popover ${this.menuVistaPRVAbierto ? 'open' : ''}" role="menu" aria-label="Apariencia del directorio">
+                            <div class="prv-dir-popover-header">APARIENCIA DEL DIRECTORIO</div>
+                            ${[
+                                { id: 'grid', label: 'Grilla de Fichas Informativas', icon: '<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1"/><rect x="9" y="9" width="5.5" height="5.5" rx="1"/></svg>' },
+                                { id: 'table', label: 'Tabla Detallada', icon: '<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1.5" y="2" width="13" height="2.6" rx="0.8"/><rect x="1.5" y="6.2" width="3.8" height="2.6" rx="0.6"/><rect x="6.1" y="6.2" width="3.8" height="2.6" rx="0.6"/><rect x="10.7" y="6.2" width="3.8" height="2.6" rx="0.6"/><rect x="1.5" y="10.4" width="3.8" height="2.6" rx="0.6"/><rect x="6.1" y="10.4" width="3.8" height="2.6" rx="0.6"/><rect x="10.7" y="10.4" width="3.8" height="2.6" rx="0.6"/></svg>' },
+                                { id: 'list', label: 'Listado Detallado', icon: '<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="2.4" rx="1"/><rect x="1.5" y="6.8" width="13" height="2.4" rx="1"/><rect x="1.5" y="11.1" width="13" height="2.4" rx="1"/></svg>' }
+                            ].map(opt => {
+                                const isAct = this.getVistaDirectorioPRV() === opt.id;
+                                return `
+                                    <button type="button" role="menuitemradio" aria-checked="${isAct ? 'true' : 'false'}" data-view="${opt.id}" class="prv-dir-popover-item ${isAct ? 'is-active' : ''}" onclick="ViasaApp.cambiarVistaDirectorioPRV('${opt.id}', event)">
+                                        <span class="prv-dir-popover-item-left">${opt.icon}<span>${opt.label}</span></span>
+                                        <span class="prv-dir-popover-check">${isAct ? '✓' : ''}</span>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
                     <button type="button" class="prv-tab-btn ${this.subViewProveedores === 'ordenes' ? 'active' : ''}" onclick="ViasaApp.cambiarSubViewProveedores('ordenes')">
                         <i class="fa-solid fa-cart-flatbed"></i> 2. Órdenes de Compra y Recepción (${this.ordenesCompra.length})
                     </button>
@@ -8876,6 +9356,8 @@
             // SUB-PESTAÑA 1: DIRECTORIO DE PROVEEDORES
             // ==============================================================
             if (this.subViewProveedores === 'directorio') {
+                this._initListenersMenuVistaPRV();
+                const vistaActualPRV = this.getVistaDirectorioPRV();
                 let lista = this.proveedores;
 
                 if (this.filtroCategoriaPRV !== 'todas') {
@@ -8883,32 +9365,40 @@
                 }
 
                 if (this.filtroBusquedaPRV) {
-                    const q = this.filtroBusquedaPRV.toLowerCase();
+                    const q = String(this.filtroBusquedaPRV || '').toLowerCase();
                     lista = lista.filter(p => 
-                        (p.nombreEmpresa || '').toLowerCase().includes(q) ||
-                        (p.rif || '').toLowerCase().includes(q) ||
-                        (p.contacto || '').toLowerCase().includes(q) ||
-                        (p.vendedor || '').toLowerCase().includes(q) ||
-                        (p.telefono || '').toLowerCase().includes(q) ||
-                        (p.telefonoEmpresa1 || '').toLowerCase().includes(q) ||
-                        (p.telefonoEmpresa2 || '').toLowerCase().includes(q) ||
-                        (p.telefonoEmpresa3 || '').toLowerCase().includes(q) ||
-                        (p.telefonoRep1 || '').toLowerCase().includes(q) ||
-                        (p.telefonoRep2 || '').toLowerCase().includes(q)
+                        String(p?.nombreEmpresa || '').toLowerCase().includes(q) ||
+                        String(p?.rif || '').toLowerCase().includes(q) ||
+                        String(p?.contacto || '').toLowerCase().includes(q) ||
+                        String(p?.vendedor || '').toLowerCase().includes(q) ||
+                        String(p?.telefono || '').toLowerCase().includes(q) ||
+                        String(p?.telefonoEmpresa1 || '').toLowerCase().includes(q) ||
+                        String(p?.telefonoEmpresa2 || '').toLowerCase().includes(q) ||
+                        String(p?.telefonoEmpresa3 || '').toLowerCase().includes(q) ||
+                        String(p?.telefonoRep1 || '').toLowerCase().includes(q) ||
+                        String(p?.telefonoRep2 || '').toLowerCase().includes(q)
                     );
                 }
 
-                const categoriasUnicas = ['todas', ...new Set(this.proveedores.map(p => p.categoria).filter(Boolean))];
+                const catNombresCatalogo = (Array.isArray(this.categoriasProveedores) ? this.categoriasProveedores : [])
+                    .map(c => (c && c.nombre ? String(c.nombre).trim() : ''))
+                    .filter(Boolean);
+                const catNombresPrv = (Array.isArray(this.proveedores) ? this.proveedores : [])
+                    .map(p => (p && p.categoria ? String(p.categoria).trim() : ''))
+                    .filter(Boolean);
+                const categoriasUnicas = ['todas', ...new Set([...catNombresCatalogo, ...catNombresPrv])];
+                const esc = (s) => this._escapeHtmlPOS(String(s ?? ''));
+                const G = window.ViasaFormGuard || { titleFallback: (a, ...b) => a || b.find(Boolean) || 'Sin nombre (Completar datos)' };
 
                 html += `
                     <div style="background: var(--bg-card); border: 1.5px solid var(--border-color); border-radius: 12px; padding: 14px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;">
                         <div style="display: flex; gap: 10px; flex: 1; min-width: 280px;">
                             <div style="position: relative; flex: 1;">
                                 <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 10px; top: 11px; color: var(--text-muted); font-size: 0.85rem;"></i>
-                                <input type="text" class="pos-search-input" placeholder="Buscar proveedor por nombre, RIF, contacto o teléfono..." value="${this.filtroBusquedaPRV}" oninput="ViasaApp.filtrarProveedores(this.value)" style="padding-left: 32px; width: 100%;">
+                                <input type="text" class="pos-search-input" placeholder="Buscar proveedor por nombre, RIF, contacto o teléfono..." value="${esc(this.filtroBusquedaPRV)}" oninput="ViasaApp.filtrarProveedores(this.value)" style="padding-left: 32px; width: 100%;">
                             </div>
                             <select class="pos-search-input" onchange="ViasaApp.filtrarCategoriaPRV(this.value)" style="width: 190px;">
-                                ${categoriasUnicas.map(cat => `<option value="${cat}" ${this.filtroCategoriaPRV === cat ? 'selected' : ''}>${cat === 'todas' ? '🏷️ Todas las categorías' : cat}</option>`).join('')}
+                                ${categoriasUnicas.map(cat => `<option value="${esc(cat)}" ${this.filtroCategoriaPRV === cat ? 'selected' : ''}>${cat === 'todas' ? '🏷️ Todas las categorías' : esc(cat)}</option>`).join('')}
                             </select>
                         </div>
                         <button type="button" class="btn-gold" onclick="ViasaApp.abrirModalProveedor()" style="white-space: nowrap;">
@@ -8922,40 +9412,54 @@
                             <h4>No se encontraron proveedores registrados con los criterios seleccionados.</h4>
                             <p style="font-size: 0.85rem; margin-top: 6px;">Haz clic en el botón superior para agregar tu primer proveedor de materias primas finas.</p>
                         </div>
-                    ` : `
+                    ` : (vistaActualPRV === 'table'
+                        ? this._renderProveedoresTabla(lista)
+                        : (vistaActualPRV === 'list'
+                            ? this._renderProveedoresListado(lista)
+                            : `
                         <div class="prv-grid">
                             ${lista.map(prv => {
-                                const telsEmp = [prv.telefonoEmpresa1 || prv.telefono, prv.telefonoEmpresa2, prv.telefonoEmpresa3].filter(Boolean);
-                                const telsRep = [prv.telefonoRep1, prv.telefonoRep2].filter(Boolean);
-                                const waNumRep = (prv.telefonoRep1 || prv.telefonoEmpresa1 || prv.telefono || '').replace(/\D/g, '');
-                                const waUrl = waNumRep ? `https://api.whatsapp.com/send?phone=58${waNumRep.startsWith('0') ? waNumRep.slice(1) : waNumRep}&text=${encodeURIComponent('Hola, nos comunicamos de Panadería y Pastelería Nueva Viasa.')}` : '#';
+                                const telsEmp = [prv?.telefonoEmpresa1 || prv?.telefono, prv?.telefonoEmpresa2, prv?.telefonoEmpresa3].map(v => String(v || '').trim()).filter(Boolean);
+                                const telsRep = [prv?.telefonoRep1, prv?.telefonoRep2].map(v => String(v || '').trim()).filter(Boolean);
+                                const waUrl = this._obtenerWaUrlPRV(prv);
+                                const pagos = this._formatearResumenPagosPRV(prv);
+                                const nombrePrv = G.titleFallback(prv?.nombreEmpresa, prv?.rif, prv?.contacto);
+                                const rifHtml = prv?.rif ? esc(prv.rif) : '<span class="viasa-empty-placeholder">Por completar</span>';
+                                const catHtml = prv?.categoria ? esc(prv.categoria) : '<span class="viasa-empty-placeholder">Por completar</span>';
+                                const repTxt = String(prv?.contacto || prv?.vendedor || '').trim();
+                                const repHtml = repTxt ? esc(repTxt) : '<span class="viasa-empty-placeholder">Por completar</span>';
+                                const dirTxt = String(prv?.direccion || '').trim();
+                                const dirHtml = dirTxt ? esc(dirTxt) : '<span class="viasa-empty-placeholder">Por completar</span>';
+                                const califTxt = Number.isFinite(Number(prv?.calificacion)) && prv?.calificacion !== '' ? Number(prv.calificacion).toFixed(1) : '5.0';
+                                const diasCred = Number(prv?.diasCredito) || 0;
+                                const insumos = Array.isArray(prv?.insumosSuministrados) ? prv.insumosSuministrados : [];
 
                                 return `
-                                    <div class="prv-card" onclick="ViasaApp.abrirFichaTecnicaIntegralProveedor('${prv.id}')" style="cursor: pointer;" title="Haga clic para abrir la Ficha Técnica Integral de ${prv.nombreEmpresa}">
+                                    <div class="prv-card" onclick="ViasaApp.abrirFichaTecnicaIntegralProveedor('${esc(prv.id)}')" style="cursor: pointer;" title="Haga clic para abrir la Ficha Técnica Integral de ${esc(nombrePrv)}">
                                         <div>
                                             <div class="prv-card-header" style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px;">
                                                 <div class="prv-logo-box" style="width: 48px; height: 48px; min-width: 48px; border-radius: 8px; background: #FAF7F2; border: 1.5px solid #DDD2C0; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 1px 4px rgba(44, 26, 18, 0.08);">
                                                     ${prv.logo ? `
-                                                        <img src="${prv.logo}" alt="Logo ${prv.nombreEmpresa}" style="width: 100%; height: 100%; object-fit: contain; background: #ffffff; padding: 2px;">
+                                                        <img src="${esc(prv.logo)}" alt="Logo ${esc(nombrePrv)}" style="width: 100%; height: 100%; object-fit: contain; background: #ffffff; padding: 2px;">
                                                     ` : `
                                                         <i class="fa-solid fa-truck-field" style="font-size: 1.3rem; color: #8C5A32;"></i>
                                                     `}
                                                 </div>
                                                 <div style="flex: 1; min-width: 0;">
-                                                    <div class="prv-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #2C1A12; font-weight: 800; font-size: 15.5px;" title="${prv.nombreEmpresa}">${prv.nombreEmpresa}</div>
-                                                    <div class="prv-rif" style="color: #5C4D44; font-weight: 600; font-size: 0.75rem;">RIF: ${prv.rif}</div>
+                                                    <div class="prv-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #2C1A12; font-weight: 800; font-size: 15.5px;" title="${esc(nombrePrv)}">${esc(nombrePrv)}</div>
+                                                    <div class="prv-rif" style="color: #5C4D44; font-weight: 600; font-size: 0.75rem;">RIF: ${rifHtml}</div>
                                                 </div>
                                                 <div class="prv-stars" style="background: #FEF3C7; border: 1px solid #F59E0B; color: #92400E; font-weight: 800; padding: 2px 8px; border-radius: 6px; font-size: 0.78rem;" title="Calificación del Proveedor">
-                                                    <i class="fa-solid fa-star"></i> ${prv.calificacion || '5.0'}
+                                                    <i class="fa-solid fa-star"></i> ${esc(califTxt)}
                                                 </div>
                                             </div>
 
                                             <div style="margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 6px;">
                                                 <span class="mp-badge-tag ok" style="background: #F3EDE2; border: 1px solid #D6C7B2; color: #6F4322; font-weight: 700; font-size: 0.7rem; padding: 3px 8px; border-radius: 6px;">
-                                                    <i class="fa-solid fa-tag"></i> ${prv.categoria || 'Materia Prima'}
+                                                    <i class="fa-solid fa-tag"></i> ${catHtml}
                                                 </span>
-                                                <span class="prv-badge-credit ${(prv.diasCredito || 0) > 0 ? 'has-credit' : 'no-credit'}" style="${(prv.diasCredito || 0) > 0 ? 'background: #FEF3C7; border: 1px solid #FDE68A; color: #92400E;' : 'background: #ECFDF5; border: 1px solid #A7F3D0; color: #065F46;'} font-weight: 700; font-size: 0.7rem; padding: 3px 8px; border-radius: 6px;">
-                                                    <i class="fa-solid fa-calendar-check"></i> ${(prv.diasCredito || 0) > 0 ? `${prv.diasCredito} Días Crédito` : 'Contado'}
+                                                <span class="prv-badge-credit ${diasCred > 0 ? 'has-credit' : 'no-credit'}" style="${diasCred > 0 ? 'background: #FEF3C7; border: 1px solid #FDE68A; color: #92400E;' : 'background: #ECFDF5; border: 1px solid #A7F3D0; color: #065F46;'} font-weight: 700; font-size: 0.7rem; padding: 3px 8px; border-radius: 6px;">
+                                                    <i class="fa-solid fa-calendar-check"></i> ${diasCred > 0 ? `${diasCred} Días Crédito` : 'Contado'}
                                                 </span>
                                             </div>
 
@@ -8967,10 +9471,10 @@
                                                     </div>
                                                     <div style="font-size: 0.76rem; display: flex; flex-wrap: wrap; gap: 6px;">
                                                         ${telsEmp.length > 0 ? telsEmp.map((t, idx) => `
-                                                            <a href="tel:${t.replace(/\s+/g, '')}" onclick="event.stopPropagation()" style="color: #2C1A12; text-decoration: none; background: #FFFFFF; border: 1px solid #E2D6C3; padding: 2px 8px; border-radius: 4px; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;" title="Llamar a la Empresa (${idx + 1})">
-                                                                <i class="fa-solid fa-phone" style="font-size: 0.65rem; color: #8C5A32;"></i> ${t}
+                                                            <a href="tel:${esc(t.replace(/\s+/g, ''))}" onclick="event.stopPropagation()" style="color: #2C1A12; text-decoration: none; background: #FFFFFF; border: 1px solid #E2D6C3; padding: 2px 8px; border-radius: 4px; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;" title="Llamar a la Empresa (${idx + 1})">
+                                                                <i class="fa-solid fa-phone" style="font-size: 0.65rem; color: #8C5A32;"></i> ${esc(t)}
                                                             </a>
-                                                        `).join('') : '<span style="color: #8C7B70; font-size: 0.75rem;">No registrados</span>'}
+                                                        `).join('') : '<span class="viasa-empty-placeholder">Por completar</span>'}
                                                     </div>
                                                 </div>
 
@@ -8980,67 +9484,71 @@
                                                         <div style="font-size: 11px; color: #5C4D44; font-weight: 700; display: flex; align-items: center; gap: 5px; text-transform: uppercase; letter-spacing: 0.3px;">
                                                             <i class="fa-solid fa-user-tie"></i> Vendedor / Representante:
                                                         </div>
-                                                        ${waNumRep ? `
-                                                            <a href="${waUrl}" onclick="event.stopPropagation()" target="_blank" style="background: #15803D; color: #FFFFFF; font-size: 0.72rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; box-shadow: 0 1px 3px rgba(21, 128, 61, 0.25);" title="Chatear por WhatsApp">
+                                                        ${waUrl ? `
+                                                            <a href="${esc(waUrl)}" onclick="event.stopPropagation()" target="_blank" style="background: #15803D; color: #FFFFFF; font-size: 0.72rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; box-shadow: 0 1px 3px rgba(21, 128, 61, 0.25);" title="Chatear por WhatsApp">
                                                                 <i class="fa-brands fa-whatsapp"></i> WhatsApp
                                                             </a>
-                                                        ` : ''}
+                                                        ` : `
+                                                            <button type="button" class="viasa-action-disabled" disabled onclick="event.stopPropagation()" style="background: #E5E0D5; color: #6E5D52; font-size: 0.72rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; border: 1px solid #D5CEC2;" title="Sin teléfono registrado">
+                                                                <i class="fa-brands fa-whatsapp"></i> WhatsApp
+                                                            </button>
+                                                        `}
                                                     </div>
                                                     <div style="font-size: 13.5px; font-weight: 800; color: #2C1A12; margin-bottom: 4px;">
-                                                        ${prv.contacto || prv.vendedor || 'Sin representante asignado'}
+                                                        ${repHtml}
                                                     </div>
                                                     <div style="font-size: 0.74rem; display: flex; flex-wrap: wrap; gap: 6px;">
                                                         ${telsRep.length > 0 ? telsRep.map((t, idx) => `
-                                                            <a href="tel:${t.replace(/\s+/g, '')}" onclick="event.stopPropagation()" style="color: #7C4D2B; text-decoration: none; background: #FFFFFF; border: 1px solid #E2D6C3; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;" title="Llamar al Vendedor (${idx + 1})">
-                                                                <i class="fa-solid fa-mobile-screen" style="font-size: 0.65rem; color: #8C5A32;"></i> ${t}
+                                                            <a href="tel:${esc(t.replace(/\s+/g, ''))}" onclick="event.stopPropagation()" style="color: #7C4D2B; text-decoration: none; background: #FFFFFF; border: 1px solid #E2D6C3; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;" title="Llamar al Vendedor (${idx + 1})">
+                                                                <i class="fa-solid fa-mobile-screen" style="font-size: 0.65rem; color: #8C5A32;"></i> ${esc(t)}
                                                             </a>
-                                                        `).join('') : '<span style="color: #8C7B70; font-size: 0.75rem;">Sin teléfonos del vendedor</span>'}
+                                                        `).join('') : '<span class="viasa-empty-placeholder">Por completar</span>'}
                                                     </div>
                                                 </div>
 
                                                 <div class="prv-info-item" style="color: #3E312B; font-size: 0.75rem; display: flex; align-items: center; gap: 6px;">
                                                     <i class="fa-solid fa-location-dot" style="color: #8C5A32; width: 14px; text-align: center;"></i>
-                                                    <span>${prv.direccion || 'Puerto Ordaz, Venezuela'}</span>
+                                                    <span>${dirHtml}</span>
                                                 </div>
                                                 <div class="prv-info-item" style="color: #3E312B; font-size: 0.73rem; display: flex; align-items: center; gap: 6px;">
                                                     <i class="fa-solid fa-building-columns" style="color: #8C5A32; width: 14px; text-align: center;"></i>
-                                                    <span>${prv.bancoPago || prv.pagoMovil || 'Transferencia Bancaria'}</span>
+                                                    <span>${pagos[0] === 'Por completar' ? '<span class="viasa-empty-placeholder">Por completar</span>' : esc(pagos.join(' | '))}</span>
                                                 </div>
                                             </div>
 
-                                            ${prv.insumosSuministrados && prv.insumosSuministrados.length > 0 ? `
+                                            ${insumos.length > 0 ? `
                                                 <div style="margin-top: 8px; font-size: 0.73rem;">
                                                     <strong style="color: #5C4D44; display: block; margin-bottom: 3px; font-size: 0.72rem; text-transform: uppercase;">Insumos principales:</strong>
                                                     <div style="display: flex; flex-wrap: wrap; gap: 4px;">
-                                                        ${prv.insumosSuministrados.map(ins => `<span class="prv-tag-currency" style="background: #F3EDE2; border: 1px solid #C8B89E; color: #2C1A12; font-family: monospace; font-weight: 700; font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; margin-right: 4px;">${ins}</span>`).join('')}
+                                                        ${insumos.map(ins => `<span class="prv-tag-currency" style="background: #F3EDE2; border: 1px solid #C8B89E; color: #2C1A12; font-family: monospace; font-weight: 700; font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; margin-right: 4px;">${esc(ins)}</span>`).join('')}
                                                     </div>
                                                 </div>
                                             ` : ''}
 
                                             ${prv.notas ? `
                                                 <div style="margin-top: 8px; font-size: 12px; color: #3B2F2A; font-style: italic; background: #FAF7F2; border: 1px solid #E2D9C8; padding: 6px 10px; border-radius: 6px;">
-                                                    "${prv.notas}"
+                                                    "${esc(prv.notas)}"
                                                 </div>
                                             ` : ''}
                                         </div>
 
                                         <div style="display: flex; gap: 6px; margin-top: 14px; border-top: 1px solid #E6DEC8; padding-top: 10px; flex-wrap: wrap;">
-                                            <button type="button" class="btn-secondary" onclick="event.stopPropagation(); ViasaApp.abrirModalProveedor('${prv.id}')" style="flex: 1; font-size: 0.75rem; padding: 6px 8px; background: #FAF7F2; border: 1px solid #DDD2C0; color: #4A3B32; font-weight: 700;" title="Editar datos del Proveedor">
+                                            <button type="button" class="btn-secondary" onclick="event.stopPropagation(); ViasaApp.abrirModalProveedor('${esc(prv.id)}')" style="flex: 1; font-size: 0.75rem; padding: 6px 8px; background: #FAF7F2; border: 1px solid #DDD2C0; color: #4A3B32; font-weight: 700;" title="Editar datos del Proveedor">
                                                 <i class="fa-solid fa-pen-to-square"></i> Editar
                                             </button>
-                                            <button type="button" class="btn-secondary" onclick="event.stopPropagation(); ViasaApp.abrirFichaTecnicaIntegralProveedor('${prv.id}')" style="font-size: 0.75rem; padding: 6px 10px; color: #065F46; border-color: #A7F3D0; font-weight: 700; background: #ECFDF5;" title="Ver Ficha Técnica Integral del Proveedor">
+                                            <button type="button" class="btn-secondary" onclick="event.stopPropagation(); ViasaApp.abrirFichaTecnicaIntegralProveedor('${esc(prv.id)}')" style="font-size: 0.75rem; padding: 6px 10px; color: #065F46; border-color: #A7F3D0; font-weight: 700; background: #ECFDF5;" title="Ver Ficha Técnica Integral del Proveedor">
                                                 <i class="fa-solid fa-clipboard-list"></i> 📋 Ficha
                                             </button>
-                                            <button type="button" class="btn-gold" onclick="event.stopPropagation(); ViasaApp.abrirModalOrdenCompra('${prv.id}')" style="flex: 1.3; font-size: 0.75rem; padding: 6px 8px;" title="Generar Orden de Compra">
+                                            <button type="button" class="btn-gold" onclick="event.stopPropagation(); ViasaApp.abrirModalOrdenCompra('${esc(prv.id)}')" style="flex: 1.3; font-size: 0.75rem; padding: 6px 8px;" title="Generar Orden de Compra">
                                                 <i class="fa-solid fa-cart-plus"></i> Generar OC
                                             </button>
-                                            <button type="button" class="btn-secondary" onclick="event.stopPropagation(); ViasaApp.abrirRedactorCorreo({destinatarioEmail: '${prv.email || ''}', destinatarioNombre: '${prv.nombreEmpresa}', entidadId: '${prv.id}', entidadTipo: 'proveedor', plantilla: 'solicitud_cotizacion'})" style="font-size: 0.75rem; padding: 6px 8px; color: #8C5A32; border-color: #DDD2C0; background: #FAF7F2;" title="Redactar Correo al Proveedor">
+                                            <button type="button" class="btn-secondary${prv?.email ? '' : ' viasa-action-disabled'}" ${prv?.email ? '' : 'disabled '}onclick="event.stopPropagation(); ViasaApp.abrirRedactorCorreo({destinatarioEmail: '${esc(prv?.email || '')}', destinatarioNombre: '${esc(nombrePrv)}', entidadId: '${esc(prv.id)}', entidadTipo: 'proveedor', plantilla: 'solicitud_cotizacion'})" style="font-size: 0.75rem; padding: 6px 8px; color: #8C5A32; border-color: #DDD2C0; background: #FAF7F2;" title="${prv?.email ? 'Redactar Correo al Proveedor' : 'Sin correo registrado'}">
                                                 <i class="fa-solid fa-envelope"></i>
                                             </button>
-                                            <button type="button" class="btn-secondary" onclick="event.stopPropagation(); ViasaApp.abrirHistorialCorreosProveedor('${prv.id}')" style="font-size: 0.75rem; padding: 6px 8px; color: #B45309; border-color: #DDD2C0; background: #FAF7F2;" title="Ver Historial de Correos y Facturas">
+                                            <button type="button" class="btn-secondary" onclick="event.stopPropagation(); ViasaApp.abrirHistorialCorreosProveedor('${esc(prv.id)}')" style="font-size: 0.75rem; padding: 6px 8px; color: #B45309; border-color: #DDD2C0; background: #FAF7F2;" title="Ver Historial de Correos y Facturas">
                                                 <i class="fa-solid fa-inbox"></i>
                                             </button>
-                                            <button type="button" class="btn-secondary" onclick="event.stopPropagation(); ViasaApp.eliminarProveedor('${prv.id}')" style="font-size: 0.75rem; padding: 6px 8px; color: #B91C1C; border-color: #FECACA; background: #FEF2F2;" title="Eliminar Proveedor">
+                                            <button type="button" class="btn-secondary" onclick="event.stopPropagation(); ViasaApp.eliminarProveedor('${esc(prv.id)}')" style="font-size: 0.75rem; padding: 6px 8px; color: #B91C1C; border-color: #FECACA; background: #FEF2F2;" title="Eliminar Proveedor">
                                                 <i class="fa-solid fa-trash"></i>
                                             </button>
                                         </div>
@@ -9048,7 +9556,7 @@
                                 `;
                             }).join('')}
                         </div>
-                    `}
+                    `))}
                 `;
             }
 
@@ -9627,7 +10135,7 @@
             if (window.ViasaAudio) window.ViasaAudio.playClick();
         },
 
-        abrirModalProveedor(prvId = null) {
+        async abrirModalProveedor(prvId = null) {
             const modal = document.getElementById('modal-proveedor');
             const title = document.getElementById('modal-prv-title');
             if (!modal) return;
@@ -9636,10 +10144,14 @@
             document.getElementById('prv-id').value = '';
             this.eliminarLogoProveedor();
 
+            await this.cargarCategoriasProveedores({ preferServer: true });
+            let categoriaObjetivo = '';
+
             if (prvId) {
                 const prv = this.proveedores.find(p => p.id === prvId);
                 if (prv) {
-                    if (title) title.textContent = `Editar Proveedor: ${prv.nombreEmpresa}`;
+                    const titlePrv = (window.ViasaFormGuard ? window.ViasaFormGuard.titleFallback(prv.nombreEmpresa, prv.rif, prv.contacto) : (prv.nombreEmpresa || prv.rif || 'Sin nombre'));
+                    if (title) title.textContent = `Editar Proveedor: ${titlePrv}`;
                     document.getElementById('prv-id').value = prv.id;
                     document.getElementById('prv-rif').value = prv.rif || '';
                     document.getElementById('prv-nombre').value = prv.nombreEmpresa || '';
@@ -9673,7 +10185,7 @@
                     const telRep2 = document.getElementById('prv-telefono-rep-2');
                     if (telRep2) telRep2.value = prv.telefonoRep2 || '';
 
-                    document.getElementById('prv-categoria').value = prv.categoria || 'Harinas y Trigo';
+                    categoriaObjetivo = (prv.categoria !== undefined && prv.categoria !== null) ? String(prv.categoria) : '';
                     document.getElementById('prv-direccion').value = prv.direccion || '';
                     document.getElementById('prv-dias-credito').value = prv.diasCredito !== undefined ? prv.diasCredito : 15;
                     document.getElementById('prv-pagomovil').value = prv.pagoMovil || prv.bancoPago || '';
@@ -9682,9 +10194,662 @@
                 }
             } else {
                 if (title) title.textContent = 'Registrar Proveedor Gourmet';
+                const dc = document.getElementById('prv-dias-credito');
+                if (dc) dc.value = '';
             }
 
+            this.renderSelectCategoriasProveedor(categoriaObjetivo);
             modal.classList.add('active');
+            const prvActivo = prvId ? (this.proveedores.find(p => p.id === prvId) || null) : null;
+            if (window.ViasaProviderPaymentMethodsEngine && typeof window.ViasaProviderPaymentMethodsEngine.loadForProvider === 'function') {
+                await window.ViasaProviderPaymentMethodsEngine.loadForProvider(prvActivo);
+            }
+        },
+
+        _normalizarNombreCategoriaPRV(nombre) {
+            return String(nombre || '').trim().replace(/\s+/g, ' ');
+        },
+
+        _getDeviceIdPRV() {
+            if (window.ViasaCloudDataSync && window.ViasaCloudDataSync.nodeId) {
+                return window.ViasaCloudDataSync.nodeId;
+            }
+            if (window.ViasaStorage && typeof window.ViasaStorage.getDeviceId === 'function') {
+                return window.ViasaStorage.getDeviceId();
+            }
+            return 'WEB-NODE';
+        },
+
+        async _apiProviderCategories(method = 'GET', idOrEmpty = '', payload = null) {
+            const sync = window.ViasaCloudDataSync;
+            if (!sync || !sync.backendAvailable || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+                return { supported: false };
+            }
+            const base = (sync.cloudServerUrl || window.location.origin || '').replace(/\/+$/, '');
+            const suffix = idOrEmpty ? `/${encodeURIComponent(idOrEmpty)}` : '';
+            const url = `${base}/api/v1/provider-categories${suffix}`;
+            try {
+                const headers = { 'X-VIASA-Device-Id': this._getDeviceIdPRV() };
+                const opts = { method, cache: 'no-store', headers };
+                if (payload && method !== 'GET') {
+                    headers['Content-Type'] = 'application/json';
+                    opts.body = JSON.stringify(payload);
+                }
+                const res = await fetch(url, opts);
+                const ct = (res.headers && res.headers.get('content-type')) || '';
+                if (!ct.includes('application/json')) {
+                    return { supported: false, status: res.status };
+                }
+                const data = await res.json();
+                return { supported: true, ok: res.ok, status: res.status, data };
+            } catch (err) {
+                return { supported: false, error: err && err.message };
+            }
+        },
+
+        async _persistirCategoriasLocalmente(lista, { syncedWithServer = false, events = [] } = {}) {
+            const clean = Array.isArray(lista) ? lista : [];
+            this.categoriasProveedores = clean;
+            try {
+                localStorage.setItem('viasa_categorias_proveedores_v1', JSON.stringify(clean));
+            } catch (_) {}
+
+            const sync = window.ViasaCloudDataSync;
+            if (syncedWithServer && sync) {
+                if (typeof sync._guardarColeccionSilenciosoLocal === 'function') {
+                    await sync._guardarColeccionSilenciosoLocal('categorias_proveedores', clean);
+                } else if (window.ViasaStorage) {
+                    await window.ViasaStorage.guardarColeccion('categorias_proveedores', clean, { fromRemoteSync: true });
+                }
+                if (typeof sync._actualizarHashLocal === 'function') {
+                    sync._actualizarHashLocal('categorias_proveedores', clean);
+                }
+                if (sync.bcChannel && Array.isArray(events) && events.length > 0) {
+                    try {
+                        sync.bcChannel.postMessage({
+                            type: 'SYNC_UPDATE',
+                            sourceDeviceId: sync.nodeId,
+                            events
+                        });
+                    } catch (_) {}
+                }
+            } else if (window.ViasaStorage) {
+                await window.ViasaStorage.guardarColeccion('categorias_proveedores', clean, { pruneMissing: true });
+            }
+        },
+
+        async cargarCategoriasProveedores({ preferServer = true } = {}) {
+            let lista = [];
+            try {
+                if (window.ViasaStorage) {
+                    const stored = await window.ViasaStorage.obtenerColeccion('categorias_proveedores');
+                    if (Array.isArray(stored) && stored.length > 0) {
+                        lista = stored;
+                    }
+                }
+            } catch (_) {}
+
+            if (lista.length === 0) {
+                try {
+                    const lsRaw = localStorage.getItem('viasa_categorias_proveedores_v1');
+                    const parsed = lsRaw ? JSON.parse(lsRaw) : [];
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        lista = parsed;
+                    }
+                } catch (_) {}
+            }
+
+            let loadedFromServer = false;
+            const sync = window.ViasaCloudDataSync;
+            if (preferServer && sync && sync.backendAvailable && (!sync.outbox || sync.outbox.length === 0)) {
+                const apiRes = await this._apiProviderCategories('GET', '');
+                if (apiRes.supported && apiRes.ok && apiRes.data && Array.isArray(apiRes.data.categories)) {
+                    lista = apiRes.data.categories;
+                    loadedFromServer = true;
+                }
+            }
+
+            if (lista.length === 0) {
+                const nowIso = new Date().toISOString();
+                const devId = this._getDeviceIdPRV();
+                lista = (this.DEFAULT_PROVEEDOR_CATEGORIAS || []).map((c) => ({
+                    ...c,
+                    activo: true,
+                    sync_status: 'local',
+                    last_modified_at: nowIso,
+                    device_id: devId
+                }));
+            }
+
+            // Compatibilidad: asegurar categorías ya asignadas en proveedores previos
+            const existentes = new Set(lista.map((c) => this._normalizarNombreCategoriaPRV(c && c.nombre).toLowerCase()).filter(Boolean));
+            const nowIso = new Date().toISOString();
+            const devId = this._getDeviceIdPRV();
+            let addedLegacy = false;
+            (Array.isArray(this.proveedores) ? this.proveedores : []).forEach((prv, idx) => {
+                const catName = this._normalizarNombreCategoriaPRV(prv && prv.categoria);
+                if (catName && !existentes.has(catName.toLowerCase())) {
+                    existentes.add(catName.toLowerCase());
+                    lista.push({
+                        id: `PRVCAT-LEG-${idx + 1}-${catName.slice(0, 6).replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'CAT'}`,
+                        nombre: catName,
+                        icono: '🏷️',
+                        activo: true,
+                        sync_status: 'local',
+                        last_modified_at: nowIso,
+                        device_id: devId
+                    });
+                    addedLegacy = true;
+                }
+            });
+
+            this.categoriasProveedores = lista;
+            try {
+                localStorage.setItem('viasa_categorias_proveedores_v1', JSON.stringify(lista));
+            } catch (_) {}
+
+            if ((loadedFromServer || addedLegacy) && window.ViasaStorage) {
+                await this._persistirCategoriasLocalmente(lista, { syncedWithServer: loadedFromServer && !addedLegacy });
+            }
+
+            this.renderSelectCategoriasProveedor();
+            return lista;
+        },
+
+        renderSelectCategoriasProveedor(valorPreferido = null, { fromRemote = false } = {}) {
+            const select = document.getElementById('prv-categoria');
+            if (!select) return;
+
+            const prevValue = this._normalizarNombreCategoriaPRV(select.value);
+            const prevOption = select.selectedOptions && select.selectedOptions[0];
+            const prevCatId = prevOption && prevOption.dataset ? (prevOption.dataset.catId || '') : '';
+
+            const lista = Array.isArray(this.categoriasProveedores) ? this.categoriasProveedores : [];
+            const optionsHtml = [
+                '<option value="">-- Seleccionar categoría --</option>',
+                ...lista.map((c) => {
+                    const nom = this._normalizarNombreCategoriaPRV(c && c.nombre);
+                    const safeNom = this._escapeHtmlPOS(nom);
+                    const safeId = this._escapeHtmlPOS(c && c.id ? c.id : '');
+                    const ico = c && c.icono ? `${this._escapeHtmlPOS(c.icono)} ` : '';
+                    return `<option value="${safeNom}" data-cat-id="${safeId}">${ico}${safeNom}</option>`;
+                })
+            ].join('');
+            select.innerHTML = optionsHtml;
+
+            let targetValue = '';
+            if (valorPreferido !== null && valorPreferido !== undefined) {
+                targetValue = this._normalizarNombreCategoriaPRV(valorPreferido);
+            } else if (prevValue) {
+                const matchByName = lista.find((c) => this._normalizarNombreCategoriaPRV(c && c.nombre).toLowerCase() === prevValue.toLowerCase());
+                if (matchByName) {
+                    targetValue = this._normalizarNombreCategoriaPRV(matchByName.nombre);
+                } else if (fromRemote && prevCatId) {
+                    const matchById = lista.find((c) => String(c.id) === String(prevCatId));
+                    targetValue = matchById ? this._normalizarNombreCategoriaPRV(matchById.nombre) : '';
+                }
+            }
+
+            if (targetValue) {
+                const exact = lista.find((c) => this._normalizarNombreCategoriaPRV(c && c.nombre).toLowerCase() === targetValue.toLowerCase());
+                select.value = exact ? this._normalizarNombreCategoriaPRV(exact.nombre) : '';
+            } else {
+                select.value = '';
+            }
+
+            this.actualizarEstadoBotonesCategoriaPRV();
+        },
+
+        actualizarEstadoBotonesCategoriaPRV() {
+            const select = document.getElementById('prv-categoria');
+            const btnEdit = document.getElementById('btn-prv-cat-edit');
+            const btnDel = document.getElementById('btn-prv-cat-del');
+            const hasSelection = Boolean(select && this._normalizarNombreCategoriaPRV(select.value));
+            if (btnEdit) btnEdit.disabled = !hasSelection;
+            if (btnDel) btnDel.disabled = !hasSelection;
+        },
+
+        async sincronizarUICategoriasProveedores({ fromRemote = false } = {}) {
+            try {
+                if (window.ViasaStorage) {
+                    const latestCats = await window.ViasaStorage.obtenerColeccion('categorias_proveedores');
+                    if (Array.isArray(latestCats)) {
+                        this.categoriasProveedores = latestCats;
+                    }
+                    const latestPrvs = await window.ViasaStorage.obtenerColeccion('proveedores');
+                    if (Array.isArray(latestPrvs) && latestPrvs.length > 0) {
+                        this.proveedores = latestPrvs;
+                    }
+                }
+            } catch (_) {}
+
+            this.renderSelectCategoriasProveedor(null, { fromRemote });
+            if (document.getElementById('proveedores-content') && typeof this.renderProveedores === 'function') {
+                this.renderProveedores();
+            }
+        },
+
+        _buscarCategoriaPorNombrePRV(nombre) {
+            const targetKey = this._normalizarNombreCategoriaPRV(nombre).toLowerCase();
+            if (!targetKey) return null;
+            return (this.categoriasProveedores || []).find(
+                (c) => this._normalizarNombreCategoriaPRV(c && c.nombre).toLowerCase() === targetKey
+            ) || null;
+        },
+
+        _contarProveedoresActivosPorCategoria(nombre) {
+            const targetKey = this._normalizarNombreCategoriaPRV(nombre).toLowerCase();
+            if (!targetKey) return [];
+            return (Array.isArray(this.proveedores) ? this.proveedores : []).filter((prv) => {
+                if (!prv || typeof prv !== 'object') return false;
+                if (prv.activo === false) return false;
+                if (String(prv.estado || '').trim().toLowerCase() === 'inactivo') return false;
+                return this._normalizarNombreCategoriaPRV(prv.categoria).toLowerCase() === targetKey;
+            });
+        },
+
+        abrirModalCategoriaProveedor(modo = 'agregar') {
+            const modal = document.getElementById('modal-prv-categoria-crud');
+            const titleEl = document.getElementById('prv-cat-modal-title');
+            const iconEl = document.getElementById('prv-cat-modal-icon');
+            const modeInput = document.getElementById('prv-cat-crud-mode');
+            const idInput = document.getElementById('prv-cat-crud-id');
+            const formFields = document.getElementById('prv-cat-form-fields');
+            const nameInput = document.getElementById('prv-cat-crud-nombre');
+            const crudError = document.getElementById('prv-cat-crud-error');
+            const delPanel = document.getElementById('prv-cat-delete-panel');
+            const delMsg = document.getElementById('prv-cat-delete-msg');
+            const delWarning = document.getElementById('prv-cat-delete-warning');
+            const delError = document.getElementById('prv-cat-delete-error');
+            const btnSave = document.getElementById('btn-prv-cat-crud-save');
+            const btnConfirmDel = document.getElementById('btn-prv-cat-confirm-delete');
+            const select = document.getElementById('prv-categoria');
+            if (!modal) return;
+
+            if (crudError) { crudError.style.display = 'none'; crudError.textContent = ''; }
+            if (delError) { delError.style.display = 'none'; delError.textContent = ''; }
+            if (delWarning) { delWarning.style.display = 'none'; delWarning.innerHTML = ''; }
+            if (modeInput) modeInput.value = modo;
+
+            if (modo === 'agregar') {
+                if (titleEl) titleEl.textContent = 'Nueva Categoría de Proveedor';
+                if (iconEl) { iconEl.className = 'fa-solid fa-plus-circle'; iconEl.style.color = '#2E5B2E'; }
+                if (idInput) idInput.value = '';
+                if (formFields) formFields.style.display = 'block';
+                if (delPanel) delPanel.style.display = 'none';
+                if (btnSave) { btnSave.style.display = 'inline-flex'; btnSave.disabled = false; }
+                if (btnConfirmDel) btnConfirmDel.style.display = 'none';
+                if (nameInput) {
+                    nameInput.value = '';
+                    nameInput.disabled = false;
+                }
+                modal.classList.add('active');
+                setTimeout(() => nameInput && nameInput.focus(), 40);
+                return;
+            }
+
+            const selectedName = this._normalizarNombreCategoriaPRV(select ? select.value : '');
+            if (!selectedName) {
+                if (typeof this.mostrarNotificacionToast === 'function') {
+                    this.mostrarNotificacionToast('Seleccione primero una categoría en el listado.', 'warning');
+                }
+                return;
+            }
+
+            const catObj = this._buscarCategoriaPorNombrePRV(selectedName);
+            const catId = catObj ? catObj.id : '';
+
+            if (modo === 'modificar') {
+                if (titleEl) titleEl.textContent = 'Modificar Categoría';
+                if (iconEl) { iconEl.className = 'fa-solid fa-pen-to-square'; iconEl.style.color = '#6B4226'; }
+                if (idInput) idInput.value = catId;
+                if (formFields) formFields.style.display = 'block';
+                if (delPanel) delPanel.style.display = 'none';
+                if (btnSave) { btnSave.style.display = 'inline-flex'; btnSave.disabled = false; }
+                if (btnConfirmDel) btnConfirmDel.style.display = 'none';
+                if (nameInput) {
+                    nameInput.value = catObj ? catObj.nombre : selectedName;
+                    nameInput.disabled = false;
+                }
+                modal.classList.add('active');
+                setTimeout(() => {
+                    if (nameInput) {
+                        nameInput.focus();
+                        nameInput.select();
+                    }
+                }, 40);
+                return;
+            }
+
+            if (modo === 'eliminar') {
+                const displayNombre = catObj ? catObj.nombre : selectedName;
+                if (titleEl) titleEl.textContent = 'Eliminar Categoría';
+                if (iconEl) { iconEl.className = 'fa-solid fa-trash-can'; iconEl.style.color = '#8B2E2E'; }
+                if (idInput) idInput.value = catId;
+                if (formFields) formFields.style.display = 'none';
+                if (delPanel) delPanel.style.display = 'block';
+                if (btnSave) btnSave.style.display = 'none';
+                if (btnConfirmDel) btnConfirmDel.style.display = 'inline-flex';
+
+                if (delMsg) {
+                    delMsg.textContent = `¿Está seguro de eliminar la categoría '${displayNombre}'?`;
+                }
+
+                const activosUsando = this._contarProveedoresActivosPorCategoria(displayNombre);
+                if (activosUsando.length > 0) {
+                    const ejemplos = activosUsando.slice(0, 3).map((p) => this._escapeHtmlPOS(p.nombreEmpresa || p.id)).join(', ');
+                    const extra = activosUsando.length > 3 ? ` y ${activosUsando.length - 3} más` : '';
+                    if (delWarning) {
+                        delWarning.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> No se puede eliminar porque está asignada a <strong>${activosUsando.length}</strong> proveedor(es) activo(s): ${ejemplos}${extra}. Reasigne primero esos proveedores.`;
+                        delWarning.style.display = 'block';
+                    }
+                    if (btnConfirmDel) btnConfirmDel.disabled = true;
+                } else {
+                    if (delWarning) delWarning.style.display = 'none';
+                    if (btnConfirmDel) btnConfirmDel.disabled = false;
+                }
+
+                modal.classList.add('active');
+            }
+        },
+
+        cerrarModalCategoriaProveedor() {
+            const modal = document.getElementById('modal-prv-categoria-crud');
+            if (modal) modal.classList.remove('active');
+        },
+
+        async guardarCategoriaProveedor(e) {
+            if (e) e.preventDefault();
+            const mode = (document.getElementById('prv-cat-crud-mode') || {}).value || 'agregar';
+            if (mode === 'eliminar') return;
+
+            const catId = (document.getElementById('prv-cat-crud-id') || {}).value || '';
+            const nameInput = document.getElementById('prv-cat-crud-nombre');
+            const errorBox = document.getElementById('prv-cat-crud-error');
+            const btnSave = document.getElementById('btn-prv-cat-crud-save');
+
+            const showInlineError = (msg) => {
+                if (errorBox) {
+                    errorBox.textContent = msg;
+                    errorBox.style.display = 'block';
+                }
+                if (nameInput) nameInput.focus();
+            };
+
+            if (errorBox) { errorBox.style.display = 'none'; errorBox.textContent = ''; }
+
+            const nombre = this._normalizarNombreCategoriaPRV(nameInput ? nameInput.value : '');
+            if (!nombre || nombre.length < 2 || nombre.length > 80) {
+                showInlineError('Ingrese un nombre válido de categoría (entre 2 y 80 caracteres).');
+                return;
+            }
+
+            const nombreKey = nombre.toLowerCase();
+            const nowIso = new Date().toISOString();
+            const devId = this._getDeviceIdPRV();
+
+            if (mode === 'agregar') {
+                const duplicado = (this.categoriasProveedores || []).find(
+                    (c) => this._normalizarNombreCategoriaPRV(c && c.nombre).toLowerCase() === nombreKey
+                );
+                if (duplicado) {
+                    showInlineError(`Ya existe la categoría "${duplicado.nombre}".`);
+                    return;
+                }
+
+                if (btnSave) btnSave.disabled = true;
+                try {
+                    const apiRes = await this._apiProviderCategories('POST', '', {
+                        nombre,
+                        icono: '🏷️',
+                        device_id: devId
+                    });
+
+                    if (apiRes.supported && !apiRes.ok) {
+                        showInlineError((apiRes.data && apiRes.data.error) || 'No se pudo crear la categoría en el servidor.');
+                        return;
+                    }
+
+                    let nuevaLista = Array.isArray(this.categoriasProveedores) ? [...this.categoriasProveedores] : [];
+                    let nuevaCat = null;
+                    if (apiRes.supported && apiRes.ok && apiRes.data && apiRes.data.category) {
+                        nuevaCat = apiRes.data.category;
+                        nuevaLista = Array.isArray(apiRes.data.categories) ? apiRes.data.categories : [...nuevaLista, nuevaCat];
+                    } else {
+                        nuevaCat = {
+                            id: `PRVCAT-${Date.now().toString(36).toUpperCase()}`,
+                            nombre,
+                            icono: '🏷️',
+                            activo: true,
+                            last_modified_at: nowIso,
+                            device_id: devId,
+                            sync_status: 'pending'
+                        };
+                        nuevaLista.push(nuevaCat);
+                    }
+
+                    await this._persistirCategoriasLocalmente(nuevaLista, {
+                        syncedWithServer: Boolean(apiRes.supported && apiRes.ok),
+                        events: [{
+                            store: 'categorias_proveedores',
+                            op: 'upsert',
+                            recordId: nuevaCat.id,
+                            record: nuevaCat,
+                            last_modified_at: nuevaCat.last_modified_at || nowIso,
+                            device_id: devId
+                        }]
+                    });
+
+                    this.renderSelectCategoriasProveedor(nuevaCat.nombre);
+                    if (document.getElementById('proveedores-content') && typeof this.renderProveedores === 'function') {
+                        this.renderProveedores();
+                    }
+                    this.cerrarModalCategoriaProveedor();
+                    if (window.ViasaAudio) window.ViasaAudio.playClick();
+                    if (typeof this.mostrarNotificacionToast === 'function') {
+                        this.mostrarNotificacionToast(`✅ Categoría "${nuevaCat.nombre}" agregada y seleccionada.`, 'success');
+                    }
+                } finally {
+                    if (btnSave) btnSave.disabled = false;
+                }
+                return;
+            }
+
+            if (mode === 'modificar') {
+                const idx = (this.categoriasProveedores || []).findIndex((c) => String(c.id) === String(catId));
+                const currentCat = idx >= 0 ? this.categoriasProveedores[idx] : null;
+                if (!currentCat) {
+                    showInlineError('No se encontró la categoría seleccionada para modificar.');
+                    return;
+                }
+
+                const duplicado = (this.categoriasProveedores || []).find(
+                    (c) => String(c.id) !== String(currentCat.id) &&
+                           this._normalizarNombreCategoriaPRV(c && c.nombre).toLowerCase() === nombreKey
+                );
+                if (duplicado) {
+                    showInlineError(`Ya existe otra categoría con el nombre "${duplicado.nombre}".`);
+                    return;
+                }
+
+                const oldName = this._normalizarNombreCategoriaPRV(currentCat.nombre);
+                if (btnSave) btnSave.disabled = true;
+                try {
+                    const apiRes = await this._apiProviderCategories('PUT', currentCat.id, {
+                        nombre,
+                        icono: currentCat.icono || '🏷️',
+                        device_id: devId
+                    });
+
+                    if (apiRes.supported && !apiRes.ok) {
+                        showInlineError((apiRes.data && apiRes.data.error) || 'No se pudo modificar la categoría en el servidor.');
+                        return;
+                    }
+
+                    let nextList = [...this.categoriasProveedores];
+                    let updatedCat = {
+                        ...currentCat,
+                        nombre,
+                        last_modified_at: nowIso,
+                        device_id: devId,
+                        sync_status: (apiRes.supported && apiRes.ok) ? 'synced' : 'pending'
+                    };
+                    if (apiRes.supported && apiRes.ok && apiRes.data && apiRes.data.category) {
+                        updatedCat = apiRes.data.category;
+                        nextList = Array.isArray(apiRes.data.categories) ? apiRes.data.categories : nextList;
+                    } else {
+                        nextList[idx] = updatedCat;
+                    }
+
+                    // Cascada en proveedores locales si cambió el nombre
+                    const syncEvents = [{
+                        store: 'categorias_proveedores',
+                        op: 'upsert',
+                        recordId: updatedCat.id,
+                        record: updatedCat,
+                        last_modified_at: updatedCat.last_modified_at || nowIso,
+                        device_id: devId
+                    }];
+
+                    if (oldName.toLowerCase() !== updatedCat.nombre.toLowerCase() && Array.isArray(this.proveedores)) {
+                        const prvAfectados = [];
+                        this.proveedores = this.proveedores.map((prv) => {
+                            if (prv && this._normalizarNombreCategoriaPRV(prv.categoria).toLowerCase() === oldName.toLowerCase()) {
+                                const updPrv = {
+                                    ...prv,
+                                    categoria: updatedCat.nombre,
+                                    last_modified_at: nowIso,
+                                    device_id: devId,
+                                    sync_status: (apiRes.supported && apiRes.ok) ? 'synced' : 'pending'
+                                };
+                                prvAfectados.push(updPrv);
+                                syncEvents.push({
+                                    store: 'proveedores',
+                                    op: 'upsert',
+                                    recordId: updPrv.id,
+                                    record: updPrv,
+                                    last_modified_at: nowIso,
+                                    device_id: devId
+                                });
+                                return updPrv;
+                            }
+                            return prv;
+                        });
+
+                        if (prvAfectados.length > 0 && window.ViasaStorage) {
+                            const serverCascadedAll = Boolean(
+                                apiRes.supported && apiRes.ok && apiRes.data &&
+                                Number(apiRes.data.updatedProvidersCount || 0) >= prvAfectados.length
+                            );
+                            for (const p of prvAfectados) {
+                                await window.ViasaStorage.guardarRegistro('proveedores', p, { fromRemoteSync: serverCascadedAll });
+                            }
+                            if (serverCascadedAll && window.ViasaCloudDataSync && typeof window.ViasaCloudDataSync._actualizarHashLocal === 'function') {
+                                window.ViasaCloudDataSync._actualizarHashLocal('proveedores', this.proveedores);
+                            }
+                        }
+                    }
+
+                    if (this._normalizarNombreCategoriaPRV(this.filtroCategoriaPRV).toLowerCase() === oldName.toLowerCase()) {
+                        this.filtroCategoriaPRV = updatedCat.nombre;
+                    }
+
+                    await this._persistirCategoriasLocalmente(nextList, {
+                        syncedWithServer: Boolean(apiRes.supported && apiRes.ok),
+                        events: syncEvents
+                    });
+
+                    this.renderSelectCategoriasProveedor(updatedCat.nombre);
+                    if (document.getElementById('proveedores-content') && typeof this.renderProveedores === 'function') {
+                        this.renderProveedores();
+                    }
+                    this.cerrarModalCategoriaProveedor();
+                    if (window.ViasaAudio) window.ViasaAudio.playClick();
+                    if (typeof this.mostrarNotificacionToast === 'function') {
+                        this.mostrarNotificacionToast(`✏️ Categoría actualizada a "${updatedCat.nombre}".`, 'success');
+                    }
+                } finally {
+                    if (btnSave) btnSave.disabled = false;
+                }
+            }
+        },
+
+        async confirmarEliminarCategoriaProveedor() {
+            const catId = (document.getElementById('prv-cat-crud-id') || {}).value || '';
+            const delWarning = document.getElementById('prv-cat-delete-warning');
+            const delError = document.getElementById('prv-cat-delete-error');
+            const btnConfirmDel = document.getElementById('btn-prv-cat-confirm-delete');
+            const select = document.getElementById('prv-categoria');
+
+            if (delError) { delError.style.display = 'none'; delError.textContent = ''; }
+
+            let targetCat = (this.categoriasProveedores || []).find((c) => String(c.id) === String(catId));
+            if (!targetCat && select && select.value) {
+                targetCat = this._buscarCategoriaPorNombrePRV(select.value);
+            }
+            if (!targetCat) {
+                this.cerrarModalCategoriaProveedor();
+                return;
+            }
+
+            const activosUsando = this._contarProveedoresActivosPorCategoria(targetCat.nombre);
+            if (activosUsando.length > 0) {
+                const ejemplos = activosUsando.slice(0, 3).map((p) => this._escapeHtmlPOS(p.nombreEmpresa || p.id)).join(', ');
+                if (delWarning) {
+                    delWarning.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> No se puede eliminar porque está asignada a <strong>${activosUsando.length}</strong> proveedor(es) activo(s): ${ejemplos}. Reasigne primero esos proveedores.`;
+                    delWarning.style.display = 'block';
+                }
+                if (btnConfirmDel) btnConfirmDel.disabled = true;
+                return;
+            }
+
+            if (btnConfirmDel) btnConfirmDel.disabled = true;
+            try {
+                const apiRes = await this._apiProviderCategories('DELETE', targetCat.id);
+                if (apiRes.supported && !apiRes.ok) {
+                    if (apiRes.data && apiRes.data.inUse && delWarning) {
+                        delWarning.textContent = apiRes.data.error || 'Categoría en uso por proveedores activos.';
+                        delWarning.style.display = 'block';
+                    } else if (delError) {
+                        delError.textContent = (apiRes.data && apiRes.data.error) || 'No se pudo eliminar la categoría en el servidor.';
+                        delError.style.display = 'block';
+                    }
+                    return;
+                }
+
+                const nowIso = new Date().toISOString();
+                const devId = this._getDeviceIdPRV();
+                const nextList = (apiRes.supported && apiRes.ok && apiRes.data && Array.isArray(apiRes.data.categories))
+                    ? apiRes.data.categories
+                    : (this.categoriasProveedores || []).filter((c) => String(c.id) !== String(targetCat.id));
+
+                await this._persistirCategoriasLocalmente(nextList, {
+                    syncedWithServer: Boolean(apiRes.supported && apiRes.ok),
+                    events: [{
+                        store: 'categorias_proveedores',
+                        op: 'delete',
+                        recordId: targetCat.id,
+                        last_modified_at: nowIso,
+                        device_id: devId
+                    }]
+                });
+
+                if (this._normalizarNombreCategoriaPRV(this.filtroCategoriaPRV).toLowerCase() === this._normalizarNombreCategoriaPRV(targetCat.nombre).toLowerCase()) {
+                    this.filtroCategoriaPRV = 'todas';
+                }
+
+                this.renderSelectCategoriasProveedor('');
+                if (document.getElementById('proveedores-content') && typeof this.renderProveedores === 'function') {
+                    this.renderProveedores();
+                }
+                this.cerrarModalCategoriaProveedor();
+                if (window.ViasaAudio) window.ViasaAudio.playClick();
+                if (typeof this.mostrarNotificacionToast === 'function') {
+                    this.mostrarNotificacionToast(`🗑️ Categoría "${targetCat.nombre}" eliminada correctamente.`, 'info');
+                }
+            } finally {
+                if (btnConfirmDel) btnConfirmDel.disabled = false;
+            }
         },
 
         cerrarModalProveedor() {
@@ -9694,11 +10859,14 @@
 
         async guardarProveedor(e) {
             if (e) e.preventDefault();
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== ''), ensureUniqueId: (x, p) => x || `${p}-${Date.now()}`, isDuplicateValue: () => false, titleFallback: (a, ...b) => a || b.find(Boolean) || 'Sin nombre (Completar datos)' };
 
-            const id = document.getElementById('prv-id').value || `PRV-${Date.now().toString().slice(-4)}`;
-            const rif = document.getElementById('prv-rif').value.trim();
-            const nombreEmpresa = document.getElementById('prv-nombre').value.trim();
-            const contacto = document.getElementById('prv-contacto').value.trim();
+            const idInput = (document.getElementById('prv-id')?.value || '').trim();
+            const isEdit = Boolean(idInput && (this.proveedores || []).some(p => p.id === idInput));
+            const id = G.ensureUniqueId(idInput, 'PRV');
+            const rif = (document.getElementById('prv-rif')?.value || '').trim();
+            const nombreEmpresa = (document.getElementById('prv-nombre')?.value || '').trim();
+            const contacto = (document.getElementById('prv-contacto')?.value || '').trim();
             const logo = (document.getElementById('prv-logo-base64') ? document.getElementById('prv-logo-base64').value : '') || '';
 
             // 3 Teléfonos de la Empresa Proveedora
@@ -9710,17 +10878,25 @@
             const telefonoRep1 = (document.getElementById('prv-telefono-rep-1') ? document.getElementById('prv-telefono-rep-1').value.trim() : '');
             const telefonoRep2 = (document.getElementById('prv-telefono-rep-2') ? document.getElementById('prv-telefono-rep-2').value.trim() : '');
 
-            const categoria = document.getElementById('prv-categoria').value;
-            const direccion = document.getElementById('prv-direccion').value.trim();
-            const diasCredito = parseInt(document.getElementById('prv-dias-credito').value, 10) || 0;
-            const pagoMovil = document.getElementById('prv-pagomovil').value.trim();
-            const calificacion = parseFloat(document.getElementById('prv-calificacion').value) || 5.0;
-            const notas = document.getElementById('prv-notas').value.trim();
+            const categoria = (document.getElementById('prv-categoria')?.value || '').trim();
+            const direccion = (document.getElementById('prv-direccion')?.value || '').trim();
+            const rawDias = document.getElementById('prv-dias-credito')?.value;
+            const diasCredito = Math.max(0, parseInt(G.safeNum(rawDias, 0), 10) || 0);
+            const payPayload = (window.ViasaProviderPaymentMethodsEngine && typeof window.ViasaProviderPaymentMethodsEngine.getExportPayload === 'function')
+                ? window.ViasaProviderPaymentMethodsEngine.getExportPayload()
+                : { payment_methods: [], pagoMovil: (document.getElementById('prv-pagomovil')?.value || '').trim(), bancoPago: (document.getElementById('prv-pagomovil')?.value || '').trim() };
+            const pagoMovil = payPayload.pagoMovil || (document.getElementById('prv-pagomovil')?.value || '').trim();
+            const calificacion = G.safeNum(document.getElementById('prv-calificacion')?.value, 5.0);
+            const notas = (document.getElementById('prv-notas')?.value || '').trim();
 
-            const telefonoPrincipal = telefonoEmpresa1 || telefonoRep1 || '';
+            const telefonoPrincipal = telefonoEmpresa1 || telefonoRep1 || telefonoEmpresa2 || telefonoRep2 || '';
 
-            if (!rif || !nombreEmpresa || !telefonoPrincipal) {
-                alert('⚠️ Complete los campos obligatorios: RIF, Nombre de la Empresa y al menos un Teléfono de contacto (Empresa o Representante).');
+            if (!isEdit && !G.hasAnyValue(rif, nombreEmpresa, contacto, logo, telefonoEmpresa1, telefonoEmpresa2, telefonoEmpresa3, telefonoRep1, telefonoRep2, categoria, direccion, diasCredito, payPayload.payment_methods, pagoMovil, notas, (calificacion !== 5.0 ? calificacion : ''))) {
+                alert(G.EMPTY_RECORD_MSG);
+                return;
+            }
+            if (rif && G.isDuplicateValue(this.proveedores, 'rif', rif, id)) {
+                alert(`⚠️ El RIF "${rif}" ya está registrado en otro proveedor.`);
                 return;
             }
 
@@ -9741,7 +10917,10 @@
                 direccion,
                 diasCredito,
                 pagoMovil,
-                bancoPago: pagoMovil,
+                bancoPago: payPayload.bancoPago || pagoMovil,
+                bancoNombre: payPayload.bancoNombre || '',
+                cuentaBancaria: payPayload.cuentaBancaria || '',
+                payment_methods: Array.isArray(payPayload.payment_methods) ? payPayload.payment_methods : [],
                 calificacion,
                 notas,
                 monedasAceptadas: ['USD', 'VES', 'COP'],
@@ -9755,13 +10934,17 @@
             }
 
             await window.ViasaStorage.guardarRegistro('proveedores', proveedorObj);
+            if (window.ViasaProviderPaymentMethodsEngine && typeof window.ViasaProviderPaymentMethodsEngine.syncProviderMethodsAfterSave === 'function') {
+                await window.ViasaProviderPaymentMethodsEngine.syncProviderMethodsAfterSave(proveedorObj);
+            }
             await this.cargarProveedores();
 
             this.cerrarModalProveedor();
             this.renderProveedores();
 
             if (window.ViasaAudio) window.ViasaAudio.playCashChime();
-            alert(`✅ Proveedor "${nombreEmpresa}" guardado con éxito en VIASA System.`);
+            const labelAlert = (window.ViasaFormGuard ? window.ViasaFormGuard.titleFallback(nombreEmpresa, rif, telefonoPrincipal) : (nombreEmpresa || rif || 'Sin nombre'));
+            alert(`✅ Proveedor "${labelAlert}" guardado con éxito en VIASA System.`);
         },
 
         async eliminarProveedor(id) {
@@ -11048,29 +12231,32 @@
         },
 
         async confirmarCrearNuevoInsumoProveedorOC() {
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== ''), ensureUniqueId: (x, p) => x || `${p}-${Date.now()}`, isDuplicateValue: () => false };
             const prvId = document.getElementById('oc-proveedor-id').value;
             const prv = (this.proveedores || []).find(p => p.id === prvId);
             if (!prv) return;
 
             const nombre = document.getElementById('oc-nuevo-nombre').value.trim();
-            const categoria = document.getElementById('oc-nuevo-categoria').value;
-            const unidad = document.getElementById('oc-nuevo-unidad').value;
-            const codigo = document.getElementById('oc-nuevo-codigo').value.trim() || `MP-${Date.now().toString().slice(-4)}`;
-            const costoUSD = parseFloat(document.getElementById('oc-nuevo-costo').value) || 1.00;
+            const categoria = document.getElementById('oc-nuevo-categoria').value || '';
+            const unidad = document.getElementById('oc-nuevo-unidad').value || '';
+            const codigoRaw = document.getElementById('oc-nuevo-codigo').value.trim();
+            const rawCosto = document.getElementById('oc-nuevo-costo').value;
+            const costoUSD = Math.max(0, G.safeNum(rawCosto, 0));
 
-            if (!nombre) {
-                alert('⚠️ Ingrese el nombre del nuevo producto/rubro.');
+            if (!G.hasAnyValue(nombre, codigoRaw, costoUSD)) {
+                alert(G.EMPTY_RECORD_MSG);
                 return;
             }
 
-            const codigoExiste = (this.materiaPrima || []).some(m => m.id.toLowerCase() === codigo.toLowerCase());
-            if (codigoExiste) {
-                alert(`⚠️ El código de insumo "${codigo}" ya existe en el inventario. Ingrese un código diferente.`);
+            if (codigoRaw && G.isDuplicateValue(this.materiaPrima, m => m.sku || m.id, codigoRaw, null)) {
+                alert(`⚠️ El código de insumo "${codigoRaw}" ya existe en el inventario. Ingrese un código diferente.`);
                 return;
             }
+            const codigo = G.ensureUniqueId(codigoRaw, 'MP');
 
             const nuevoMP = {
                 id: codigo,
+                sku: codigoRaw,
                 nombre,
                 categoria,
                 unidad,
@@ -11208,10 +12394,10 @@
 
             for (const tr of rows) {
                 const sel = tr.querySelector('.oc-item-select');
-                const qty = parseFloat(tr.querySelector('.oc-item-qty').value) || 0;
-                const cost = parseFloat(tr.querySelector('.oc-item-cost').value) || 0;
+                const qty = Math.max(0, parseFloat(tr.querySelector('.oc-item-qty')?.value) || 0);
+                const cost = Math.max(0, parseFloat(tr.querySelector('.oc-item-cost')?.value) || 0);
 
-                if (sel && sel.value && qty > 0) {
+                if (sel && sel.value) {
                     const mpId = sel.value;
                     const mp = (this.materiaPrima || []).find(m => m.id === mpId);
                     const subtotal = qty * cost;
@@ -11240,8 +12426,8 @@
                 }
             }
 
-            if (items.length === 0) {
-                alert('⚠️ Ingrese al menos una materia prima con cantidad mayor a 0 para guardar la orden.');
+            if (items.length === 0 && !fechaEntrega && !prv) {
+                alert(window.ViasaFormGuard ? window.ViasaFormGuard.EMPTY_RECORD_MSG : 'Ingresa al menos un dato para guardar el registro');
                 return;
             }
 
@@ -11301,10 +12487,10 @@
 
             for (const tr of rows) {
                 const sel = tr.querySelector('.oc-item-select');
-                const qty = parseFloat(tr.querySelector('.oc-item-qty').value) || 0;
-                const cost = parseFloat(tr.querySelector('.oc-item-cost').value) || 0;
+                const qty = Math.max(0, parseFloat(tr.querySelector('.oc-item-qty')?.value) || 0);
+                const cost = Math.max(0, parseFloat(tr.querySelector('.oc-item-cost')?.value) || 0);
 
-                if (sel && qty > 0) {
+                if (sel && sel.value) {
                     const mpId = sel.value;
                     const mp = (this.materiaPrima || []).find(m => m.id === mpId);
                     const subtotal = qty * cost;
@@ -11333,8 +12519,8 @@
                 }
             }
 
-            if (items.length === 0) {
-                alert('⚠️ Debe agregar al menos una materia prima a la orden de compra.');
+            if (items.length === 0 && !fechaEntrega && !prv) {
+                alert(window.ViasaFormGuard ? window.ViasaFormGuard.EMPTY_RECORD_MSG : 'Ingresa al menos un dato para guardar el registro');
                 return;
             }
 
@@ -11572,13 +12758,13 @@
             const cxp = this.cuentasPorPagar.find(c => c.id === cxpId);
             if (!cxp) return;
 
-            const montoUSD = parseFloat(document.getElementById('pago-cxp-monto-usd').value) || 0;
+            const montoUSD = Math.max(0, (window.ViasaFormGuard ? window.ViasaFormGuard.safeNum(document.getElementById('pago-cxp-monto-usd').value, 0) : (parseFloat(document.getElementById('pago-cxp-monto-usd').value) || 0)));
             const metodoPago = document.getElementById('pago-cxp-metodo').value;
             const referencia = document.getElementById('pago-cxp-referencia').value.trim();
             const banco = document.getElementById('pago-cxp-banco').value.trim();
 
-            if (montoUSD <= 0) {
-                alert('⚠️ Ingrese un monto de pago válido mayor a 0.');
+            if (window.ViasaFormGuard ? !window.ViasaFormGuard.hasAnyValue(montoUSD, referencia, banco) : (montoUSD <= 0 && !referencia && !banco)) {
+                alert(window.ViasaFormGuard ? window.ViasaFormGuard.EMPTY_RECORD_MSG : 'Ingresa al menos un dato para guardar el registro');
                 return;
             }
 
@@ -11782,15 +12968,20 @@
             const container = document.getElementById('crm-content');
             if (!container) return;
 
+            const esc = (s) => this._escapeHtmlPOS(String(s ?? ''));
+            const G = window.ViasaFormGuard || { titleFallback: (a, ...b) => a || b.find(Boolean) || 'Sin nombre (Completar datos)' };
+            const clientesList = Array.isArray(this.clientes) ? this.clientes : [];
+            const tasa = Number(this.tasaBCV) || 0;
+
             // 1. KPIs del Módulo 5
-            const totalClientes = this.clientes.length;
-            const sociosClub = this.clientes.filter(c => (c.puntosClub || 0) > 0).length;
-            const saldoTotalWalletUSD = this.clientes.reduce((acc, c) => acc + (c.saldoWalletUSD || 0), 0);
-            const saldoTotalWalletBs = saldoTotalWalletUSD * this.tasaBCV;
-            const encargosActivos = this.pedidosEspeciales.filter(e => e.estado !== 'Entregado').length;
+            const totalClientes = clientesList.length;
+            const sociosClub = clientesList.filter(c => (Number(c?.puntosClub) || 0) > 0).length;
+            const saldoTotalWalletUSD = clientesList.reduce((acc, c) => acc + (Number(c?.saldoWalletUSD) || 0), 0);
+            const saldoTotalWalletBs = saldoTotalWalletUSD * tasa;
+            const encargosActivos = (this.pedidosEspeciales || []).filter(e => e?.estado !== 'Entregado').length;
             const correosTotal = (this.mensajesCorreoCRM || []).length;
-            const correosNoLeidos = (this.mensajesCorreoCRM || []).filter(m => !m.leido).length;
-            const cuentasActivas = (this.cuentasCorreo || []).filter(c => c.activo).length;
+            const correosNoLeidos = (this.mensajesCorreoCRM || []).filter(m => !m?.leido).length;
+            const cuentasActivas = (this.cuentasCorreo || []).filter(c => c?.activo).length;
 
             // 2. Encabezado del Módulo con KPIs
             let html = `
@@ -11862,20 +13053,29 @@
             // SUB-PESTAÑA 1: DIRECTORIO DE CLIENTES CRM
             // ==============================================================
             if (this.subViewCRM === 'clientes') {
-                let lista = this.clientes;
+                let lista = Array.isArray(this.clientes) ? this.clientes : [];
 
                 if (this.filtroTipoCRM !== 'todos') {
-                    lista = lista.filter(c => c.tipo === this.filtroTipoCRM);
+                    lista = lista.filter(c => c?.tipo === this.filtroTipoCRM);
                 }
 
                 if (this.filtroBusquedaCRM) {
-                    lista = lista.filter(c => 
-                        (c.nombre || '').toLowerCase().includes(this.filtroBusquedaCRM) ||
-                        (c.documento || '').toLowerCase().includes(this.filtroBusquedaCRM) ||
-                        (c.telefono || '').toLowerCase().includes(this.filtroBusquedaCRM) ||
-                        (c.email || '').toLowerCase().includes(this.filtroBusquedaCRM) ||
-                        (c.preferenciasNotas || '').toLowerCase().includes(this.filtroBusquedaCRM)
-                    );
+                    const q = String(this.filtroBusquedaCRM || '').toLowerCase();
+                    lista = lista.filter(c => {
+                        const payText = Array.isArray(c?.payment_methods)
+                            ? c.payment_methods.map(m => `${m?.typeLabel || m?.type || ''} ${m?.summary || ''}`).join(' ')
+                            : '';
+                        return String(c?.nombre || '').toLowerCase().includes(q) ||
+                            String(c?.documento || '').toLowerCase().includes(q) ||
+                            String(c?.tipo_cliente || c?.taxpayer_type || '').toLowerCase().includes(q) ||
+                            String(c?.telefono || '').toLowerCase().includes(q) ||
+                            String(c?.email || '').toLowerCase().includes(q) ||
+                            String(c?.representante_nombre || '').toLowerCase().includes(q) ||
+                            String(c?.representante_telefono_1 || '').toLowerCase().includes(q) ||
+                            String(c?.representante_telefono_2 || '').toLowerCase().includes(q) ||
+                            payText.toLowerCase().includes(q) ||
+                            String(c?.preferenciasNotas || '').toLowerCase().includes(q);
+                    });
                 }
 
                 const tiposDisponibles = ['todos', 'Consumidor Frecuente', 'Cliente Corporativo', 'Mayorista / Revendedor', 'VIP / Embajador Viasa'];
@@ -11885,7 +13085,7 @@
                     <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 14px; margin-bottom: 16px;">
                         <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
                             <div style="flex: 1; min-width: 260px;">
-                                <input type="text" class="pos-search-input" placeholder="🔍 Buscar cliente por nombre, cédula, RIF, teléfono o notas..." value="${this.filtroBusquedaCRM}" oninput="ViasaApp.filtrarCRM(this.value)" style="width: 100%;">
+                                <input type="text" class="pos-search-input" placeholder="🔍 Buscar cliente por nombre, cédula, RIF, teléfono o notas..." value="${esc(this.filtroBusquedaCRM || '')}" oninput="ViasaApp.filtrarCRM(this.value)" style="width: 100%;">
                             </div>
                             <div>
                                 <button type="button" class="btn-gold" onclick="ViasaApp.abrirModalCliente()">
@@ -11916,91 +13116,139 @@
                                 <div style="color: var(--text-secondary); font-size: 0.95rem;">No se encontraron clientes con los filtros seleccionados.</div>
                             </div>
                         ` : lista.map(cli => {
-                            const tipoCls = cli.tipo ? cli.tipo.toLowerCase().replace(/[^a-z0-9]/g, '') : 'frecuente';
+                            const segTxt = String(cli?.tipo || '').trim();
+                            const tipoCls = segTxt ? segTxt.toLowerCase().replace(/[^a-z0-9]/g, '') : 'frecuente';
                             const badgeCls = tipoCls.includes('corporativo') ? 'corporativo' : (tipoCls.includes('mayorista') ? 'mayorista' : (tipoCls.includes('vip') ? 'vip' : 'frecuente'));
-                            const saldoBs = ((cli.saldoWalletUSD || 0) * this.tasaBCV).toFixed(2);
-                            const telWhatsapp = cli.telefono ? cli.telefono.replace(/\D/g, '') : '';
-                            const wsUrl = telWhatsapp ? `https://api.whatsapp.com/send?phone=58${telWhatsapp.startsWith('0') ? telWhatsapp.slice(1) : telWhatsapp}` : '#';
+                            const tipoCliente = String(cli?.tipo_cliente || cli?.taxpayer_type || '').trim();
+                            const isSPE = Boolean(cli?.esAgenteRetencionSPE || tipoCliente === 'Contribuyente Especial' || tipoCliente === 'Sujeto Pasivo Especial');
+                            const repNombre = String(cli?.representante_nombre || '').trim();
+                            const repTels = [cli?.representante_telefono_1, cli?.representante_telefono_2].map(t => String(t || '').trim()).filter(Boolean);
+                            const payMethods = Array.isArray(cli?.payment_methods) ? cli.payment_methods : [];
+                            const saldoUSD = Number(cli?.saldoWalletUSD || 0);
+                            const saldoBs = (saldoUSD * tasa).toFixed(2);
+                            const puntosClub = parseInt(cli?.puntosClub || 0, 10) || 0;
+                            const comprasTot = Number(cli?.comprasHistoricasTotalUSD || 0).toFixed(2);
+                            const telTxt = String(cli?.telefono || '').trim();
+                            const telWhatsapp = telTxt ? telTxt.replace(/\D/g, '') : '';
+                            const wsUrl = telWhatsapp ? `https://api.whatsapp.com/send?phone=58${telWhatsapp.startsWith('0') ? telWhatsapp.slice(1) : telWhatsapp}` : '';
+                            const emailTxt = String(cli?.email || '').trim();
+                            const dirTxt = String(cli?.direccion || '').trim();
+                            const cliNombre = G.titleFallback(cli?.nombre, cli?.documento, cli?.email);
+                            const cliDocHtml = cli?.documento ? esc(cli.documento) : '<span class="viasa-empty-placeholder">Por completar</span>';
+                            const cliSegHtml = segTxt ? esc(segTxt) : '<span class="viasa-empty-placeholder">Por completar</span>';
+                            const tipoClienteHtml = tipoCliente ? esc(tipoCliente) : '<span class="viasa-empty-placeholder">Por completar</span>';
 
                             return `
-                                <div class="crm-card">
+                                <div class="crm-card" data-cli-id="${esc(cli.id)}">
                                     <div class="crm-card-header">
                                         <div>
-                                            <div class="crm-cliente-nombre">${cli.nombre}</div>
-                                            <div class="crm-cliente-doc"><i class="fa-solid fa-id-card"></i> ${cli.documento || cli.id}</div>
+                                            <div class="crm-cliente-nombre">${esc(cliNombre)}</div>
+                                            <div class="crm-cliente-doc"><i class="fa-solid fa-id-card"></i> ${cliDocHtml}</div>
                                         </div>
                                         <span class="crm-badge-tipo ${badgeCls}">
-                                            ${cli.tipo || 'Consumidor'}
+                                            ${cliSegHtml}
                                         </span>
                                     </div>
 
                                     <div class="crm-card-body">
+                                        <div class="crm-tax-row">
+                                            <span class="crm-tax-badge ${isSPE ? 'is-spe' : ''}" title="Condición Tributaria / Fiscal SENIAT">
+                                                <i class="fa-solid fa-file-invoice"></i> ${tipoClienteHtml}
+                                            </span>
+                                            ${isSPE ? `
+                                                <span class="crm-spe-flag" title="Identificado para cruce de Retenciones IVA recibidas en Módulo SENIAT">
+                                                    <i class="fa-solid fa-shield-halved"></i> Agente Retención SPE
+                                                </span>
+                                            ` : ''}
+                                        </div>
+
                                         <div class="crm-info-item">
                                             <i class="fa-solid fa-phone" style="color: #38bdf8;"></i>
                                             <span>
-                                                ${cli.telefono ? `<a href="${wsUrl}" target="_blank" style="color:#38bdf8; text-decoration:none;" title="Abrir WhatsApp">${cli.telefono} <i class="fa-brands fa-whatsapp" style="color:#22c55e;"></i></a>` : 'Sin teléfono'}
+                                                ${telTxt && wsUrl
+                                                    ? `<a href="${esc(wsUrl)}" target="_blank" style="color:#38bdf8; text-decoration:none;" title="Abrir WhatsApp">${esc(telTxt)} <i class="fa-brands fa-whatsapp" style="color:#22c55e;"></i></a>`
+                                                    : '<button type="button" class="viasa-action-disabled" disabled style="background:transparent; border:none; padding:0; font-size:inherit; color:inherit;" title="Sin teléfono registrado"><span class="viasa-empty-placeholder">Por completar</span> <i class="fa-brands fa-whatsapp"></i></button>'}
                                             </span>
                                         </div>
-                                        ${cli.email ? `
-                                            <div class="crm-info-item">
-                                                <i class="fa-solid fa-envelope" style="color: #a78bfa;"></i>
-                                                <span style="word-break: break-all;">${cli.email}</span>
+                                        <div class="crm-info-item">
+                                            <i class="fa-solid fa-envelope" style="color: #a78bfa;"></i>
+                                            ${emailTxt
+                                                ? `<a href="mailto:${esc(emailTxt)}" style="color:inherit; text-decoration:none; word-break: break-all;" title="Enviar correo">${esc(emailTxt)}</a>`
+                                                : '<button type="button" class="viasa-action-disabled" disabled style="background:transparent; border:none; padding:0; font-size:inherit; color:inherit;" title="Sin correo registrado"><span class="viasa-empty-placeholder">Por completar</span></button>'}
+                                        </div>
+                                        <div class="crm-info-item">
+                                            <i class="fa-solid fa-location-dot" style="color: #f87171;"></i>
+                                            <span>${dirTxt ? esc(dirTxt) : '<span class="viasa-empty-placeholder">Por completar</span>'}</span>
+                                        </div>
+
+                                        ${(repNombre || repTels.length > 0) ? `
+                                            <div class="crm-rep-summary">
+                                                <div class="crm-rep-summary-title"><i class="fa-solid fa-user-tie"></i> Vendedor / Representante</div>
+                                                <div><strong>${repNombre ? esc(repNombre) : '<span class="viasa-empty-placeholder">Por completar</span>'}</strong>${repTels.length > 0 ? ` &bull; ${esc(repTels.join(' / '))}` : ''}</div>
                                             </div>
                                         ` : ''}
-                                        ${cli.direccion ? `
-                                            <div class="crm-info-item">
-                                                <i class="fa-solid fa-location-dot" style="color: #f87171;"></i>
-                                                <span>${cli.direccion}</span>
+
+                                        ${payMethods.length > 0 ? `
+                                            <div class="crm-pay-summary">
+                                                <div class="crm-pay-summary-title"><i class="fa-solid fa-money-check-dollar"></i> Métodos de Pago (${payMethods.length})</div>
+                                                <div class="crm-pay-chip-list">
+                                                    ${payMethods.map(pm => `
+                                                        <div class="crm-pay-chip">
+                                                            <span class="crm-pay-chip-type">${esc(pm?.typeLabel || pm?.type || 'Pago')}</span>
+                                                            <span>${esc(pm?.summary || '')}</span>
+                                                        </div>
+                                                    `).join('')}
+                                                </div>
                                             </div>
                                         ` : ''}
 
                                         <!-- Chips de Saldo Wallet y Puntos Club -->
                                         <div class="crm-chips-container">
                                             <div class="crm-wallet-chip" title="Saldo disponible en Billetera Digital">
-                                                <i class="fa-solid fa-wallet"></i> Wallet: <strong>$${(cli.saldoWalletUSD || 0).toFixed(2)}</strong> <small>(Bs. ${saldoBs})</small>
+                                                <i class="fa-solid fa-wallet"></i> Wallet: <strong>$${saldoUSD.toFixed(2)}</strong> <small>(Bs. ${saldoBs})</small>
                                             </div>
                                             <div class="crm-points-chip" title="Puntos acumulados en Club Viasa">
-                                                <i class="fa-solid fa-award"></i> <strong>${cli.puntosClub || 0}</strong> Puntos Club
+                                                <i class="fa-solid fa-award"></i> <strong>${puntosClub}</strong> Puntos Club
                                             </div>
                                         </div>
 
                                         <!-- Productos Favoritos / Notas Gastronómicas -->
-                                        ${cli.productosFavoritos && cli.productosFavoritos.length > 0 ? `
+                                        ${cli?.productosFavoritos && cli.productosFavoritos.length > 0 ? `
                                             <div style="margin-top: 8px;">
                                                 <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700; margin-bottom: 4px;">PRODUCTOS FAVORITOS:</div>
                                                 <div style="display: flex; gap: 4px; flex-wrap: wrap;">
-                                                    ${cli.productosFavoritos.map(fav => `<span style="background:#1e293b; color:#cbd5e1; border:1px solid #334155; font-size:0.72rem; padding:2px 6px; border-radius:4px;">${fav}</span>`).join('')}
+                                                    ${cli.productosFavoritos.map(fav => `<span style="background:#1e293b; color:#cbd5e1; border:1px solid #334155; font-size:0.72rem; padding:2px 6px; border-radius:4px;">${esc(fav)}</span>`).join('')}
                                                 </div>
                                             </div>
                                         ` : ''}
 
-                                        ${cli.preferenciasNotas ? `
+                                        ${cli?.preferenciasNotas ? `
                                             <div style="margin-top: 8px; background: rgba(0,0,0,0.25); border-left: 3px solid var(--accent-wheat); padding: 6px 8px; border-radius: 4px; font-size: 0.76rem; color: #e2e8f0; font-style: italic;">
-                                                <i class="fa-solid fa-utensils" style="color:var(--accent-wheat); margin-right:4px;"></i> "${cli.preferenciasNotas}"
+                                                <i class="fa-solid fa-utensils" style="color:var(--accent-wheat); margin-right:4px;"></i> "${esc(cli.preferenciasNotas)}"
                                             </div>
                                         ` : ''}
 
                                         <div style="margin-top: 8px; font-size: 0.73rem; color: var(--text-muted); display: flex; justify-content: space-between;">
                                             <span>Compras Acumuladas:</span>
-                                            <strong style="color: var(--accent-wheat);">$${(cli.comprasHistoricasTotalUSD || 0).toFixed(2)} USD</strong>
+                                            <strong style="color: var(--accent-wheat);">$${comprasTot} USD</strong>
                                         </div>
                                     </div>
 
                                     <!-- Barra de Acciones del Cliente -->
                                     <div class="crm-card-actions">
-                                        <button type="button" class="btn-sm-action" onclick="ViasaApp.abrirModalWallet('${cli.id}')" style="background:#064e3b; color:#6ee7b7; border-color:#059669;" title="Recargar Billetera Wallet">
+                                        <button type="button" class="btn-sm-action" onclick="ViasaApp.abrirModalWallet('${esc(cli.id)}')" style="background:#064e3b; color:#6ee7b7; border-color:#059669;" title="Recargar Billetera Wallet">
                                             <i class="fa-solid fa-wallet"></i> Recargar
                                         </button>
-                                        <button type="button" class="btn-sm-action" onclick="ViasaApp.abrirModalCanjePuntos('${cli.id}')" style="background:#78350f; color:#fef08a; border-color:#d97706;" title="Canjear Puntos Club">
+                                        <button type="button" class="btn-sm-action" onclick="ViasaApp.abrirModalCanjePuntos('${esc(cli.id)}')" style="background:#78350f; color:#fef08a; border-color:#d97706;" title="Canjear Puntos Club">
                                             <i class="fa-solid fa-award"></i> Canjear
                                         </button>
-                                        <button type="button" class="btn-sm-action" onclick="ViasaApp.abrirModalPedidoEspecial(null, '${cli.id}')" style="background:#831843; color:#fbcfe8; border-color:#db2777;" title="Agendar Encargo Especial">
+                                        <button type="button" class="btn-sm-action" onclick="ViasaApp.abrirModalPedidoEspecial(null, '${esc(cli.id)}')" style="background:#831843; color:#fbcfe8; border-color:#db2777;" title="Agendar Encargo Especial">
                                             <i class="fa-solid fa-cake-candles"></i> Encargo
                                         </button>
-                                        <button type="button" class="btn-sm-action" onclick="ViasaApp.abrirModalCliente('${cli.id}')" title="Editar Perfil">
+                                        <button type="button" class="btn-sm-action" onclick="ViasaApp.abrirModalCliente('${esc(cli.id)}')" title="Editar Perfil">
                                             <i class="fa-solid fa-pen-to-square"></i>
                                         </button>
-                                        <button type="button" class="btn-sm-action danger" onclick="ViasaApp.eliminarCliente('${cli.id}')" title="Eliminar Cliente">
+                                        <button type="button" class="btn-sm-action danger" onclick="ViasaApp.eliminarCliente('${esc(cli.id)}')" title="Eliminar Cliente">
                                             <i class="fa-solid fa-trash-can"></i>
                                         </button>
                                     </div>
@@ -12471,26 +13719,47 @@
             const inputNombre = document.getElementById('cli-nombre');
             const inputDoc = document.getElementById('cli-documento');
             const inputTipo = document.getElementById('cli-tipo');
+            const inputTipoCliente = document.getElementById('cli-tipo-cliente');
             const inputTel = document.getElementById('cli-telefono');
             const inputEmail = document.getElementById('cli-email');
             const inputDir = document.getElementById('cli-direccion');
+            const inputRepNombre = document.getElementById('cli-rep-nombre');
+            const inputRepTel1 = document.getElementById('cli-rep-telefono-1');
+            const inputRepTel2 = document.getElementById('cli-rep-telefono-2');
             const inputWallet = document.getElementById('cli-wallet-saldo');
             const inputPuntos = document.getElementById('cli-puntos');
             const inputPref = document.getElementById('cli-preferencias');
 
-            if (cliId) {
-                const cli = this.clientes.find(c => c.id === cliId);
-                if (!cli) return;
+            const cli = cliId ? this.clientes.find(c => c.id === cliId) : null;
+            if (cliId && !cli) return;
+
+            if (cli) {
                 if (title) title.textContent = 'Editar Cliente CRM';
                 if (inputId) inputId.value = cli.id;
                 if (inputNombre) inputNombre.value = cli.nombre || '';
                 if (inputDoc) inputDoc.value = cli.documento || cli.rif || '';
-                if (inputTipo) inputTipo.value = cli.tipo || 'Consumidor Frecuente';
+                if (inputTipo) inputTipo.value = cli.tipo !== undefined ? String(cli.tipo || '') : 'Consumidor Frecuente';
+                const tipoFiscal = cli.tipo_cliente !== undefined
+                    ? String(cli.tipo_cliente || '')
+                    : (cli.taxpayer_type !== undefined ? String(cli.taxpayer_type || '') : 'Contribuyente Ordinario');
+                if (inputTipoCliente) {
+                    const hasOpt = Array.from(inputTipoCliente.options).some(o => o.value === tipoFiscal);
+                    if (!hasOpt && tipoFiscal) {
+                        const opt = document.createElement('option');
+                        opt.value = tipoFiscal;
+                        opt.textContent = tipoFiscal;
+                        inputTipoCliente.appendChild(opt);
+                    }
+                    inputTipoCliente.value = tipoFiscal;
+                }
                 if (inputTel) inputTel.value = cli.telefono || '';
                 if (inputEmail) inputEmail.value = cli.email || '';
                 if (inputDir) inputDir.value = cli.direccion || '';
-                if (inputWallet) inputWallet.value = (cli.saldoWalletUSD || 0).toFixed(2);
-                if (inputPuntos) inputPuntos.value = cli.puntosClub || 0;
+                if (inputRepNombre) inputRepNombre.value = cli.representante_nombre || '';
+                if (inputRepTel1) inputRepTel1.value = cli.representante_telefono_1 || '';
+                if (inputRepTel2) inputRepTel2.value = cli.representante_telefono_2 || '';
+                if (inputWallet) inputWallet.value = (Number(cli.saldoWalletUSD) || 0).toFixed(2);
+                if (inputPuntos) inputPuntos.value = parseInt(cli.puntosClub, 10) || 0;
                 if (inputPref) inputPref.value = cli.preferenciasNotas || '';
             } else {
                 if (title) title.textContent = 'Registrar Nuevo Cliente CRM';
@@ -12498,12 +13767,23 @@
                 if (inputNombre) inputNombre.value = '';
                 if (inputDoc) inputDoc.value = '';
                 if (inputTipo) inputTipo.value = 'Consumidor Frecuente';
+                if (inputTipoCliente) inputTipoCliente.value = 'Contribuyente Ordinario';
                 if (inputTel) inputTel.value = '';
                 if (inputEmail) inputEmail.value = '';
                 if (inputDir) inputDir.value = '';
+                if (inputRepNombre) inputRepNombre.value = '';
+                if (inputRepTel1) inputRepTel1.value = '';
+                if (inputRepTel2) inputRepTel2.value = '';
                 if (inputWallet) inputWallet.value = '0.00';
                 if (inputPuntos) inputPuntos.value = '0';
                 if (inputPref) inputPref.value = '';
+            }
+
+            const bodyEl = modal.querySelector('.viasa-modal-body');
+            if (bodyEl) bodyEl.scrollTop = 0;
+
+            if (window.ViasaClientPaymentMethodsEngine && typeof window.ViasaClientPaymentMethodsEngine.loadForClient === 'function') {
+                window.ViasaClientPaymentMethodsEngine.loadForClient(cli || null);
             }
 
             modal.classList.add('active');
@@ -12511,28 +13791,73 @@
         },
 
         cerrarModalCliente() {
+            if (typeof window.closeClientPaymentDeleteModal === 'function') {
+                window.closeClientPaymentDeleteModal();
+            }
+            if (typeof window.closeClientPaymentModal === 'function') {
+                window.closeClientPaymentModal();
+            }
             const modal = document.getElementById('modal-cliente');
             if (modal) modal.classList.remove('active');
         },
 
         async guardarCliente(e) {
             if (e) e.preventDefault();
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== ''), ensureUniqueId: (x, p) => x || `${p}-${Date.now()}`, isDuplicateValue: () => false, titleFallback: (a, ...b) => a || b.find(Boolean) || 'Sin nombre (Completar datos)' };
 
             const inputId = document.getElementById('cli-id');
             const inputNombre = document.getElementById('cli-nombre');
             const inputDoc = document.getElementById('cli-documento');
             const inputTipo = document.getElementById('cli-tipo');
+            const inputTipoCliente = document.getElementById('cli-tipo-cliente');
             const inputTel = document.getElementById('cli-telefono');
             const inputEmail = document.getElementById('cli-email');
             const inputDir = document.getElementById('cli-direccion');
+            const inputRepNombre = document.getElementById('cli-rep-nombre');
+            const inputRepTel1 = document.getElementById('cli-rep-telefono-1');
+            const inputRepTel2 = document.getElementById('cli-rep-telefono-2');
             const inputWallet = document.getElementById('cli-wallet-saldo');
             const inputPuntos = document.getElementById('cli-puntos');
             const inputPref = document.getElementById('cli-preferencias');
 
             const idExistente = inputId ? inputId.value.trim() : '';
-            const nuevoId = idExistente || `CLI-${Date.now().toString().slice(-4)}`;
+            const isEdit = Boolean(idExistente && (this.clientes || []).some(c => c.id === idExistente));
+            const nuevoId = G.ensureUniqueId(idExistente, 'CLI');
+
+            const nombre = inputNombre ? inputNombre.value.trim() : '';
+            const documento = inputDoc ? inputDoc.value.trim() : '';
+            const tipo = inputTipo ? inputTipo.value : '';
+            const tipoCliente = inputTipoCliente ? inputTipoCliente.value : '';
+            const telefono = inputTel ? inputTel.value.trim() : '';
+            const email = inputEmail ? inputEmail.value.trim() : '';
+            const direccion = inputDir ? inputDir.value.trim() : '';
+            const repNombre = inputRepNombre ? inputRepNombre.value.trim() : '';
+            const repTel1 = inputRepTel1 ? inputRepTel1.value.trim() : '';
+            const repTel2 = inputRepTel2 ? inputRepTel2.value.trim() : '';
+            const saldoWalletUSD = G.safeNum(inputWallet ? inputWallet.value : 0, 0);
+            const puntosClub = parseInt(G.safeNum(inputPuntos ? inputPuntos.value : 0, 0), 10) || 0;
+            const preferenciasNotas = inputPref ? inputPref.value.trim() : '';
 
             let cliObj = idExistente ? this.clientes.find(c => c.id === idExistente) : null;
+            const paymentMethods = (window.ViasaClientPaymentMethodsEngine && typeof window.ViasaClientPaymentMethodsEngine.getCurrentMethods === 'function')
+                ? window.ViasaClientPaymentMethodsEngine.getCurrentMethods()
+                : (cliObj && Array.isArray(cliObj.payment_methods) ? cliObj.payment_methods : []);
+
+            if (!isEdit && !G.hasAnyValue(
+                nombre, documento, telefono, email, direccion,
+                repNombre, repTel1, repTel2, preferenciasNotas, paymentMethods,
+                saldoWalletUSD, puntosClub,
+                (tipo && tipo !== 'Consumidor Frecuente' ? tipo : ''),
+                (tipoCliente && tipoCliente !== 'Contribuyente Ordinario' ? tipoCliente : '')
+            )) {
+                alert(G.EMPTY_RECORD_MSG);
+                return;
+            }
+            if (documento && G.isDuplicateValue(this.clientes, c => c.documento || c.rif, documento, nuevoId)) {
+                alert(`⚠️ La Cédula/RIF "${documento}" ya está registrada en otro cliente.`);
+                return;
+            }
+
             if (!cliObj) {
                 cliObj = {
                     id: nuevoId,
@@ -12542,23 +13867,38 @@
                 };
             }
 
-            cliObj.nombre = inputNombre ? inputNombre.value.trim() : '';
-            cliObj.documento = inputDoc ? inputDoc.value.trim() : '';
-            cliObj.tipo = inputTipo ? inputTipo.value : 'Consumidor Frecuente';
-            cliObj.telefono = inputTel ? inputTel.value.trim() : '';
-            cliObj.email = inputEmail ? inputEmail.value.trim() : '';
-            cliObj.direccion = inputDir ? inputDir.value.trim() : '';
-            cliObj.saldoWalletUSD = parseFloat(inputWallet ? inputWallet.value : 0) || 0;
-            cliObj.puntosClub = parseInt(inputPuntos ? inputPuntos.value : 0) || 0;
-            cliObj.preferenciasNotas = inputPref ? inputPref.value.trim() : '';
+            cliObj.nombre = nombre;
+            cliObj.documento = documento;
+            cliObj.tipo = tipo;
+            cliObj.tipo_cliente = tipoCliente;
+            cliObj.taxpayer_type = tipoCliente;
+            cliObj.esAgenteRetencionSPE = (tipoCliente === 'Contribuyente Especial' || tipoCliente === 'Sujeto Pasivo Especial');
+            cliObj.telefono = telefono;
+            cliObj.email = email;
+            cliObj.direccion = direccion;
+            cliObj.representante_nombre = repNombre;
+            cliObj.representante_telefono_1 = repTel1;
+            cliObj.representante_telefono_2 = repTel2;
+            cliObj.payment_methods = paymentMethods;
+            cliObj.saldoWalletUSD = saldoWalletUSD;
+            cliObj.puntosClub = puntosClub;
+            cliObj.preferenciasNotas = preferenciasNotas;
+            cliObj.updatedAt = new Date().toISOString();
+            cliObj.last_modified_at = cliObj.updatedAt;
 
             await window.ViasaStorage.guardarRegistro('clientes', cliObj);
+            if (window.ViasaClientPaymentMethodsEngine && typeof window.ViasaClientPaymentMethodsEngine.syncClientMethodsAfterSave === 'function') {
+                await window.ViasaClientPaymentMethodsEngine.syncClientMethodsAfterSave(cliObj);
+            }
             await this.cargarClientes();
 
             this.cerrarModalCliente();
             this.renderCRM();
+            if (window.ViasaContabilidadEngine && window.ViasaContabilidadEngine.activeView === 'retenciones_spe' && typeof window.ViasaContabilidadEngine.render === 'function') {
+                window.ViasaContabilidadEngine.render();
+            }
             if (window.ViasaAudio) window.ViasaAudio.playCashChime();
-            alert(`✅ Cliente "${cliObj.nombre}" guardado con éxito.`);
+            alert(`✅ Cliente "${G.titleFallback(cliObj.nombre, cliObj.documento, cliObj.telefono)}" guardado con éxito.`);
         },
 
         async eliminarCliente(cliId) {
@@ -12567,8 +13907,14 @@
 
             if (confirm(`¿Está seguro de eliminar al cliente "${cli.nombre}" del sistema?`)) {
                 await window.ViasaStorage.eliminarRegistro('clientes', cliId);
+                if (window.ViasaClientPaymentMethodsEngine && typeof window.ViasaClientPaymentMethodsEngine.deleteAllForClient === 'function') {
+                    await window.ViasaClientPaymentMethodsEngine.deleteAllForClient(cliId);
+                }
                 await this.cargarClientes();
                 this.renderCRM();
+                if (window.ViasaContabilidadEngine && window.ViasaContabilidadEngine.activeView === 'retenciones_spe' && typeof window.ViasaContabilidadEngine.render === 'function') {
+                    window.ViasaContabilidadEngine.render();
+                }
                 if (window.ViasaAudio) window.ViasaAudio.playClick();
             }
         },
@@ -12630,14 +13976,13 @@
             const cli = this.clientes.find(c => c.id === cliId);
             if (!cli) return;
 
-            const montoRecarga = parseFloat(inputMonto ? inputMonto.value : 0);
-            if (isNaN(montoRecarga) || montoRecarga <= 0) {
-                alert('⚠️ Ingresa un monto de recarga válido mayor a $0.00 USD.');
+            const montoRecarga = Math.max(0, (window.ViasaFormGuard ? window.ViasaFormGuard.safeNum(inputMonto ? inputMonto.value : 0, 0) : (parseFloat(inputMonto ? inputMonto.value : 0) || 0)));
+            const metodo = inputMetodo ? inputMetodo.value : 'Pago Móvil';
+            const referencia = inputRef ? inputRef.value.trim() : '';
+            if (window.ViasaFormGuard && !window.ViasaFormGuard.hasAnyValue(montoRecarga, referencia)) {
+                alert(window.ViasaFormGuard.EMPTY_RECORD_MSG);
                 return;
             }
-
-            const metodo = inputMetodo ? inputMetodo.value : 'Pago Móvil';
-            const referencia = inputRef ? inputRef.value.trim() : 'N/A';
             const saldoAnterior = cli.saldoWalletUSD || 0;
             const nuevoSaldo = saldoAnterior + montoRecarga;
 
@@ -12842,25 +14187,24 @@
             const selectMetodo = document.getElementById('enc-metodo-abono');
             const inputNotas = document.getElementById('enc-notas-cocina');
 
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== '') };
             const cliId = selectCli ? selectCli.value : '';
-            const cli = this.clientes.find(c => c.id === cliId);
-            if (!cli) {
-                alert('⚠️ Seleccione un cliente válido.');
-                return;
-            }
+            const cli = this.clientes.find(c => c.id === cliId) || null;
+            const total = Math.max(0, G.safeNum(inputTotal ? inputTotal.value : 0, 0));
+            const abono = Math.max(0, G.safeNum(inputAbono ? inputAbono.value : 0, 0));
+            const idExistente = inputId ? inputId.value.trim() : '';
+            const descVal = inputDesc ? inputDesc.value.trim() : '';
+            const notasVal = inputNotas ? inputNotas.value.trim() : '';
 
-            const total = parseFloat(inputTotal ? inputTotal.value : 0);
-            const abono = parseFloat(inputAbono ? inputAbono.value : 0);
-
-            if (isNaN(total) || total <= 0) {
-                alert('⚠️ Ingrese un monto total válido para el encargo.');
+            if (!idExistente && !G.hasAnyValue(cliId, descVal, notasVal, total, abono, inputFecha?.value)) {
+                alert(G.EMPTY_RECORD_MSG);
                 return;
             }
 
             const metodoAbono = selectMetodo ? selectMetodo.value : 'Pago Móvil';
             
             // Si el abono es con Wallet Viasa, verificar saldo y debitar
-            if (metodoAbono === 'Wallet Viasa' && abono > 0) {
+            if (cli && metodoAbono === 'Wallet Viasa' && abono > 0) {
                 if ((cli.saldoWalletUSD || 0) < abono) {
                     alert(`⚠️ Saldo insuficiente en Wallet. El cliente tiene $${(cli.saldoWalletUSD || 0).toFixed(2)} USD y el anticipo es de $${abono.toFixed(2)} USD.`);
                     return;
@@ -12870,18 +14214,17 @@
                 await this.cargarClientes();
             }
 
-            const idExistente = inputId ? inputId.value.trim() : '';
             const nuevoId = idExistente || `ENC-${Date.now().toString().slice(-4)}`;
             const saldoPendiente = Math.max(0, total - abono);
 
             const encargoObj = {
                 id: nuevoId,
-                clienteId: cli.id,
-                clienteNombre: cli.nombre,
-                clienteDoc: cli.documento || cli.rif || '',
-                telefono: cli.telefono || '',
+                clienteId: cli ? cli.id : '',
+                clienteNombre: cli ? cli.nombre : 'Cliente por asignar',
+                clienteDoc: cli ? (cli.documento || cli.rif || '') : '',
+                telefono: cli ? (cli.telefono || '') : '',
                 tipoEncargo: selectTipo ? selectTipo.value : 'Torta de Cumpleaños Personalizada',
-                descripcion: inputDesc ? inputDesc.value.trim() : '',
+                descripcion: descVal,
                 fechaPedido: new Date().toISOString(),
                 fechaEntrega: inputFecha ? inputFecha.value : '',
                 horaEntrega: inputHora ? inputHora.value : '09:00',
@@ -12891,7 +14234,7 @@
                 metodoAbono: metodoAbono,
                 referenciaAbono: 'ABONO-INI',
                 estado: idExistente ? (this.pedidosEspeciales.find(e => e.id === idExistente)?.estado || 'Pendiente') : 'Pendiente',
-                notasCocina: inputNotas ? inputNotas.value.trim() : '',
+                notasCocina: notasVal,
                 responsable: selectResp ? selectResp.value : 'Chef Pastelero'
             };
 
@@ -13174,18 +14517,19 @@
             const idExistente = document.getElementById('cuenta-correo-id').value;
             const email = document.getElementById('cuenta-correo-email').value.trim();
             const nombre = document.getElementById('cuenta-correo-nombre-remitente').value.trim();
-            const categoria = document.getElementById('cuenta-correo-categoria').value;
-            const color = document.getElementById('cuenta-correo-color').value;
+            const categoria = document.getElementById('cuenta-correo-categoria').value || '';
+            const color = document.getElementById('cuenta-correo-color').value || '#38bdf8';
             const imapHost = document.getElementById('cuenta-correo-imap-host').value.trim();
-            const imapPort = parseInt(document.getElementById('cuenta-correo-imap-port').value) || 993;
+            const imapPort = parseInt(document.getElementById('cuenta-correo-imap-port').value, 10) || 993;
             const smtpHost = document.getElementById('cuenta-correo-smtp-host').value.trim();
-            const smtpPort = parseInt(document.getElementById('cuenta-correo-smtp-port').value) || 465;
-            const usuario = document.getElementById('cuenta-correo-usuario').value.trim() || email;
+            const smtpPort = parseInt(document.getElementById('cuenta-correo-smtp-port').value, 10) || 465;
+            const rawUsuario = document.getElementById('cuenta-correo-usuario').value.trim();
+            const usuario = rawUsuario || email;
             const password = document.getElementById('cuenta-correo-password').value.trim();
             const esPredeterminada = document.getElementById('cuenta-correo-es-predeterminada').checked;
 
-            if (!email || !nombre) {
-                alert('Por favor complete la dirección de correo y el nombre/alias del remitente.');
+            if (!idExistente && !(window.ViasaFormGuard ? window.ViasaFormGuard.hasAnyValue(email, nombre, rawUsuario, password) : (email || nombre || rawUsuario))) {
+                alert(window.ViasaFormGuard ? window.ViasaFormGuard.EMPTY_RECORD_MSG : 'Ingresa al menos un dato para guardar el registro');
                 return;
             }
 
@@ -13825,12 +15169,13 @@
             const selectEmisor = document.getElementById('redactor-correo-cuenta-emisor');
             const emisorId = selectEmisor ? selectEmisor.value : null;
             const destinatario = document.getElementById('redactor-correo-destinatario').value.trim();
-            const destinatarioNombre = document.getElementById('redactor-correo-nombre-destinatario').value.trim() || destinatario;
+            const rawNombreDest = document.getElementById('redactor-correo-nombre-destinatario').value.trim();
+            const destinatarioNombre = rawNombreDest || destinatario;
             const asunto = document.getElementById('redactor-correo-asunto').value.trim();
             const cuerpo = document.getElementById('redactor-correo-cuerpo').value.trim();
 
-            if (!destinatario || !asunto || !cuerpo) {
-                alert('Por favor complete los campos obligatorios: Destinatario, Asunto y Cuerpo del Mensaje.');
+            if (window.ViasaFormGuard ? !window.ViasaFormGuard.hasAnyValue(destinatario, rawNombreDest, asunto, cuerpo, this.redactorTempAdjuntos) : (!destinatario && !asunto && !cuerpo)) {
+                alert(window.ViasaFormGuard ? window.ViasaFormGuard.EMPTY_RECORD_MSG : 'Ingresa al menos un dato para guardar el registro');
                 return;
             }
 
@@ -14058,13 +15403,13 @@
         async guardarPlantillaDesdeForm() {
             const idExistente = document.getElementById('form-plt-id').value.trim();
             const titulo = document.getElementById('form-plt-titulo').value.trim();
-            const categoria = document.getElementById('form-plt-categoria').value;
+            const categoria = document.getElementById('form-plt-categoria').value || '';
             const descripcion = document.getElementById('form-plt-descripcion').value.trim();
             const asunto = document.getElementById('form-plt-asunto').value.trim();
             const cuerpo = document.getElementById('form-plt-cuerpo').value.trim();
 
-            if (!titulo || !asunto || !cuerpo) {
-                alert('Por favor complete los campos obligatorios: Título, Asunto y Cuerpo.');
+            if (!idExistente && (window.ViasaFormGuard ? !window.ViasaFormGuard.hasAnyValue(titulo, descripcion, asunto, cuerpo) : (!titulo && !asunto && !cuerpo))) {
+                alert(window.ViasaFormGuard ? window.ViasaFormGuard.EMPTY_RECORD_MSG : 'Ingresa al menos un dato para guardar el registro');
                 return;
             }
 
@@ -15280,9 +16625,10 @@
                             </button>
                         </div>
                     ` : asientosFiltrados.map(asiento => {
-                        const fDate = new Date(asiento.fecha).toLocaleString('es-VE', { dateStyle: 'short', timeStyle: 'short' });
-                        const tipoClass = (asiento.tipo || 'ajuste').toLowerCase();
-                        const libroBadge = asiento.libroDestino || 'diario';
+                        const parsedD = asiento?.fecha ? new Date(asiento.fecha) : null;
+                        const fDate = parsedD && !isNaN(parsedD.getTime()) ? parsedD.toLocaleString('es-VE', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+                        const tipoClass = (asiento?.tipo || 'ajuste').toLowerCase();
+                        const libroBadge = asiento?.libroDestino || 'diario';
                         const libroLabels = {
                             diario: '📖 Diario',
                             ventas: '🛒 Ventas',
@@ -15290,28 +16636,30 @@
                             mermas: '🍞 Mermas',
                             egresos: '💸 Egresos'
                         };
+                        const estadoLabel = asiento?.cuadrado ? 'CUADRADO' : (asiento?.estado === 'BORRADOR' ? 'BORRADOR' : 'DESCUADRADO');
+                        const tasaAsiento = Number(asiento?.tasaBCV || this.tasaBCV || 0);
 
                         return `
                             <div class="asiento-card" style="background: var(--bg-card); border: 1.5px solid var(--border-color); border-radius: 12px; padding: 16px; margin-bottom: 18px; transition: all 0.2s ease;">
                                 <div class="asiento-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 12px;">
                                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                                         <span class="asiento-correlativo" style="font-family: monospace; font-size: 0.95rem; font-weight: 900; color: #93c5fd; background: rgba(59,130,246,0.15); padding: 3px 10px; border-radius: 6px; border: 1px solid rgba(59,130,246,0.3);">${asiento.id}</span>
-                                        <span class="asiento-tipo-badge ${tipoClass}" style="font-size: 0.75rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; text-transform: uppercase;">${asiento.tipo}</span>
+                                        <span class="asiento-tipo-badge ${tipoClass}" style="font-size: 0.75rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; text-transform: uppercase;">${asiento.tipo || 'Ajuste'}</span>
                                         <span style="font-size: 0.72rem; background: rgba(255,255,255,0.06); color: #cbd5e1; padding: 3px 8px; border-radius: 6px; font-weight: 700;">${libroLabels[libroBadge] || '📖 ' + libroBadge}</span>
                                         <span style="font-size: 0.78rem; color: var(--text-secondary);"><i class="fa-regular fa-clock"></i> ${fDate}</span>
                                     </div>
                                     <div style="display: flex; align-items: center; gap: 10px;">
-                                        ${asiento.documentoRef ? `<span style="font-size: 0.75rem; background: rgba(255,255,255,0.05); color: #94a3b8; padding: 3px 8px; border-radius: 4px; font-family: monospace;">Ref: ${asiento.documentoRef}</span>` : ''}
+                                        ${asiento.documentoRef ? `<span style="font-size: 0.75rem; background: rgba(255,255,255,0.05); color: #94a3b8; padding: 3px 8px; border-radius: 4px; font-family: monospace;">Ref: ${this._escapeHtmlPOS(asiento.documentoRef)}</span>` : ''}
                                         <span style="font-size: 0.75rem; font-weight: 800; color: ${asiento.cuadrado ? '#34d399' : '#f87171'}; background: ${asiento.cuadrado ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)'}; padding: 3px 10px; border-radius: 6px; border: 1px solid ${asiento.cuadrado ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'};">
-                                            <i class="fa-solid ${asiento.cuadrado ? 'fa-check-circle' : 'fa-triangle-exclamation'}"></i> ${asiento.cuadrado ? 'CUADRADO' : 'DESCUADRADO'}
+                                            <i class="fa-solid ${asiento.cuadrado ? 'fa-check-circle' : 'fa-triangle-exclamation'}"></i> ${estadoLabel}
                                         </span>
                                     </div>
                                 </div>
 
                                 <div style="font-size: 0.95rem; font-weight: 800; color: #f8fafc; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
                                     <div>
-                                        <i class="fa-solid fa-receipt" style="color: #fbbf24; margin-right: 6px;"></i> ${asiento.concepto}
-                                        ${asiento.usuario ? `<div style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 600; margin-top: 2px;">Registrado por: <strong style="color:#94a3b8;">${asiento.usuario}</strong></div>` : ''}
+                                        <i class="fa-solid fa-receipt" style="color: #fbbf24; margin-right: 6px;"></i> ${asiento.concepto ? this._escapeHtmlPOS(asiento.concepto) : '<span class="viasa-empty-placeholder">Por completar</span>'}
+                                        ${asiento.usuario ? `<div style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 600; margin-top: 2px;">Registrado por: <strong style="color:#94a3b8;">${this._escapeHtmlPOS(asiento.usuario)}</strong></div>` : ''}
                                     </div>
                                 </div>
 
@@ -15327,17 +16675,20 @@
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            ${asiento.partidas.map(p => `
+                                            ${(Array.isArray(asiento.partidas) ? asiento.partidas : []).map(p => {
+                                                const debeVal = Number(p?.debeUSD || 0);
+                                                const haberVal = Number(p?.haberUSD || 0);
+                                                return `
                                                 <tr style="border-bottom: 1px solid rgba(255,255,255,0.03);">
-                                                    <td style="font-family: monospace; font-weight: 800; color: #93c5fd; padding: 8px;">${p.cuentaCodigo}</td>
-                                                    <td style="padding: 8px; color: #cbd5e1;">${p.cuentaNombre}</td>
-                                                    <td class="debe-col" style="text-align: right; font-family: monospace; font-weight: 700; color: ${p.debeUSD > 0 ? '#38bdf8' : 'var(--text-secondary)'}; padding: 8px;">${p.debeUSD > 0 ? '$' + p.debeUSD.toFixed(2) : '-'}</td>
-                                                    <td class="haber-col" style="text-align: right; font-family: monospace; font-weight: 700; color: ${p.haberUSD > 0 ? '#fbbf24' : 'var(--text-secondary)'}; padding: 8px;">${p.haberUSD > 0 ? '$' + p.haberUSD.toFixed(2) : '-'}</td>
+                                                    <td style="font-family: monospace; font-weight: 800; color: #93c5fd; padding: 8px;">${p?.cuentaCodigo || '—'}</td>
+                                                    <td style="padding: 8px; color: #cbd5e1;">${p?.cuentaNombre || 'Por completar'}</td>
+                                                    <td class="debe-col" style="text-align: right; font-family: monospace; font-weight: 700; color: ${debeVal > 0 ? '#38bdf8' : 'var(--text-secondary)'}; padding: 8px;">${debeVal > 0 ? '$' + debeVal.toFixed(2) : '-'}</td>
+                                                    <td class="haber-col" style="text-align: right; font-family: monospace; font-weight: 700; color: ${haberVal > 0 ? '#fbbf24' : 'var(--text-secondary)'}; padding: 8px;">${haberVal > 0 ? '$' + haberVal.toFixed(2) : '-'}</td>
                                                     <td style="text-align: right; font-family: monospace; font-size: 0.78rem; color: var(--text-secondary); padding: 8px;">
-                                                        ${p.debeUSD > 0 ? 'Bs. ' + (p.debeUSD * (asiento.tasaBCV || this.tasaBCV)).toFixed(2) : 'Bs. ' + (p.haberUSD * (asiento.tasaBCV || this.tasaBCV)).toFixed(2)}
+                                                        ${debeVal > 0 ? 'Bs. ' + (debeVal * tasaAsiento).toFixed(2) : 'Bs. ' + (haberVal * tasaAsiento).toFixed(2)}
                                                     </td>
                                                 </tr>
-                                            `).join('')}
+                                            `; }).join('')}
                                             <tr class="asiento-total-row" style="background: rgba(30,41,59,0.7); font-weight: 900; border-top: 1.5px solid var(--border-color);">
                                                 <td colspan="2" style="text-align: right; color: var(--accent-wheat); padding: 8px;">TOTALES PARTIDA DOBLE:</td>
                                                 <td class="debe-col" style="text-align: right; color: #38bdf8; font-size: 0.92rem; font-family: monospace; padding: 8px;">$${asiento.totalDebeUSD.toFixed(2)}</td>
@@ -16865,20 +18216,14 @@
 
         async guardarAsientoManual(e) {
             if (e) e.preventDefault();
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeStr: (v) => String(v || '').trim(), safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== ''), ensureUniqueId: (x, p) => x || `${p}-${Date.now()}` };
 
             const editId = document.getElementById('asiento-id-edit')?.value || this.asientoEnEdicionId;
             const fecha = document.getElementById('asiento-fecha')?.value || new Date().toISOString().slice(0, 10);
             const tipo = document.getElementById('asiento-tipo')?.value || 'Ajuste';
             const libroDestino = document.getElementById('asiento-libro-destino')?.value || 'diario';
-            const docRef = document.getElementById('asiento-doc-ref')?.value.trim() || '';
-            const concepto = document.getElementById('asiento-concepto')?.value.trim() || '';
-
-            if (!concepto) {
-                alert('⚠️ Por favor ingrese el Concepto o Glosa del asiento contable.');
-                const el = document.getElementById('asiento-concepto');
-                if (el) el.focus();
-                return;
-            }
+            const docRef = G.safeStr(document.getElementById('asiento-doc-ref')?.value);
+            const concepto = G.safeStr(document.getElementById('asiento-concepto')?.value);
 
             const rows = document.querySelectorAll('#asiento-partidas-rows tr');
             const partidas = [];
@@ -16889,8 +18234,8 @@
                 const opt = select.options[select.selectedIndex];
                 const cCod = select.value;
                 const cNom = opt ? (opt.getAttribute('data-nombre') || opt.textContent.split('•')[1]?.trim() || opt.textContent.trim()) : 'Cuenta';
-                const debe = parseFloat(tr.querySelector('.asiento-debe-input')?.value) || 0;
-                const haber = parseFloat(tr.querySelector('.asiento-haber-input')?.value) || 0;
+                const debe = G.safeNum(tr.querySelector('.asiento-debe-input')?.value, 0);
+                const haber = G.safeNum(tr.querySelector('.asiento-haber-input')?.value, 0);
 
                 if (debe > 0 || haber > 0) {
                     partidas.push({
@@ -16902,19 +18247,18 @@
                 }
             });
 
-            if (partidas.length < 2) {
-                alert('⚠️ Debe ingresar al menos dos partidas contables con montos mayores a cero.');
+            if (!editId && !G.hasAnyValue(concepto, docRef, partidas)) {
+                alert(G.EMPTY_RECORD_MSG);
+                const el = document.getElementById('asiento-concepto');
+                if (el) el.focus();
                 return;
             }
 
             const totDebe = partidas.reduce((acc, p) => acc + p.debeUSD, 0);
             const totHaber = partidas.reduce((acc, p) => acc + p.haberUSD, 0);
             const diff = Math.abs(totDebe - totHaber);
-
-            if (diff >= 0.01 || totDebe <= 0) {
-                alert(`⛔ El asiento contable debe estar exactamente cuadrado (Debe: $${totDebe.toFixed(2)} vs Haber: $${totHaber.toFixed(2)}).`);
-                return;
-            }
+            const cuadrado = partidas.length >= 2 && diff < 0.01 && totDebe > 0;
+            const estado = cuadrado ? 'CUADRADO' : 'BORRADOR';
 
             const tasa = this.tasaBCV || 36.85;
             const currentUser = (window.ViasaAuth && window.ViasaAuth.getCurrentUser()) || { nombreCompleto: 'Master Senior (Contador)', username: 'master' };
@@ -16931,7 +18275,7 @@
                         concepto,
                         tipo,
                         libroDestino,
-                        documentoRef: docRef || this.asientosContables[idx].documentoRef,
+                        documentoRef: docRef !== '' ? docRef : (this.asientosContables[idx].documentoRef || ''),
                         partidas: partidas.map(p => ({
                             cuentaCodigo: p.cuentaCodigo,
                             cuentaNombre: p.cuentaNombre,
@@ -16945,7 +18289,8 @@
                         totalDebeBs: parseFloat((totDebe * tasa).toFixed(2)),
                         totalHaberBs: parseFloat((totHaber * tasa).toFixed(2)),
                         tasaBCV: tasa,
-                        cuadrado: true,
+                        cuadrado,
+                        estado,
                         usuarioModificacion: currentUser.nombreCompleto
                     };
                     asientoGuardado = this.asientosContables[idx];
@@ -16956,13 +18301,12 @@
                         'asientos_contables',
                         editId,
                         totDebe,
-                        `Modificación de asiento contable ${editId} (${concepto}) - Total: $${totDebe.toFixed(2)}`
+                        `Modificación de asiento contable ${editId} (${concepto || 'Borrador parcial'}) - Total: $${totDebe.toFixed(2)}`
                     );
                 }
             } else {
                 // Nuevo Asiento
-                const numAsiento = (this.asientosContables.length + 1).toString().padStart(4, '0');
-                const nuevoId = `ASI-2026-${numAsiento}`;
+                const nuevoId = G.ensureUniqueId('', 'ASI-2026');
 
                 asientoGuardado = {
                     id: nuevoId,
@@ -16970,7 +18314,7 @@
                     concepto,
                     tipo,
                     libroDestino,
-                    documentoRef: docRef || `DOC-${numAsiento}`,
+                    documentoRef: docRef || '',
                     partidas: partidas.map(p => ({
                         cuentaCodigo: p.cuentaCodigo,
                         cuentaNombre: p.cuentaNombre,
@@ -16984,7 +18328,8 @@
                     totalDebeBs: parseFloat((totDebe * tasa).toFixed(2)),
                     totalHaberBs: parseFloat((totHaber * tasa).toFixed(2)),
                     tasaBCV: tasa,
-                    cuadrado: true,
+                    cuadrado,
+                    estado,
                     usuario: currentUser.nombreCompleto
                 };
 
@@ -16996,7 +18341,7 @@
                     'asientos_contables',
                     nuevoId,
                     totDebe,
-                    `Creación de asiento contable ${nuevoId} [${tipo}] (${concepto}) - Total: $${totDebe.toFixed(2)}`
+                    `Creación de asiento contable ${nuevoId} [${tipo}] (${concepto || 'Borrador parcial'}) - Total: $${totDebe.toFixed(2)}`
                 );
             }
 
@@ -17009,7 +18354,9 @@
             this.renderContabilidad();
 
             if (window.ViasaAudio) window.ViasaAudio.playCashChime();
-            this.mostrarNotificacionToast(`✅ Asiento Contable ${asientoGuardado.id} guardado exitosamente`, 'success');
+            if (asientoGuardado) {
+                this.mostrarNotificacionToast(`${cuadrado ? '✅ Asiento Contable' : '📝 Borrador de Asiento'} ${asientoGuardado.id} guardado exitosamente`, 'success');
+            }
         },
 
         solicitarEliminarAsientoContable(id) {
@@ -17147,15 +18494,15 @@
             if (e) e.preventDefault();
 
             const id = document.getElementById('rubro-contable-id')?.value;
-            const nombre = document.getElementById('rubro-contable-nombre')?.value.trim();
+            const nombre = (document.getElementById('rubro-contable-nombre')?.value || '').trim();
             const tipo = document.getElementById('rubro-contable-tipo')?.value || 'Egreso';
             const libro = document.getElementById('rubro-contable-libro')?.value || 'egresos';
-            const glosa = document.getElementById('rubro-contable-glosa')?.value.trim();
+            const glosa = (document.getElementById('rubro-contable-glosa')?.value || '').trim();
             const debeSelect = document.getElementById('rubro-contable-cuenta-debe');
             const haberSelect = document.getElementById('rubro-contable-cuenta-haber');
 
-            if (!nombre || !glosa) {
-                alert('⚠️ Por favor complete el nombre y la glosa sugerida del rubro.');
+            if (!id && (window.ViasaFormGuard ? !window.ViasaFormGuard.hasAnyValue(nombre, glosa) : (!nombre && !glosa))) {
+                alert(window.ViasaFormGuard ? window.ViasaFormGuard.EMPTY_RECORD_MSG : 'Ingresa al menos un dato para guardar el registro');
                 return;
             }
 
@@ -17604,7 +18951,7 @@
                         </div>
 
                         <!-- Formulario de Parámetros de la Calculadora -->
-                        <form id="form-calc-nomina" onsubmit="event.preventDefault(); ViasaApp.ejecutarCalculoSalarialNomina();">
+                        <form id="form-calc-nomina" onsubmit="event.preventDefault(); ViasaApp.ejecutarCalculoSalarialNomina();" novalidate>
                             
                             <!-- 1. Trabajador y Frecuencia -->
                             <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-bottom: 10px;">
@@ -18782,18 +20129,20 @@
         async guardarMovimientoBanco(e) {
             if (e) e.preventDefault();
 
-            const banco = document.getElementById('mov-banco-nombre').value;
-            const cuenta = document.getElementById('mov-banco-cuenta').value.trim() || '0102-0192-381920194812';
-            const tipo = document.getElementById('mov-banco-tipo').value;
-            const fecha = document.getElementById('mov-banco-fecha').value;
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== '') };
+            const banco = document.getElementById('mov-banco-nombre').value || '';
+            const cuenta = document.getElementById('mov-banco-cuenta').value.trim();
+            const tipo = document.getElementById('mov-banco-tipo').value || '';
+            const fecha = document.getElementById('mov-banco-fecha').value || '';
             const referencia = document.getElementById('mov-banco-referencia').value.trim();
-            const montoUSD = parseFloat(document.getElementById('mov-banco-monto-usd').value) || 0;
-            const montoBs = parseFloat(document.getElementById('mov-banco-monto-bs').value) || (montoUSD * this.tasaBCV);
+            const montoUSD = Math.max(0, G.safeNum(document.getElementById('mov-banco-monto-usd').value, 0));
+            const rawMontoBs = document.getElementById('mov-banco-monto-bs').value;
+            const montoBs = rawMontoBs !== '' ? Math.max(0, G.safeNum(rawMontoBs, 0)) : (montoUSD * (this.tasaBCV || 36.85));
             const concepto = document.getElementById('mov-banco-concepto').value.trim();
-            const estado = document.getElementById('mov-banco-estado').value;
+            const estado = document.getElementById('mov-banco-estado').value || 'Pendiente';
 
-            if (montoUSD <= 0) {
-                alert('⚠️ Ingrese un monto válido mayor a 0.');
+            if (!G.hasAnyValue(montoUSD, rawMontoBs, concepto, cuenta)) {
+                alert(G.EMPTY_RECORD_MSG);
                 return;
             }
 
@@ -20744,7 +22093,7 @@
             pinInput.required = true;
             pinInput.placeholder = 'Mínimo 4 caracteres (será cifrado con SHA-256)';
             const pinLabel = document.getElementById('cfg-user-pin-label');
-            if (pinLabel) pinLabel.innerHTML = '<i class="fa-solid fa-key"></i> Clave / PIN Inicial de Acceso (Obligatorio):';
+            if (pinLabel) pinLabel.innerHTML = '<i class="fa-solid fa-key"></i> Clave / PIN Inicial de Acceso:';
             document.getElementById('cfg-user-pin-container').style.display = 'block';
             document.getElementById('cfg-user-avatar').value = 'fa-cash-register';
             document.getElementById('cfg-user-activo').value = 'true';
@@ -23301,11 +24650,11 @@
                     }
                 }
 
-                // Normalización de salarios y campos críticos
+                // Normalización segura de salarios sin inventar montos en fichas parciales
                 if (Array.isArray(this.empleados)) {
                     this.empleados.forEach(emp => {
                         if (typeof emp.salarioBaseUSD !== 'number' || isNaN(emp.salarioBaseUSD)) {
-                            emp.salarioBaseUSD = 280.00;
+                            emp.salarioBaseUSD = 0;
                         }
                     });
                 }
@@ -23502,33 +24851,38 @@
                             </div>
                         </div>
                     ` : filtrados.map(emp => {
+                        const G = window.ViasaFormGuard || { titleFallback: (a, ...b) => a || b.find(Boolean) || 'Sin nombre (Completar datos)' };
+                        const esc = (s) => this._escapeHtmlPOS(String(s ?? ''));
                         const esArchivado = emp.estado === 'inactivo_archivado';
                         const antiguedad = this.calcularAntiguedadLOTTT(emp.fechaIngreso);
                         const fichajeHoy = (this.fichajesAsistencia || []).find(f => f.empleadoId === emp.id);
                         const estaEnTurno = fichajeHoy && fichajeHoy.horaEntrada && !fichajeHoy.horaSalida && !esArchivado;
                         const esMadrugada = emp.turno === 'nocturno_madrugada';
-                        const certSalud = emp.certificadoSalud || { estado: 'vigente' };
-                        const manipAlim = emp.manipulacionAlimentos || { estado: 'vigente' };
+                        const certSalud = emp.certificadoSalud || { estado: 'pendiente' };
+                        const manipAlim = emp.manipulacionAlimentos || { estado: 'pendiente' };
                         const salarioVal = Number(emp.salarioBaseUSD || 0);
                         const tasaVal = Number(this.tasaBCV || 36.85);
+                        const empNom = G.titleFallback(emp?.nombreCompleto, emp?.cedula, emp?.id);
+                        const empCargoHtml = emp?.cargo ? esc(emp.cargo) : '<span class="viasa-empty-placeholder">Por completar</span>';
+                        const empCedHtml = emp?.cedula ? esc(emp.cedula) : '<span class="viasa-empty-placeholder">Por completar</span>';
 
                         return `
                             <div class="rrhh-emp-card ${esArchivado ? 'rrhh-emp-card-archivado' : ''}">
                                 <div>
                                     <div class="rrhh-emp-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
                                         <div style="display: flex; align-items: center; gap: 10px;">
-                                            <div class="rrhh-emp-photo-box" onclick="ViasaApp.abrirVisorFotoEmpleado('${emp.id}')" title="Haga clic para ver fotografía ampliada Full HD" style="position: relative; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; border: 2px solid ${esArchivado ? '#ef4444' : '#fbbf24'}; cursor: pointer; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.5);">
-                                                <img src="${this.obtenerFotoEmpleado(emp)}" alt="${emp.nombreCompleto}" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(emp.nombreCompleto)}&background=1e1b4b&color=fbbf24&bold=true&size=256';" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                                            <div class="rrhh-emp-photo-box" onclick="ViasaApp.abrirVisorFotoEmpleado('${esc(emp.id)}')" title="Haga clic para ver fotografía ampliada Full HD" style="position: relative; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; border: 2px solid ${esArchivado ? '#ef4444' : '#fbbf24'}; cursor: pointer; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.5);">
+                                                <img src="${this.obtenerFotoEmpleado(emp)}" alt="${esc(empNom)}" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(empNom)}&background=1e1b4b&color=fbbf24&bold=true&size=256';" style="width: 100%; height: 100%; object-fit: cover; display: block;">
                                                 <div class="rrhh-emp-badge-icon" style="position: absolute; bottom: 0; right: 0; width: 15px; height: 15px; border-radius: 50%; background: #0f172a; border: 1.5px solid #818cf8; color: #fbbf24; display: flex; align-items: center; justify-content: center; font-size: 0.55rem;">
                                                     <i class="fa-solid ${emp.avatar || 'fa-user'}"></i>
                                                 </div>
                                             </div>
                                             <div>
                                                 <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                                                    <span style="font-weight: 900; font-size: 0.95rem; color: #ffffff; letter-spacing: 0.2px;">${emp.nombreCompleto}</span>
-                                                    <span class="badge" style="background: #4B371C; color: #fbbf24; border: 1.5px solid #d97706; font-family: monospace; font-weight: 900; font-size: 0.72rem; padding: 1px 6px; border-radius: 4px;">${emp.codigoLaboral || ''}</span>
+                                                    <span style="font-weight: 900; font-size: 0.95rem; color: #ffffff; letter-spacing: 0.2px;">${esc(empNom)}</span>
+                                                    <span class="badge" style="background: #4B371C; color: #fbbf24; border: 1.5px solid #d97706; font-family: monospace; font-weight: 900; font-size: 0.72rem; padding: 1px 6px; border-radius: 4px;">${esc(emp.codigoLaboral || emp.id || '')}</span>
                                                 </div>
-                                                <div style="font-size: 0.72rem; color: #94a3b8;">${emp.cargo} &bull; <strong style="color: #cbd5e1;">${emp.cedula}</strong></div>
+                                                <div style="font-size: 0.72rem; color: #94a3b8;">${empCargoHtml} &bull; <strong style="color: #cbd5e1;">${empCedHtml}</strong></div>
                                             </div>
                                         </div>
                                         <span class="badge ${esArchivado ? 'badge-inactivo-memoria' : (estaEnTurno ? 'green' : 'gray')}" style="font-size: 0.65rem; white-space: nowrap;">
@@ -24402,27 +25756,28 @@
                             </thead>
                             <tbody>
                                 ${(this.empleados || []).map(emp => {
-                                    const ant = this.calcularAntiguedadLOTTT(emp.fechaIngreso);
+                                    const ant = this.calcularAntiguedadLOTTT(emp?.fechaIngreso);
                                     const diasDisfrute = this.calcularDiasVacacionesLOTTT(ant.anios);
                                     const diasBono = this.calcularBonoVacacionalLOTTT(ant.anios);
-                                    const salario = Number(emp.salarioBaseUSD || 0);
+                                    const salario = Number(emp?.salarioBaseUSD || 0);
                                     const salarioDiario = salario / 30;
                                     const montoBono = diasBono * salarioDiario;
+                                    const empNom = window.ViasaFormGuard ? window.ViasaFormGuard.titleFallback(emp?.nombreCompleto, emp?.cedula, emp?.id) : (emp?.nombreCompleto || emp?.id || 'Sin nombre');
 
                                     return `
                                         <tr>
                                             <td>
-                                                <div style="font-weight: 800; color: #ffffff;">${emp.nombreCompleto}</div>
-                                                <div style="font-size: 0.7rem; color: #94a3b8;">${emp.cargo}</div>
+                                                <div style="font-weight: 800; color: #ffffff;">${this._escapeHtmlPOS(empNom)}</div>
+                                                <div style="font-size: 0.7rem; color: #94a3b8;">${emp?.cargo ? this._escapeHtmlPOS(emp.cargo) : '<span class="viasa-empty-placeholder">Por completar</span>'}</div>
                                             </td>
-                                            <td>${emp.fechaIngreso}</td>
+                                            <td>${emp?.fechaIngreso ? this._escapeHtmlPOS(emp.fechaIngreso) : '<span class="viasa-empty-placeholder">Por completar</span>'}</td>
                                             <td><span class="antiguedad-badge">${ant.anios}a ${ant.meses}m</span></td>
                                             <td><strong style="color: #38bdf8;">${diasDisfrute} Días Hábiles</strong></td>
                                             <td><strong style="color: #fbbf24;">${diasBono} Días</strong></td>
                                             <td>$${salario.toFixed(2)}</td>
                                             <td><strong style="color: #4ade80;">$${montoBono.toFixed(2)}</strong></td>
                                             <td>
-                                                <button type="button" class="btn-secondary" onclick="ViasaApp.abrirModalProgramarVacaciones('${emp.id}')" style="font-size: 0.72rem; padding: 4px 8px;">
+                                                <button type="button" class="btn-secondary" onclick="ViasaApp.abrirModalProgramarVacaciones('${this._escapeHtmlPOS(emp.id)}')" style="font-size: 0.72rem; padding: 4px 8px;">
                                                     <i class="fa-solid fa-umbrella-beach"></i> Liquidar
                                                 </button>
                                             </td>
@@ -24451,10 +25806,10 @@
                             <tbody>
                                 ${permisos.map(p => `
                                     <tr>
-                                        <td><strong>${p.nombreEmpleado}</strong></td>
-                                        <td>${p.tipoPermiso}</td>
-                                        <td>${p.dias} Días</td>
-                                        <td><code>${p.numSoporte}</code></td>
+                                        <td><strong>${p?.nombreEmpleado ? this._escapeHtmlPOS(p.nombreEmpleado) : '<span class="viasa-empty-placeholder">Por completar</span>'}</strong></td>
+                                        <td>${this._escapeHtmlPOS(p?.tipoPermiso || 'Reposo / Licencia')}</td>
+                                        <td>${Number(p?.dias || 0)} Días</td>
+                                        <td>${p?.numSoporte ? `<code>${this._escapeHtmlPOS(p.numSoporte)}</code>` : '<span class="viasa-empty-placeholder">—</span>'}</td>
                                         <td><span class="badge green" style="font-size: 0.65rem;">Justificado</span></td>
                                     </tr>
                                 `).join('')}
@@ -24477,10 +25832,10 @@
                             <tbody>
                                 ${vacaciones.map(v => `
                                     <tr>
-                                        <td><strong>${v.nombreEmpleado}</strong></td>
-                                        <td>${v.periodoCorrespondiente}</td>
-                                        <td>${v.diasDisfruteLegal} Días</td>
-                                        <td><strong style="color: #4ade80;">$${v.totalLiquidacionVacacionesUSD.toFixed(2)}</strong></td>
+                                        <td><strong>${v?.nombreEmpleado ? this._escapeHtmlPOS(v.nombreEmpleado) : '<span class="viasa-empty-placeholder">Por completar</span>'}</strong></td>
+                                        <td>${this._escapeHtmlPOS(v?.periodoCorrespondiente || '—')}</td>
+                                        <td>${Number(v?.diasDisfruteLegal || 0)} Días</td>
+                                        <td><strong style="color: #4ade80;">$${Number(v?.totalLiquidacionVacacionesUSD || 0).toFixed(2)}</strong></td>
                                         <td><span class="badge blue" style="font-size: 0.65rem;">Programada</span></td>
                                     </tr>
                                 `).join('')}
@@ -24636,6 +25991,7 @@
             if (!fechaIngresoStr) return { anios: 0, meses: 0, dias: 0, totalMeses: 0 };
             const fIngreso = new Date(fechaIngresoStr);
             const fFin = new Date(fechaFin);
+            if (isNaN(fIngreso.getTime()) || isNaN(fFin.getTime())) return { anios: 0, meses: 0, dias: 0, totalMeses: 0 };
 
             let anios = fFin.getFullYear() - fIngreso.getFullYear();
             let meses = fFin.getMonth() - fIngreso.getMonth();
@@ -25363,42 +26719,54 @@
         },
 
         guardarFichaEmpleado() {
-            // Validaciones esenciales con navegación automática de pestaña
-            const nombre = document.getElementById('emp-nombre')?.value.trim();
-            const cedula = document.getElementById('emp-cedula')?.value.trim();
-            const cargo = document.getElementById('emp-cargo')?.value.trim();
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeStr: (v) => String(v || '').trim(), safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== ''), ensureUniqueId: (x, p) => x || `${p}-${Date.now()}`, isDuplicateValue: () => false, titleFallback: (a, ...b) => a || b.find(Boolean) || 'Sin nombre (Completar datos)' };
 
-            if (!nombre) {
-                this.cambiarTabFormEmpleado(1);
-                const el = document.getElementById('emp-nombre');
-                if (el) el.focus();
-                alert('⚠️ Por favor ingrese los Nombres y Apellidos Completos del trabajador.');
-                return;
-            }
+            const nombre = G.safeStr(document.getElementById('emp-nombre')?.value);
+            const cedula = G.safeStr(document.getElementById('emp-cedula')?.value);
+            const cargo = G.safeStr(document.getElementById('emp-cargo')?.value);
+            const rif = G.safeStr(document.getElementById('emp-rif')?.value);
+            const telefono = G.safeStr(document.getElementById('emp-telefono')?.value);
+            const whatsapp = G.safeStr(document.getElementById('emp-whatsapp')?.value) || telefono;
+            const email = G.safeStr(document.getElementById('emp-email')?.value);
+            const fechaNac = G.safeStr(document.getElementById('emp-fecha-nac')?.value);
+            const cargasFamiliares = parseInt(G.safeNum(document.getElementById('emp-cargas')?.value, 0), 10) || 0;
+            const direccion = G.safeStr(document.getElementById('emp-direccion')?.value);
+            const emergNombre = G.safeStr(document.getElementById('emp-emergencia-nombre')?.value);
+            const emergTelf = G.safeStr(document.getElementById('emp-emergencia-telf')?.value);
+            const salarioBaseUSD = G.safeNum(document.getElementById('emp-salario-usd')?.value, 0);
+            const bonoPuntualidadUSD = G.safeNum(document.getElementById('emp-bono-puntualidad')?.value, 0);
+            const bonoCestaTicketUSD = G.safeNum(document.getElementById('emp-bono-cesta')?.value, 0);
+            const pinFichaje = G.safeStr(document.getElementById('emp-pin')?.value);
+            const csFolio = G.safeStr(document.getElementById('emp-cs-folio')?.value);
+            const csEmision = G.safeStr(document.getElementById('emp-cs-emision')?.value);
+            const csVencimiento = G.safeStr(document.getElementById('emp-cs-vencimiento')?.value);
+            const maRegistro = G.safeStr(document.getElementById('emp-ma-registro')?.value);
+            const maEmision = G.safeStr(document.getElementById('emp-ma-emision')?.value);
+            const maVencimiento = G.safeStr(document.getElementById('emp-ma-vencimiento')?.value);
+            const bancoNombre = G.safeStr(document.getElementById('emp-banco-nombre')?.value);
+            const bancoTipo = G.safeStr(document.getElementById('emp-banco-tipo')?.value);
+            const bancoCuenta = G.safeStr(document.getElementById('emp-banco-cuenta')?.value);
+            const pmTelf = G.safeStr(document.getElementById('emp-pagomovil-telf')?.value);
+            const pmCi = G.safeStr(document.getElementById('emp-pagomovil-ci')?.value);
+            const fechaIngreso = G.safeStr(document.getElementById('emp-fecha-ingreso')?.value);
 
-            if (!cedula) {
+            const idInput = document.getElementById('emp-form-id');
+            const rawId = G.safeStr(idInput?.value);
+            const existEmp = rawId ? (this.empleados || []).find(e => e.id === rawId) : null;
+            const isEdit = Boolean(existEmp);
+            const empId = G.ensureUniqueId(rawId, 'EMP');
+
+            if (cedula && G.isDuplicateValue(this.empleados, 'cedula', cedula, empId)) {
                 this.cambiarTabFormEmpleado(1);
                 const el = document.getElementById('emp-cedula');
                 if (el) el.focus();
-                alert('⚠️ Por favor ingrese la Cédula de Identidad del trabajador.');
+                alert(`⚠️ La Cédula "${cedula}" ya está registrada en otro trabajador.`);
                 return;
             }
-
-            if (!cargo) {
-                this.cambiarTabFormEmpleado(2);
-                const el = document.getElementById('emp-cargo');
-                if (el) el.focus();
-                alert('⚠️ Por favor ingrese el Cargo Oficial del trabajador.');
-                return;
-            }
-
-            const idInput = document.getElementById('emp-form-id');
-            const empId = idInput && idInput.value ? idInput.value : `EMP-${(this.empleados.length + 1).toString().padStart(3, '0')}`;
 
             const base64Val = document.getElementById('emp-form-foto-base64')?.value || '';
             const urlVal = document.getElementById('emp-foto-url-input')?.value.trim() || '';
             const isRemoved = document.getElementById('emp-foto-status-badge')?.innerHTML?.includes('Foto removida') || false;
-            const existEmp = (this.empleados || []).find(e => e.id === empId);
 
             let finalFotoBase64 = null;
             let finalFotoUrl = null;
@@ -25427,6 +26795,20 @@
                 finalSinFoto = existEmp.sinFoto || false;
             }
 
+            if (!isEdit && !G.hasAnyValue(
+                nombre, cedula, cargo, rif, telefono, whatsapp, email, fechaNac, cargasFamiliares, direccion,
+                emergNombre, emergTelf,
+                (salarioBaseUSD !== 380 ? salarioBaseUSD : 0),
+                (bonoPuntualidadUSD !== 40 ? bonoPuntualidadUSD : 0),
+                (bonoCestaTicketUSD !== 40 ? bonoCestaTicketUSD : 0),
+                (pinFichaje && pinFichaje !== '1234' ? pinFichaje : ''),
+                bancoCuenta, pmTelf, pmCi, finalFoto
+            )) {
+                this.cambiarTabFormEmpleado(1);
+                alert(G.EMPTY_RECORD_MSG);
+                return;
+            }
+
             const depto = document.getElementById('emp-departamento')?.value || 'produccion';
             let avatarIcon = 'fa-user';
             if (depto === 'produccion') avatarIcon = 'fa-fire-burner';
@@ -25436,51 +26818,55 @@
             else if (depto === 'despacho') avatarIcon = 'fa-truck-fast';
             else if (depto === 'administracion') avatarIcon = 'fa-user-tie';
 
+            const areaCodigo = window.ViasaCarnetsEngine ? window.ViasaCarnetsEngine.determinarAreaPorDepto(depto, cargo) : 'ADM';
+            const pmFinalTelf = pmTelf || telefono;
+            const pmFinalCi = pmCi || cedula;
+
             const nuevoEmp = {
                 id: empId,
                 nombreCompleto: nombre,
                 cedula: cedula,
-                rif: document.getElementById('emp-rif')?.value.trim() || cedula,
-                telefono: document.getElementById('emp-telefono')?.value.trim() || '0414-0000000',
-                whatsapp: document.getElementById('emp-whatsapp')?.value.trim() || document.getElementById('emp-telefono')?.value.trim() || '0414-0000000',
-                email: document.getElementById('emp-email')?.value.trim() || '',
-                fechaNacimiento: document.getElementById('emp-fecha-nac')?.value || '1990-01-01',
-                cargasFamiliares: parseInt(document.getElementById('emp-cargas')?.value, 10) || 0,
-                direccion: document.getElementById('emp-direccion')?.value.trim() || 'Ciudad Bolívar, Estado Bolívar',
+                rif: rif || cedula,
+                telefono: telefono,
+                whatsapp: whatsapp,
+                email: email,
+                fechaNacimiento: fechaNac,
+                cargasFamiliares: cargasFamiliares,
+                direccion: direccion,
                 contactoEmergencia: {
-                    nombre: document.getElementById('emp-emergencia-nombre')?.value.trim() || 'Familiar',
-                    parentesco: 'Familiar',
-                    telefono: document.getElementById('emp-emergencia-telf')?.value.trim() || '0414-0000000'
+                    nombre: emergNombre,
+                    parentesco: emergNombre || emergTelf ? 'Familiar' : '',
+                    telefono: emergTelf
                 },
                 cargo: cargo,
                 departamento: depto,
-                areaCodigo: window.ViasaCarnetsEngine ? window.ViasaCarnetsEngine.determinarAreaPorDepto(depto, cargo) : 'ADM',
-                codigoLaboral: existEmp?.codigoLaboral || (window.ViasaCarnetsEngine ? window.ViasaCarnetsEngine.calcularSiguienteCodigoLaboral(window.ViasaCarnetsEngine.determinarAreaPorDepto(depto, cargo), this.empleados, empId) : 'EMP-001'),
+                areaCodigo,
+                codigoLaboral: existEmp?.codigoLaboral || (window.ViasaCarnetsEngine ? window.ViasaCarnetsEngine.calcularSiguienteCodigoLaboral(areaCodigo, this.empleados, empId) : empId),
                 turno: document.getElementById('emp-turno')?.value || 'diurno',
-                fechaIngreso: document.getElementById('emp-fecha-ingreso')?.value || new Date().toISOString().split('T')[0],
+                fechaIngreso: fechaIngreso,
                 tipoContrato: 'Tiempo Indeterminado (LOTTT)',
-                salarioBaseUSD: parseFloat(document.getElementById('emp-salario-usd')?.value) || 380.00,
-                bonoPuntualidadUSD: parseFloat(document.getElementById('emp-bono-puntualidad')?.value) || 40.00,
-                bonoCestaTicketUSD: parseFloat(document.getElementById('emp-bono-cesta')?.value) || 40.00,
-                pinFichaje: document.getElementById('emp-pin')?.value.trim() || '1234',
+                salarioBaseUSD: salarioBaseUSD,
+                bonoPuntualidadUSD: bonoPuntualidadUSD,
+                bonoCestaTicketUSD: bonoCestaTicketUSD,
+                pinFichaje: pinFichaje,
                 certificadoSalud: {
-                    numeroFolio: document.getElementById('emp-cs-folio')?.value.trim() || 'CS-2026-BOL-0001',
-                    fechaEmision: document.getElementById('emp-cs-emision')?.value || new Date().toISOString().split('T')[0],
-                    fechaVencimiento: document.getElementById('emp-cs-vencimiento')?.value || '2027-01-01',
-                    estado: 'vigente'
+                    numeroFolio: csFolio,
+                    fechaEmision: csEmision,
+                    fechaVencimiento: csVencimiento,
+                    estado: csFolio || csVencimiento ? 'vigente' : 'pendiente'
                 },
                 manipulacionAlimentos: {
-                    numeroRegistro: document.getElementById('emp-ma-registro')?.value.trim() || 'MA-MPPS-2025-0001',
-                    fechaEmision: document.getElementById('emp-ma-emision')?.value || new Date().toISOString().split('T')[0],
-                    fechaVencimiento: document.getElementById('emp-ma-vencimiento')?.value || '2026-12-31',
-                    estado: 'vigente',
+                    numeroRegistro: maRegistro,
+                    fechaEmision: maEmision,
+                    fechaVencimiento: maVencimiento,
+                    estado: maRegistro || maVencimiento ? 'vigente' : 'pendiente',
                     ente: 'MPPS / INHRR'
                 },
                 datosBancarios: {
-                    banco: document.getElementById('emp-banco-nombre')?.value || 'Banco de Venezuela',
-                    tipo: document.getElementById('emp-banco-tipo')?.value || 'Corriente',
-                    cuenta: document.getElementById('emp-banco-cuenta')?.value.trim() || '0102-0000-00-0000000000',
-                    pagoMovil: `${document.getElementById('emp-pagomovil-telf')?.value.trim() || document.getElementById('emp-telefono')?.value.trim()} / ${document.getElementById('emp-pagomovil-ci')?.value.trim() || cedula}`
+                    banco: bancoNombre,
+                    tipo: bancoTipo,
+                    cuenta: bancoCuenta,
+                    pagoMovil: (pmFinalTelf || pmFinalCi) ? `${pmFinalTelf}${pmFinalTelf && pmFinalCi ? ' / ' : ''}${pmFinalCi}` : ''
                 },
                 fotoBase64: finalFotoBase64,
                 fotoUrl: finalFotoUrl,
@@ -25516,7 +26902,7 @@
             }
 
             if (window.ViasaAudio) window.ViasaAudio.playCashChime();
-            this.mostrarNotificacionToast(`✅ Ficha de personal de ${nuevoEmp.nombreCompleto} guardada con éxito`, 'success');
+            this.mostrarNotificacionToast(`✅ Ficha de personal de ${G.titleFallback(nuevoEmp.nombreCompleto, nuevoEmp.cedula, nuevoEmp.id)} guardada con éxito`, 'success');
         },
 
         abrirModalAmonestacion(empId) {
@@ -25549,19 +26935,23 @@
         },
 
         guardarAmonestacionOMerito() {
-            const empId = document.getElementById('disc-empleado-id').value;
-            const tipo = document.getElementById('disc-tipo').value;
-            const fecha = document.getElementById('disc-fecha').value;
-            const articulo = document.getElementById('disc-articulo').value;
-            const motivo = document.getElementById('disc-motivo').value.trim();
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeStr: (v) => String(v || '').trim(), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== ''), titleFallback: (a, ...b) => a || b.find(Boolean) || 'Personal' };
+            const empId = G.safeStr(document.getElementById('disc-empleado-id')?.value);
+            const tipo = G.safeStr(document.getElementById('disc-tipo')?.value) || 'amonestacion';
+            const fecha = G.safeStr(document.getElementById('disc-fecha')?.value);
+            const articulo = G.safeStr(document.getElementById('disc-articulo')?.value);
+            const motivo = G.safeStr(document.getElementById('disc-motivo')?.value);
 
-            if (!motivo) {
-                alert('⚠️ Ingrese el motivo o descripción.');
+            if (!G.hasAnyValue(motivo, articulo, fecha)) {
+                alert(G.EMPTY_RECORD_MSG);
                 return;
             }
 
             const emp = (this.empleados || []).find(e => e.id === empId);
-            if (!emp) return;
+            if (!emp) {
+                alert(G.EMPTY_RECORD_MSG);
+                return;
+            }
 
             if (tipo === 'reconocimiento') {
                 emp.reconocimientos = emp.reconocimientos || [];
@@ -25594,7 +26984,7 @@
             }
 
             if (window.ViasaAudio) window.ViasaAudio.playCashChime();
-            alert(`✅ ¡Registro disciplinario/reconocimiento incorporado al expediente de ${emp.nombreCompleto}!`);
+            alert(`✅ ¡Registro disciplinario/reconocimiento incorporado al expediente de ${G.titleFallback(emp.nombreCompleto, emp.id)}!`);
         },
 
         // --------------------------------------------------------------
@@ -25662,32 +27052,34 @@
         },
 
         procesarGuardarVacaciones() {
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeStr: (v) => String(v || '').trim(), safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== ''), ensureUniqueId: (x, p) => x || `${p}-${Date.now()}`, titleFallback: (a, ...b) => a || b.find(Boolean) || 'Personal por asignar' };
             const select = document.getElementById('vac-empleado-select');
-            const fechaInicio = document.getElementById('vac-fecha-inicio').value;
-            const diasSolicitados = parseInt(document.getElementById('vac-dias-solicitados').value, 10) || 15;
+            const selectVal = G.safeStr(select?.value);
+            const fechaInicio = G.safeStr(document.getElementById('vac-fecha-inicio')?.value);
+            const rawDias = document.getElementById('vac-dias-solicitados')?.value;
+            const diasSolicitados = parseInt(G.safeNum(rawDias, 0), 10) || 0;
 
-            if (!select || !select.value) {
-                alert('⚠️ Seleccione un trabajador.');
+            if (!G.hasAnyValue(selectVal, fechaInicio, diasSolicitados)) {
+                alert(G.EMPTY_RECORD_MSG);
                 return;
             }
 
-            const emp = (this.empleados || []).find(e => e.id === select.value);
-            if (!emp) return;
-
-            const ant = this.calcularAntiguedadLOTTT(emp.fechaIngreso);
-            const diasBono = this.calcularBonoVacacionalLOTTT(ant.anios);
-            const salarioDiario = Number(emp.salarioBaseUSD || 0) / 30;
+            const emp = selectVal ? (this.empleados || []).find(e => e.id === selectVal) : null;
+            const ant = emp ? this.calcularAntiguedadLOTTT(emp.fechaIngreso) : { anios: 0 };
+            const diasBono = emp ? this.calcularBonoVacacionalLOTTT(ant.anios) : 0;
+            const salarioDiario = emp ? (Number(emp.salarioBaseUSD || 0) / 30) : 0;
             const montoSalarioVac = diasSolicitados * salarioDiario;
             const montoBonoVac = diasBono * salarioDiario;
             const totalUSD = montoSalarioVac + montoBonoVac;
+            const tasa = Number(this.tasaBCV) || 0;
 
             const nuevaVac = {
-                id: `VAC-${Date.now().toString().slice(-6)}`,
-                empleadoId: emp.id,
-                nombreEmpleado: emp.nombreCompleto,
-                cargo: emp.cargo,
+                id: G.ensureUniqueId('', 'VAC'),
+                empleadoId: emp ? emp.id : '',
+                nombreEmpleado: emp ? (emp.nombreCompleto || '') : '',
+                cargo: emp ? (emp.cargo || '') : '',
                 periodoCorrespondiente: `2025-2026`,
-                antiguedadAnios: ant.anios,
+                antiguedadAnios: ant.anios || 0,
                 diasDisfruteLegal: diasSolicitados,
                 diasBonoVacacional: diasBono,
                 fechaInicio: fechaInicio,
@@ -25696,8 +27088,8 @@
                 montoSalarioVacacionesUSD: montoSalarioVac,
                 montoBonoVacacionalUSD: montoBonoVac,
                 totalLiquidacionVacacionesUSD: totalUSD,
-                totalBs: totalUSD * this.tasaBCV,
-                tasaBCV: this.tasaBCV,
+                totalBs: totalUSD * tasa,
+                tasaBCV: tasa,
                 estado: 'programada',
                 observacion: 'Aprobado conforme a LOTTT Art. 190 y 192'
             };
@@ -25708,7 +27100,7 @@
             this.cerrarModalProgramarVacaciones();
             this.renderRRHH();
             if (window.ViasaAudio) window.ViasaAudio.playCashChime();
-            alert(`✅ ¡Vacaciones y Bono Vacacional LOTTT ($${totalUSD.toFixed(2)}) programadas con éxito para ${emp.nombreCompleto}!`);
+            alert(`✅ ¡Vacaciones y Bono Vacacional LOTTT ($${totalUSD.toFixed(2)}) programadas con éxito para ${G.titleFallback(emp?.nombreCompleto, 'Personal por asignar')}!`);
         },
 
         abrirModalPermisoIVSS(empId = null) {
@@ -25735,33 +27127,34 @@
         },
 
         procesarGuardarPermisoIVSS() {
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeStr: (v) => String(v || '').trim(), safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== ''), ensureUniqueId: (x, p) => x || `${p}-${Date.now()}`, titleFallback: (a, ...b) => a || b.find(Boolean) || 'Personal por asignar' };
             const select = document.getElementById('perm-empleado-select');
-            const tipo = document.getElementById('perm-tipo').value;
-            const soporte = document.getElementById('perm-soporte').value.trim();
-            const fInicio = document.getElementById('perm-fecha-inicio').value;
-            const fFin = document.getElementById('perm-fecha-fin').value;
-            const dias = parseInt(document.getElementById('perm-dias').value, 10) || 1;
-            const motivo = document.getElementById('perm-motivo').value.trim();
+            const selectVal = G.safeStr(select?.value);
+            const tipo = G.safeStr(document.getElementById('perm-tipo')?.value) || 'Reposo Médico';
+            const soporte = G.safeStr(document.getElementById('perm-soporte')?.value);
+            const fInicio = G.safeStr(document.getElementById('perm-fecha-inicio')?.value);
+            const fFin = G.safeStr(document.getElementById('perm-fecha-fin')?.value);
+            const dias = parseInt(G.safeNum(document.getElementById('perm-dias')?.value, 0), 10) || 0;
+            const motivo = G.safeStr(document.getElementById('perm-motivo')?.value);
 
-            if (!select || !select.value) {
-                alert('⚠️ Seleccione un empleado.');
+            if (!G.hasAnyValue(selectVal, soporte, motivo, dias)) {
+                alert(G.EMPTY_RECORD_MSG);
                 return;
             }
 
-            const emp = (this.empleados || []).find(e => e.id === select.value);
-            if (!emp) return;
+            const emp = selectVal ? (this.empleados || []).find(e => e.id === selectVal) : null;
 
             const nuevoPermiso = {
-                id: `PERM-${Date.now().toString().slice(-6)}`,
-                empleadoId: emp.id,
-                nombreEmpleado: emp.nombreCompleto,
+                id: G.ensureUniqueId('', 'PERM'),
+                empleadoId: emp ? emp.id : '',
+                nombreEmpleado: emp ? (emp.nombreCompleto || '') : '',
                 tipoPermiso: tipo,
                 tipoClasificacion: 'justificada',
                 fechaInicio: fInicio,
                 fechaFin: fFin,
                 dias: dias,
-                motivo: motivo || 'Permiso justificado',
-                numSoporte: soporte || 'Constancia médica',
+                motivo: motivo,
+                numSoporte: soporte,
                 enteEmisor: tipo.includes('IVSS') ? 'Hospital Dr. Héctor Nouel Joubert (IVSS)' : 'Emisión médica',
                 pagoRemunerado: true,
                 estado: 'cumplido'
@@ -25773,7 +27166,7 @@
             this.cerrarModalPermisoIVSS();
             this.renderRRHH();
             if (window.ViasaAudio) window.ViasaAudio.playCashChime();
-            alert(`✅ ¡Reposo / Licencia justificada de ${emp.nombreCompleto} registrada exitosamente!`);
+            alert(`✅ ¡Reposo / Licencia justificada de ${G.titleFallback(emp?.nombreCompleto, soporte, 'Sin trabajador asignado')} registrada exitosamente!`);
         },
 
         // --------------------------------------------------------------
@@ -29230,28 +30623,25 @@
 
         async procesarExpedicionDocumento(e) {
             if (e) e.preventDefault();
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeStr: (v) => String(v || '').trim(), safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== '') };
 
-            const tipo = document.getElementById('emitir-doc-tipo').value;
-            const rCodigo = (document.getElementById('emitir-doc-receptor-codigo')?.value || '009').trim();
-            const rNom = document.getElementById('emitir-doc-receptor-nombre').value.trim();
-            const rRif = document.getElementById('emitir-doc-receptor-rif').value.trim();
-            const rCond = (document.getElementById('emitir-doc-condicion')?.value || 'Contado').trim();
-            const rVend = (document.getElementById('emitir-doc-vendedor')?.value || 'Sistema VIASA').trim();
-            const rTlf = document.getElementById('emitir-doc-receptor-telefono').value.trim();
-            const rDir = document.getElementById('emitir-doc-receptor-direccion').value.trim();
-            const obs = document.getElementById('emitir-doc-observaciones').value.trim();
+            const tipo = G.safeStr(document.getElementById('emitir-doc-tipo')?.value) || 'presupuesto';
+            const rCodigo = G.safeStr(document.getElementById('emitir-doc-receptor-codigo')?.value);
+            const rNom = G.safeStr(document.getElementById('emitir-doc-receptor-nombre')?.value);
+            const rRif = G.safeStr(document.getElementById('emitir-doc-receptor-rif')?.value);
+            const rCond = G.safeStr(document.getElementById('emitir-doc-condicion')?.value) || 'Contado';
+            const rVend = G.safeStr(document.getElementById('emitir-doc-vendedor')?.value) || 'Sistema VIASA';
+            const rTlf = G.safeStr(document.getElementById('emitir-doc-receptor-telefono')?.value);
+            const rDir = G.safeStr(document.getElementById('emitir-doc-receptor-direccion')?.value);
+            const obs = G.safeStr(document.getElementById('emitir-doc-observaciones')?.value);
             const descInput = document.getElementById('emitir-doc-descuento-input');
-            const descPorc = descInput ? (parseFloat(descInput.value) || 0) : 0;
+            const descPorc = descInput ? G.safeNum(descInput.value, 0) : 0;
             const docAfectadoSelect = document.getElementById('emitir-doc-afectado-select');
             const docAfectado = tipo === 'credito' && docAfectadoSelect ? docAfectadoSelect.value : null;
+            const items = Array.isArray(this.documentoModalTempItems) ? this.documentoModalTempItems : [];
 
-            if (!rNom || !rRif) {
-                alert('⚠️ Por favor complete los datos fiscales del receptor (Nombre y RIF/Cédula).');
-                return;
-            }
-
-            if (!this.documentoModalTempItems || this.documentoModalTempItems.length === 0) {
-                alert('⚠️ El documento debe contener al menos un renglón de producto o servicio.');
+            if (!G.hasAnyValue(rNom, rRif, rTlf, rDir, obs, items)) {
+                alert(G.EMPTY_RECORD_MSG);
                 return;
             }
 
@@ -29265,34 +30655,37 @@
             let exento = 0;
             let baseImponible = 0;
 
-            const itemsProcesados = this.documentoModalTempItems.map((item, index) => {
-                const totalLinea = this.redondear((item.cantidad || 0) * (item.precioUnitarioUSD || 0));
+            const itemsProcesados = items.map((item, index) => {
+                const cant = G.safeNum(item?.cantidad, 0);
+                const precioU = G.safeNum(item?.precioUnitarioUSD, 0);
+                const totalLinea = this.redondear(cant * precioU);
                 subtotal += totalLinea;
-                if (item.exento) {
+                if (item?.exento) {
                     exento += totalLinea;
                 } else {
                     baseImponible += totalLinea;
                 }
                 return {
-                    codigo: item.codigo || `ITM-${index + 1}`,
-                    descripcion: item.descripcion || 'Ítem General',
-                    cantidad: item.cantidad || 1,
-                    unidad: item.unidad || 'Unid.',
-                    precioUnitarioUSD: item.precioUnitarioUSD || 0,
-                    exento: !!item.exento,
+                    codigo: item?.codigo || `ITM-${index + 1}`,
+                    descripcion: item?.descripcion || '',
+                    cantidad: cant,
+                    unidad: item?.unidad || 'Unid.',
+                    precioUnitarioUSD: precioU,
+                    exento: !!item?.exento,
                     totalUSD: totalLinea
                 };
             });
 
             const descuentoUSD = this.redondear(subtotal * (descPorc / 100));
             const subtotalConDescuento = Math.max(0, subtotal - descuentoUSD);
-            const iva = this.redondear(baseImponible * (this.ivaPorcentaje / 100));
+            const iva = this.redondear(baseImponible * ((Number(this.ivaPorcentaje) || 0) / 100));
             const totalUSD = this.redondear(subtotalConDescuento + iva);
-            const totalBs = this.redondear(totalUSD * this.tasaBCV);
+            const tasa = Number(this.tasaBCV) || 0;
+            const totalBs = this.redondear(totalUSD * tasa);
             const nowISO = new Date().toISOString();
             const nowLegible = new Date().toLocaleString('es-VE', { hour12: true });
 
-            const user = window.ViasaAuth.getCurrentUser() || { nombreCompleto: 'Gerente General', username: 'admin' };
+            const user = (window.ViasaAuth && window.ViasaAuth.getCurrentUser()) || { nombreCompleto: 'Gerente General', username: 'admin' };
             const usuarioEmisor = `${user.nombreCompleto} (${user.username || 'admin'})`;
 
             // 3. Generar hash criptográfico SHA-256 encadenado
@@ -29317,17 +30710,17 @@
                     telefono: "0285-6543210 / 0424-9182345"
                 },
                 receptor: {
-                    codigo: rCodigo || '009',
+                    codigo: rCodigo || '',
                     nombre: rNom,
                     rif: rRif,
                     condicion: rCond || 'Contado',
                     vendedor: rVend || 'Sistema VIASA',
-                    direccion: rDir || 'Mostrador / Domicilio',
-                    telefono: rTlf || 'N/A'
+                    direccion: rDir,
+                    telefono: rTlf
                 },
                 condicionPago: rCond || 'Contado',
                 vendedor: rVend || 'Sistema VIASA',
-                codigoReceptor: rCodigo || '009',
+                codigoReceptor: rCodigo || '',
                 items: itemsProcesados,
                 subtotalUSD: subtotal,
                 descuentoPorcentaje: descPorc,
@@ -30654,38 +32047,34 @@
 
         async guardarNuevoProductoViasa(e, abrirPlanillaDespues = true) {
             if (e) e.preventDefault();
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeStr: (v) => String(v || '').trim(), safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== ''), ensureUniqueId: (x, p) => x || `${p}-${Date.now()}` };
 
-            const nombre = document.getElementById('nuevo-prod-nombre')?.value.trim();
-            const categoria = document.getElementById('nuevo-prod-categoria')?.value || 'cat_pan_salado';
-            const descripcion = document.getElementById('nuevo-prod-descripcion')?.value.trim() || '';
-            const unidad = document.getElementById('nuevo-prod-unidad')?.value || 'PAQUETE';
-            const diasCaducidad = parseInt(document.getElementById('nuevo-prod-dias-caducidad')?.value, 10) || 30;
-            const costoUSD = parseFloat(document.getElementById('nuevo-prod-costo')?.value) || 0;
-            const precioUSD = parseFloat(document.getElementById('nuevo-prod-precio')?.value) || 0;
-            const stock = parseInt(document.getElementById('nuevo-prod-stock-inicial')?.value, 10) || 0;
-            const stockMinimo = parseInt(document.getElementById('nuevo-prod-stock-minimo')?.value, 10) || 5;
-            const lote = document.getElementById('nuevo-prod-lote')?.value.trim() || `L-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-01`;
+            const nombre = G.safeStr(document.getElementById('nuevo-prod-nombre')?.value);
+            const categoria = G.safeStr(document.getElementById('nuevo-prod-categoria')?.value) || 'cat_pan_salado';
+            const descripcion = G.safeStr(document.getElementById('nuevo-prod-descripcion')?.value);
+            const unidad = G.safeStr(document.getElementById('nuevo-prod-unidad')?.value) || 'PAQUETE';
+            const diasCaducidad = parseInt(G.safeNum(document.getElementById('nuevo-prod-dias-caducidad')?.value, 0), 10) || 0;
+            const costoUSD = G.safeNum(document.getElementById('nuevo-prod-costo')?.value, 0);
+            const precioUSD = G.safeNum(document.getElementById('nuevo-prod-precio')?.value, 0);
+            const stock = parseInt(G.safeNum(document.getElementById('nuevo-prod-stock-inicial')?.value, 0), 10) || 0;
+            const stockMinimo = parseInt(G.safeNum(document.getElementById('nuevo-prod-stock-minimo')?.value, 0), 10) || 0;
+            const rawLote = G.safeStr(document.getElementById('nuevo-prod-lote')?.value);
             const exentoIVA = document.getElementById('nuevo-prod-exento-iva')?.checked ?? true;
 
-            if (!nombre) {
-                alert('⚠️ Por favor ingrese el nombre del producto o creación propia.');
+            if (!G.hasAnyValue(nombre, descripcion, costoUSD, precioUSD, stock, rawLote)) {
+                alert(G.EMPTY_RECORD_MSG);
                 return null;
             }
 
-            if (precioUSD <= 0) {
-                alert('⚠️ Ingrese un precio de venta mayor a $0.00.');
-                return null;
-            }
+            const lote = rawLote;
+            const tasa = Number(this.tasaBCV) || 0;
 
             if (!this._tempNuevoEAN13Obj) {
                 this.generarNuevoEAN13AutoParaFormulario();
             }
 
-            const ean13Final = this._tempNuevoEAN13Obj.ean13;
-
-            // Generar ID correlativo
-            const nextIndex = this.productos.length + 1;
-            const id = `PRD-${String(nextIndex).padStart(3, '0')}`;
+            const ean13Final = this._tempNuevoEAN13Obj?.ean13 || '';
+            const id = G.ensureUniqueId('', 'PRD');
 
             const qrPayload = window.ViasaCodeEngine ? window.ViasaCodeEngine.construirPayloadQR('producto_viasa', {
                 id,
@@ -30693,9 +32082,9 @@
                 categoria,
                 codigoBarras: ean13Final,
                 lote,
-                caducidad: `${diasCaducidad} Días`,
+                caducidad: diasCaducidad ? `${diasCaducidad} Días` : '',
                 precioUSD,
-                precioBs: parseFloat((precioUSD * this.tasaBCV).toFixed(2)),
+                precioBs: parseFloat((precioUSD * tasa).toFixed(2)),
                 descripcion
             }) : '';
 
@@ -30707,7 +32096,7 @@
                 descripcion,
                 categoria,
                 precioUSD,
-                precioBs: parseFloat((precioUSD * this.tasaBCV).toFixed(2)),
+                precioBs: parseFloat((precioUSD * tasa).toFixed(2)),
                 costoUSD,
                 unidad,
                 stock,
@@ -31202,10 +32591,10 @@
                             Descuento justificado de insumos cárnicos, lácteos, vegetales o masas dañadas/sobrecocinadas.
                         </div>
 
-                        <form onsubmit="ViasaApp.registrarMermaCocinaCafetin(event)">
+                        <form onsubmit="ViasaApp.registrarMermaCocinaCafetin(event)" novalidate>
                             <div style="margin-bottom: 8px;">
                                 <label style="font-size: 0.7rem; color: #9ca3af; display: block; margin-bottom: 3px;">Insumo Afectado:</label>
-                                <select id="merma-cafetin-insumo" class="pos-search-input" style="width: 100%; font-size: 0.75rem;" required>
+                                <select id="merma-cafetin-insumo" class="pos-search-input" style="width: 100%; font-size: 0.75rem;">
                                     <option value="Carne Mechada de Res">Carne Mechada de Res</option>
                                     <option value="Pollo Desmechado">Pollo Desmechado</option>
                                     <option value="Queso Blanco Llanero Rallado">Queso Blanco Llanero Rallado</option>
@@ -31220,7 +32609,7 @@
                             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
                                 <div>
                                     <label style="font-size: 0.7rem; color: #9ca3af; display: block; margin-bottom: 3px;">Cantidad Merma:</label>
-                                    <input type="number" id="merma-cafetin-cantidad" class="pos-search-input" step="0.05" min="0.05" placeholder="0.50" style="width: 100%; font-size: 0.75rem;" required>
+                                    <input type="number" id="merma-cafetin-cantidad" class="pos-search-input" step="0.05" min="0.05" placeholder="0.50" style="width: 100%; font-size: 0.75rem;">
                                 </div>
                                 <div>
                                     <label style="font-size: 0.7rem; color: #9ca3af; display: block; margin-bottom: 3px;">Unidad:</label>
@@ -31684,19 +33073,20 @@
 
         async registrarMermaCocinaCafetin(e) {
             if (e) e.preventDefault();
-            const insumo = document.getElementById('merma-cafetin-insumo')?.value || '';
-            const cant = parseFloat(document.getElementById('merma-cafetin-cantidad')?.value || '0');
-            const unidad = document.getElementById('merma-cafetin-unidad')?.value || 'kg';
-            const motivo = document.getElementById('merma-cafetin-motivo')?.value || '';
-            const notas = document.getElementById('merma-cafetin-notas')?.value || '';
+            const G = window.ViasaFormGuard || { EMPTY_RECORD_MSG: 'Ingresa al menos un dato para guardar el registro', safeStr: (v) => String(v || '').trim(), safeNum: (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Number(v) : d), hasAnyValue: (...a) => a.some(x => String(x || '').trim() !== ''), ensureUniqueId: (x, p) => x || `${p}-${Date.now()}` };
+            const insumo = G.safeStr(document.getElementById('merma-cafetin-insumo')?.value);
+            const cant = G.safeNum(document.getElementById('merma-cafetin-cantidad')?.value, 0);
+            const unidad = G.safeStr(document.getElementById('merma-cafetin-unidad')?.value) || 'kg';
+            const motivo = G.safeStr(document.getElementById('merma-cafetin-motivo')?.value);
+            const notas = G.safeStr(document.getElementById('merma-cafetin-notas')?.value);
 
-            if (cant <= 0) {
-                alert('⚠️ Ingresa una cantidad válida para la merma.');
+            if (!G.hasAnyValue(insumo, cant, motivo, notas)) {
+                alert(G.EMPTY_RECORD_MSG);
                 return;
             }
 
             const nuevaMerma = {
-                id: `MRM-COC-${Date.now().toString().slice(-4)}`,
+                id: G.ensureUniqueId('', 'MRM-COC'),
                 tipo: 'Merma de Cocina / Cafetín',
                 insumo,
                 cantidad: cant,
@@ -31712,7 +33102,7 @@
             await window.ViasaStorage.guardarRegistro('mermas', nuevaMerma);
 
             if (window.ViasaAudio) window.ViasaAudio.playAlert();
-            alert(`✅ Merma de Cocina registrada exitosamente:\n\n${cant} ${unidad} de ${insumo} (${motivo})`);
+            alert(`✅ Merma de Cocina registrada exitosamente:\n\n${cant} ${unidad} de ${insumo || 'Insumo por definir'} (${motivo || 'Sin motivo'})`);
             this.renderCafetin();
         },
 

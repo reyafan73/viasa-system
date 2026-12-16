@@ -11,7 +11,7 @@
  *  5. Control de Versiones -> skipWaiting + clientsClaim + NotificaciÃ³n Interactiva
  */
 
-const SW_VERSION = '4.17.0';
+const SW_VERSION = '4.23.0';
 const STATIC_CACHE = `viasa-static-v${SW_VERSION}`;
 const DYNAMIC_CACHE = `viasa-dynamic-v${SW_VERSION}`;
 const MEDIA_CACHE = `viasa-media-v${SW_VERSION}`;
@@ -22,8 +22,9 @@ const APP_SHELL_ASSETS = [
     './manifest.json',
     './favicon.png',
     './assets/css/main.css',
-    './assets/css/main.css?v=4.17.0',
+    './assets/css/main.css?v=4.23.0',
     './assets/js/storage-engine.js',
+    './assets/js/storage-engine.js?v=4.23.0',
     './assets/js/viasa-media-storage-service.js',
     './assets/js/database.js',
     './assets/js/barcode-qr-engine.js',
@@ -32,24 +33,30 @@ const APP_SHELL_ASSETS = [
     './assets/js/audio-engine.js',
     './assets/js/vendor/xlsx.full.min.js',
     './assets/js/guardias-engine.js',
-    './assets/js/guardias-engine.js?v=2.9.5',
+    './assets/js/guardias-engine.js?v=4.23.0',
     './assets/js/excel-migration-assistant.js',
-    './assets/js/excel-migration-assistant.js?v=2.9.5',
+    './assets/js/excel-migration-assistant.js?v=4.23.0',
     './assets/js/contabilidad-seniat-engine.js',
-    './assets/js/contabilidad-seniat-engine.js?v=4.0.0',
+    './assets/js/contabilidad-seniat-engine.js?v=4.23.0',
     './assets/js/contabilidad-crud-engine.js',
-    './assets/js/contabilidad-crud-engine.js?v=4.0.0',
+    './assets/js/contabilidad-crud-engine.js?v=4.23.0',
     './assets/js/productos-nueva-viasa-engine.js',
-    './assets/js/productos-nueva-viasa-engine.js?v=3.2.0',
-    './assets/js/carnets-personal-engine.js?v=3.2.0',
+    './assets/js/productos-nueva-viasa-engine.js?v=4.23.0',
+    './assets/js/carnets-personal-engine.js?v=4.23.0',
     './assets/js/cloud-data-sync-engine.js',
-    './assets/js/cloud-data-sync-engine.js?v=2.0.0',
+    './assets/js/cloud-data-sync-engine.js?v=4.23.0',
     './assets/js/global-save-engine.js',
-    './assets/js/global-save-engine.js?v=1.7.0',
+    './assets/js/global-save-engine.js?v=4.23.0',
     './assets/js/supabase-cloud.js',
     './assets/js/auth.js',
     './assets/js/app.js',
-    './assets/js/app.js?v=4.15.0',
+    './assets/js/app.js?v=4.23.0',
+    './assets/js/provider-categories-engine.js',
+    './assets/js/provider-categories-engine.js?v=4.23.0',
+    './assets/js/provider-payment-methods-engine.js',
+    './assets/js/provider-payment-methods-engine.js?v=4.23.0',
+    './assets/js/client-payment-methods-engine.js',
+    './assets/js/client-payment-methods-engine.js?v=4.23.0',
     './assets/icons/favicon-16x16.png',
     './assets/icons/favicon-32x32.png',
     './assets/icons/favicon-48x48.png',
@@ -71,7 +78,7 @@ self.addEventListener('install', (event) => {
                     })
                 )
             );
-        })
+        }).then(() => self.skipWaiting())
     );
 });
 
@@ -160,11 +167,14 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(request.url);
     if (!url.protocol.startsWith('http')) return;
 
-    // 0. Bypass directo para canales en tiempo real y endpoints V1 de sincronización/medios/respaldos
+    // 0. Bypass directo para canales en tiempo real y endpoints V1 de sincronización/medios/respaldos/proveedores
     if (
         url.pathname.startsWith('/api/v1/sync/') ||
         url.pathname.startsWith('/api/v1/media/') ||
         url.pathname.startsWith('/api/v1/backups/') ||
+        url.pathname.startsWith('/api/v1/provider-categories') ||
+        url.pathname.startsWith('/api/v1/providers/') ||
+        url.pathname.startsWith('/api/v1/clients/') ||
         url.pathname.startsWith('/api/cloud-sync/') ||
         url.pathname.startsWith('/ws/')
     ) {

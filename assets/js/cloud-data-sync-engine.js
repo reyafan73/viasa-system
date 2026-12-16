@@ -29,6 +29,10 @@
         'movimientos_caja',
         'clientes',
         'proveedores',
+        'categorias_proveedores',
+        'provider_categories',
+        'provider_payment_methods',
+        'client_payment_methods',
         'configuracion',
         'documentos_mercantiles',
         'asientos_contables',
@@ -447,6 +451,31 @@
             } else if (storeName === 'empleados') {
                 if (window.ViasaApp) window.ViasaApp.empleados = cleanItems;
                 if (window.ViasaCarnetsEngine) window.ViasaCarnetsEngine.coleccionEmpleados = cleanItems;
+            } else if (storeName === 'categorias_proveedores' || storeName === 'provider_categories') {
+                try {
+                    const serializedCats = JSON.stringify(cleanItems);
+                    localStorage.setItem('viasa_categorias_proveedores_v1', serializedCats);
+                    localStorage.setItem('viasa_provider_categories_v1', serializedCats);
+                } catch (_) {}
+                if (window.ViasaApp) {
+                    window.ViasaApp.categoriasProveedores = cleanItems;
+                }
+            } else if (storeName === 'provider_payment_methods') {
+                try {
+                    localStorage.setItem('viasa_provider_payment_methods_v1', JSON.stringify(cleanItems));
+                } catch (_) {}
+            } else if (storeName === 'client_payment_methods') {
+                try {
+                    localStorage.setItem('viasa_client_payment_methods_v1', JSON.stringify(cleanItems));
+                } catch (_) {}
+            } else if (storeName === 'clientes') {
+                if (window.ViasaApp) {
+                    window.ViasaApp.clientes = cleanItems;
+                }
+            } else if (storeName === 'proveedores') {
+                if (window.ViasaApp) {
+                    window.ViasaApp.proveedores = cleanItems;
+                }
             }
         }
 
@@ -591,6 +620,43 @@
                 } else if (storeName === 'ventas' || storeName === 'caja_turnos') {
                     if (window.ViasaKpiFinancieroEngine && typeof window.ViasaKpiFinancieroEngine.render === 'function') {
                         window.ViasaKpiFinancieroEngine.render();
+                    }
+                } else if (storeName === 'categorias_proveedores' || storeName === 'provider_categories') {
+                    if (window.ViasaProviderCategoriesEngine && typeof window.ViasaProviderCategoriesEngine.syncFromRemote === 'function') {
+                        window.ViasaProviderCategoriesEngine.syncFromRemote(storeName);
+                    } else if (window.ViasaApp && typeof window.ViasaApp.sincronizarUICategoriasProveedores === 'function') {
+                        window.ViasaApp.sincronizarUICategoriasProveedores({ fromRemote: true });
+                    }
+                } else if (storeName === 'provider_payment_methods') {
+                    if (window.ViasaProviderPaymentMethodsEngine && typeof window.ViasaProviderPaymentMethodsEngine.syncFromRemote === 'function') {
+                        window.ViasaProviderPaymentMethodsEngine.syncFromRemote(storeName);
+                    }
+                } else if (storeName === 'client_payment_methods') {
+                    if (window.ViasaClientPaymentMethodsEngine && typeof window.ViasaClientPaymentMethodsEngine.syncFromRemote === 'function') {
+                        window.ViasaClientPaymentMethodsEngine.syncFromRemote(storeName);
+                    }
+                } else if (storeName === 'clientes') {
+                    if (window.ViasaApp && typeof window.ViasaApp.renderCRM === 'function' && document.getElementById('crm-content')) {
+                        window.ViasaApp.renderCRM();
+                    }
+                    if (window.ViasaClientPaymentMethodsEngine && typeof window.ViasaClientPaymentMethodsEngine.syncFromRemote === 'function') {
+                        window.ViasaClientPaymentMethodsEngine.syncFromRemote(storeName);
+                    }
+                    if (window.ViasaContabilidadEngine && window.ViasaContabilidadEngine.activeView === 'retenciones_spe' && typeof window.ViasaContabilidadEngine.render === 'function') {
+                        window.ViasaContabilidadEngine.render();
+                    }
+                } else if (storeName === 'proveedores') {
+                    if (window.ViasaProviderCategoriesEngine && typeof window.ViasaProviderCategoriesEngine.syncFromRemote === 'function') {
+                        window.ViasaProviderCategoriesEngine.syncFromRemote(storeName);
+                    } else if (window.ViasaApp) {
+                        if (typeof window.ViasaApp.sincronizarUICategoriasProveedores === 'function') {
+                            window.ViasaApp.sincronizarUICategoriasProveedores({ fromRemote: true });
+                        } else if (typeof window.ViasaApp.renderProveedores === 'function' && document.getElementById('proveedores-content')) {
+                            window.ViasaApp.renderProveedores();
+                        }
+                    }
+                    if (window.ViasaProviderPaymentMethodsEngine && typeof window.ViasaProviderPaymentMethodsEngine.syncFromRemote === 'function') {
+                        window.ViasaProviderPaymentMethodsEngine.syncFromRemote(storeName);
                     }
                 }
             } catch (e) {
