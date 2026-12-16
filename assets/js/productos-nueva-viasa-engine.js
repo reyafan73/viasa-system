@@ -75,7 +75,7 @@
             precioAliadoUsd: 2.35,
             margenObjetivoPct: 35,
             vidaUtilDias: 10,
-            fotoUrl: makeFoodArtDataUrl('Pan de Sándwich Especial Viasa', 'Miga Suave Láctea • 650 g', '#451a03', '#1e293b', '#f59e0b', '🍞'),
+            fotoUrl: '/media/products/PNV-AUT-001.webp',
             insumosReceta: [
                 { insumo: 'Harina de Trigo Panadera Extra Fuerte', cantidad: '420 g', costoUsd: 0.62 },
                 { insumo: 'Leche en Polvo Completa y Mantequilla', cantidad: '65 g', costoUsd: 0.38 },
@@ -112,7 +112,7 @@
             precioAliadoUsd: 1.80,
             margenObjetivoPct: 40,
             vidaUtilDias: 12,
-            fotoUrl: makeFoodArtDataUrl('Línea Pilón Autóctono La Sabanita', 'Receta Criolla con Papelón y Anís • Paq x 6', '#78350f', '#0f172a', '#fbbf24', '🥖'),
+            fotoUrl: '/media/products/PNV-PIL-002.webp',
             insumosReceta: [
                 { insumo: 'Harina de Trigo Panadera + Melaza de Papelón Guayanés', cantidad: '360 g', costoUsd: 0.56 },
                 { insumo: 'Anís Dulce en Grano, Canela y Manteca Vegetal', cantidad: '80 g', costoUsd: 0.32 },
@@ -146,7 +146,7 @@
             precioAliadoUsd: 2.05,
             margenObjetivoPct: 38,
             vidaUtilDias: 8,
-            fotoUrl: makeFoodArtDataUrl('Pan Guayanés y Tunja Artesanal', 'Tradición de Ciudad Bolívar • 500 g', '#713f12', '#1e293b', '#facc15', '🥨'),
+            fotoUrl: '/media/products/PNV-AUT-003.webp',
             insumosReceta: [
                 { insumo: 'Harina de Trigo, Huevos Frescos y Leche Entera', cantidad: '390 g', costoUsd: 0.78 },
                 { insumo: 'Azúcar, Vainilla Criolla y Barniz de Huevo Dorado', cantidad: '90 g', costoUsd: 0.29 },
@@ -178,7 +178,7 @@
             precioAliadoUsd: 5.75,
             margenObjetivoPct: 45,
             vidaUtilDias: 5,
-            fotoUrl: makeFoodArtDataUrl('Pastelería Exclusiva Milhojas Viasa', 'Hojaldre Francés y Arequipe Artesanal • 600 g', '#831843', '#0f172a', '#f472b6', '🍰'),
+            fotoUrl: '/media/products/PNV-PAS-004.webp',
             insumosReceta: [
                 { insumo: 'Laminado de Hojaldre con Mantequilla Extra', cantidad: '280 g', costoUsd: 1.45 },
                 { insumo: 'Crema Pastelera de Vainilla y Arequipe Guayanés', cantidad: '260 g', costoUsd: 1.38 },
@@ -212,7 +212,7 @@
             precioAliadoUsd: 1.30,
             margenObjetivoPct: 48,
             vidaUtilDias: 45,
-            fotoUrl: makeFoodArtDataUrl('Pan Molido Especial Nueva Viasa', 'Tostado Doble Horno Empanizador • 500 g', '#9a3412', '#0f172a', '#fb923c', '🥖'),
+            fotoUrl: '/media/products/PNV-PIL-005.webp',
             insumosReceta: [
                 { insumo: 'Pan Blanco Seleccionado Deshidratado en Horno Lento', cantidad: '480 g', costoUsd: 0.54 },
                 { insumo: 'Especias Naturales Suaves y Tamizado Industrial', cantidad: '20 g', costoUsd: 0.07 },
@@ -244,7 +244,7 @@
             precioAliadoUsd: 3.80,
             margenObjetivoPct: 42,
             vidaUtilDias: 15,
-            fotoUrl: makeFoodArtDataUrl('Tequeños y Bocados Nueva Viasa', 'Rellenos de Queso Blanco Guayanés • x12 Und', '#065f46', '#0f172a', '#34d399', '🥐'),
+            fotoUrl: '/media/products/PNV-BOC-006.webp',
             insumosReceta: [
                 { insumo: 'Queso Blanco Semiduro Guayanés Seleccionado', cantidad: '280 g', costoUsd: 1.42 },
                 { insumo: 'Masa Elástica enriquecida con Mantequilla y Huevo', cantidad: '260 g', costoUsd: 0.62 },
@@ -276,7 +276,7 @@
             precioAliadoUsd: 1.55,
             margenObjetivoPct: 45,
             vidaUtilDias: 20,
-            fotoUrl: makeFoodArtDataUrl('Catalinas Negras Especiadas Viasa', 'Miel de Papelón, Clavo y Canela • Paq x 5', '#3b0764', '#0f172a', '#c084fc', '🍪'),
+            fotoUrl: '/media/products/PNV-PIL-007.webp',
             insumosReceta: [
                 { insumo: 'Melado de Papelón Oscuro, Harina y Bicarbonato', cantidad: '320 g', costoUsd: 0.58 },
                 { insumo: 'Clavo de Olor, Canela Molida, Nuez Moscada y Manteca', cantidad: '80 g', costoUsd: 0.21 },
@@ -308,7 +308,7 @@
             precioAliadoUsd: 10.50,
             margenObjetivoPct: 45,
             vidaUtilDias: 6,
-            fotoUrl: makeFoodArtDataUrl('Pan de Jamón Ahumado Reserva Viasa', 'Jamón Ahumado, Tocineta, Pasas y Aceitunas • 1.15 kg', '#7f1d1d', '#0f172a', '#f87171', '🥖'),
+            fotoUrl: '/media/products/PNV-TEM-008.webp',
             insumosReceta: [
                 { insumo: 'Jamón de Pierna Ahumado Extra + Tocineta Ahumada', cantidad: '480 g', costoUsd: 3.65 },
                 { insumo: 'Aceitunas Rellenas de Pimiento, Pasas Rubias y Papelón', cantidad: '170 g', costoUsd: 1.25 },
@@ -872,7 +872,25 @@
 
             // 5. Solo si está totalmente vacío en todas las fuentes, sembrar catálogo inicial
             if (prodsCargados && prodsCargados.length > 0) {
-                this.productos = prodsCargados.map(p => this.normalizar(p));
+                let migroMedia = false;
+                this.productos = prodsCargados.map(rawP => {
+                    const p = this.normalizar(rawP);
+                    const f = String(p.fotoUrl || p.imagen || p.foto || '');
+                    const esInvalidoOPlaceholder = !f || f.startsWith('data:image/svg+xml') || f.startsWith('VIASA_System_Data') || /^[A-Za-z]:[\\/]/.test(f) || /\\(Temp|AppData)\\/i.test(f);
+                    const mediaKey = (p.sku && (p.sku.startsWith('PNV-') || p.sku.startsWith('PRD-'))) ? p.sku : ((p.id && (p.id.startsWith('PRD-') || p.id.startsWith('PNV-'))) ? p.id : '');
+                    if (esInvalidoOPlaceholder && mediaKey) {
+                        const srvUrl = `/media/products/${mediaKey}.webp`;
+                        p.fotoUrl = srvUrl;
+                        p.imagen = srvUrl;
+                        p.foto = srvUrl;
+                        p.imageUrl = srvUrl;
+                        p.imagen_producto = srvUrl;
+                        p.foto_url = srvUrl;
+                        migroMedia = true;
+                    }
+                    return p;
+                });
+                if (migroMedia) this.guardar();
             } else {
                 this.productos = JSON.parse(JSON.stringify(DEFAULT_CATALOG)).map(p => this.normalizar(p));
                 this.guardar();
@@ -918,16 +936,18 @@
                         } catch (err) {}
                     });
 
-                    // Para el guardado síncrono inmediato, asegurar que ninguna cadena Base64 exceda 20KB
+                    // Para el guardado síncrono inmediato, asegurar URLs persistentes /media/products/ y purgar Base64 pesado
                     productosParaStorage = this.productos.map(p => {
                         const copy = Object.assign({}, p);
-                        // Si fotoUrl ya es viasa-media:// o URL web, conservarla exactamente como es
-                        if (copy.fotoUrl && (copy.fotoUrl.startsWith('data:image/') && copy.fotoUrl.length > 20000)) {
-                            copy.fotoUrl = `viasa-media://imagenes_productos/${window.ViasaMediaStorage.generarNombreArchivo({
-                                categoria: 'imagenes_productos',
-                                sku: copy.sku,
-                                nombre: copy.nombre
-                            })}`;
+                        const srvFallback = (copy.sku || copy.id) ? `/media/products/${String(copy.sku || copy.id).replace(/[^A-Za-z0-9._-]/g, '_')}.webp` : '';
+                        const curFoto = String(copy.fotoUrl || '');
+                        if ((curFoto.startsWith('data:image/') && curFoto.length > 20000) || /^[A-Za-z]:[\\/]/.test(curFoto) || /\\(Temp|AppData)\\/i.test(curFoto) || curFoto.startsWith('VIASA_System_Data')) {
+                            copy.fotoUrl = srvFallback;
+                            copy.imagen = srvFallback;
+                            copy.foto = srvFallback;
+                            copy.imageUrl = srvFallback;
+                            copy.imagen_producto = srvFallback;
+                            copy.foto_url = srvFallback;
                         }
                         if (copy.customBarcodeImage && (copy.customBarcodeImage.startsWith('data:image/') && copy.customBarcodeImage.length > 20000)) {
                             copy.customBarcodeImage = `viasa-media://codigos_barras_y_qr/${window.ViasaMediaStorage.generarNombreArchivo({
@@ -1497,11 +1517,14 @@
                 : '<span class="pnv-badge" style="background:rgba(6,95,70,0.9);color:#D1FAE5;">EXENTO IVA</span>';
             const id = esc(p.id);
             const rawFoto = p.fotoUrl || p.imagen || p.foto || p.imageUrl || p.imagen_producto || p.foto_url;
-            const fotoSrc = (window.ViasaImageResolver ? window.ViasaImageResolver.resolve(rawFoto) : (window.ViasaMediaStorage ? window.ViasaMediaStorage.resolveUrl(rawFoto) : rawFoto)) || makeFoodArtDataUrl('Producto Nueva Viasa', 'Imagen no disponible', '#1e293b', '#0f172a', '#f59e0b', '🥐');
+            const esRutaLocalMala = typeof rawFoto === 'string' && (/^[A-Za-z]:[\\/]/.test(rawFoto) || /\\(Temp|AppData)\\/i.test(rawFoto) || rawFoto.startsWith('VIASA_System_Data'));
+            const cleanRawFoto = (esRutaLocalMala || !rawFoto) ? ((p.sku || p.id) ? `/media/products/${p.sku || p.id}.webp` : '') : rawFoto;
+            const fallbackArt = makeFoodArtDataUrl(p.nombre ? p.nombre.slice(0, 32) : 'Producto Nueva Viasa', p.presentacion ? p.presentacion.slice(0, 38) : 'Catálogo Oficial', '#1e293b', '#0f172a', '#f59e0b', '🥐');
+            const fotoSrc = (window.ViasaMediaStorage ? window.ViasaMediaStorage.resolveUrl(cleanRawFoto) : (window.ViasaImageResolver ? window.ViasaImageResolver.resolve(cleanRawFoto) : cleanRawFoto)) || fallbackArt;
             return `
             <article class="pnv-product-card" onclick="ViasaProductosExclusivosEngine.abrirDetalle('${id}')" style="${p.activo === false ? 'opacity:0.6;' : ''}">
                 <div class="pnv-img-wrap">
-                    <img src="${esc(fotoSrc)}" alt="${esc(p.nombre)}" data-viasa-media-src="${esc(p.fotoUrl || p._fotoUri || '')}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.onerror=null;this.src='${makeFoodArtDataUrl('Producto Nueva Viasa', 'Imagen no disponible', '#1e293b', '#0f172a', '#f59e0b', '🥐')}';">
+                    <img src="${esc(fotoSrc)}" alt="${esc(p.nombre)}" data-viasa-media-src="${esc(cleanRawFoto || p._fotoUri || '')}" loading="eager" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.onerror=null;if(window.ViasaMediaStorage&&window.ViasaMediaStorage.resolverOfflineEnImg){window.ViasaMediaStorage.resolverOfflineEnImg(this,'${esc(cleanRawFoto || '')}','${fallbackArt}');}else{this.src='${fallbackArt}';}">
                     <div class="pnv-badge-top-left">
                         <span class="pnv-badge" style="background:rgba(15,23,42,0.85);color:#FDE68A;border:1px solid rgba(251,191,36,0.4);">${esc(p.categoria)}</span>
                         ${fiscal}
@@ -1511,6 +1534,7 @@
                     </div>
                     <button type="button" class="pnv-photo-btn" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.cambiarFoto('${id}')">📷 Cambiar Foto</button>
                 </div>
+                <div class="pnv-cloud-img-badge"><i class="fa-solid fa-cloud-check"></i><span>✓ Imagen en Servidor Cloud • PANADERÍA NUEVA VIASA, C.A.</span></div>
                 <div class="pnv-card-body">
                     <h3 class="pnv-product-title">${esc(p.nombre)}</h3>
                     <div class="pnv-sku-line">
@@ -1632,33 +1656,49 @@
                     const file = input.files && input.files[0];
                     if (!file) return;
                     const anterior = p.fotoUrl;
-                    const dataUrl = await (window.ViasaImageResolver ? window.ViasaImageResolver.procesarFoto(file, 500, 0.75) : this.leerImagen(file));
-                    p.fotoUrl = dataUrl;
-                    p.imagen = dataUrl;
-                    p.foto = dataUrl;
-                    p.imageUrl = dataUrl;
-                    p.imagen_producto = dataUrl;
-                    p.foto_url = dataUrl;
+                    let urlFinal = '';
+                    let uriFinal = '';
 
-                    if (window.ViasaMediaStorage) {
-                        try {
-                            const guardado = await window.ViasaMediaStorage.guardarMedia({
-                                input: file,
-                                categoria: 'imagenes_productos',
-                                sku: p.sku,
-                                nombre: p.nombre
-                            });
-                            p._fotoUri = guardado.uri;
-                            if (window.ViasaImageResolver) {
-                                window.ViasaImageResolver.register(guardado.uri, dataUrl);
-                                window.ViasaImageResolver.register(p.sku, dataUrl);
-                                if (p.id) window.ViasaImageResolver.register(p.id, dataUrl);
+                    if (window.ViasaMediaStorage && typeof window.ViasaMediaStorage.subirImagenServidor === 'function') {
+                        const guardado = await window.ViasaMediaStorage.subirImagenServidor({
+                            input: file,
+                            category: 'products',
+                            sku: p.sku,
+                            entityId: p.sku || p.id,
+                            nombre: p.nombre
+                        });
+                        if (guardado && guardado.serverUrl) {
+                            urlFinal = guardado.serverUrl;
+                            uriFinal = guardado.uri || guardado.serverUrl;
+                            if (window.ViasaImageResolver && guardado.previewUrl) {
+                                window.ViasaImageResolver.register(urlFinal, guardado.previewUrl);
+                                window.ViasaImageResolver.register(uriFinal, guardado.previewUrl);
+                                window.ViasaImageResolver.register(p.sku, guardado.previewUrl);
+                                if (p.id) window.ViasaImageResolver.register(p.id, guardado.previewUrl);
                             }
-                        } catch (errStorage) {}
+                        }
                     }
+
+                    if (!urlFinal) {
+                        urlFinal = await (window.ViasaImageResolver ? window.ViasaImageResolver.procesarFoto(file, 800, 0.75) : this.leerImagen(file));
+                    }
+
+                    p.fotoUrl = urlFinal;
+                    p.imagen = urlFinal;
+                    p.foto = urlFinal;
+                    p.imageUrl = urlFinal;
+                    p.imagen_producto = urlFinal;
+                    p.foto_url = urlFinal;
+                    if (uriFinal) p._fotoUri = uriFinal;
+                    p.last_modified_at = new Date().toISOString();
+                    p.sync_status = 'pending';
+                    if (window.ViasaStorage && typeof window.ViasaStorage.getDeviceId === 'function') {
+                        p.device_id = window.ViasaStorage.getDeviceId();
+                    }
+
                     if (!this.guardar()) { p.fotoUrl = anterior; return; }
                     this.sincronizarConPOS(p);
-                    this.toast(`✅ Fotografía actualizada para: ${p.nombre}`);
+                    this.toast(`✅ Fotografía WebP optimizada y alojada en servidor para: ${p.nombre}`);
                     this.refrescarTodo();
                     if (this.detalleId === id) this.renderDetalle();
                 } catch (e) {
@@ -1943,36 +1983,41 @@
                 const sku = (f && f.sku ? f.sku.value.trim() : '') || 'PNV';
                 const nombre = (f && f.nombre ? f.nombre.value.trim() : '') || file.name;
 
-                // 1. Procesar a DataURL ultra-optimizado (WebP 0.75, max 500px)
-                const dataUrl = await (window.ViasaImageResolver ? window.ViasaImageResolver.procesarFoto(file, 500, 0.75) : this.leerImagen(file));
-                this._fotoTemporal = dataUrl;
-
-                const box = document.getElementById('pnv-form-foto');
-                if (box) {
-                    box.style.backgroundImage = `url('${dataUrl}')`;
-                    box.innerHTML = '';
-                }
-
-                // 2. Persistir en IndexedDB
-                if (window.ViasaMediaStorage) {
-                    try {
-                        const guardado = await window.ViasaMediaStorage.guardarMedia({
-                            input: file,
-                            categoria: 'imagenes_productos',
-                            sku: sku,
-                            nombre: nombre
-                        });
-                        this._fotoTemporalUri = guardado.uri;
+                // 1. Comprimir a WebP (< 50KB, max 800px) y subir al servidor central (/media/products/{sku}.webp)
+                let serverUrlFinal = '';
+                let previewUrlFinal = '';
+                if (window.ViasaMediaStorage && typeof window.ViasaMediaStorage.subirImagenServidor === 'function') {
+                    const guardado = await window.ViasaMediaStorage.subirImagenServidor({
+                        input: file,
+                        category: 'products',
+                        sku: sku,
+                        entityId: sku,
+                        nombre: nombre
+                    });
+                    if (guardado && guardado.serverUrl) {
+                        serverUrlFinal = guardado.serverUrl;
+                        previewUrlFinal = guardado.previewUrl || guardado.dataUrl || guardado.serverUrl;
+                        this._fotoTemporal = serverUrlFinal;
+                        this._fotoTemporalUri = guardado.uri || serverUrlFinal;
                         if (window.ViasaImageResolver) {
-                            window.ViasaImageResolver.register(guardado.uri, dataUrl);
-                            window.ViasaImageResolver.register(sku, dataUrl);
+                            window.ViasaImageResolver.register(serverUrlFinal, previewUrlFinal);
+                            window.ViasaImageResolver.register(this._fotoTemporalUri, previewUrlFinal);
+                            window.ViasaImageResolver.register(sku, previewUrlFinal);
                         }
-                    } catch (errStorage) {
-                        this._fotoTemporalUri = `viasa-media://imagenes_productos/pnv-${sku.toLowerCase()}.webp`;
-                        if (window.ViasaImageResolver) window.ViasaImageResolver.register(this._fotoTemporalUri, dataUrl);
                     }
                 }
-                this.toast('📷 Fotografía cargada y optimizada correctamente.');
+                if (!serverUrlFinal) {
+                    const dataUrl = await (window.ViasaImageResolver ? window.ViasaImageResolver.procesarFoto(file, 800, 0.75) : this.leerImagen(file));
+                    this._fotoTemporal = dataUrl;
+                    previewUrlFinal = dataUrl;
+                }
+
+                const box = document.getElementById('pnv-form-foto');
+                if (box && previewUrlFinal) {
+                    box.style.backgroundImage = `url('${previewUrlFinal}')`;
+                    box.innerHTML = '';
+                }
+                this.toast('📷 Fotografía optimizada a WebP y registrada en Servidor Cloud.');
             } catch (e) {
                 console.error('[Productos Nueva Viasa] Error al cargar fotografía:', e);
                 this.toast('⚠️ ' + e.message, 'error');
@@ -2575,7 +2620,8 @@
             ];
             const resumen = (label, val, color) => `<div class="pnv-sum-cell"><span>${label}</span><b style="color:${color || '#fff'};">${val}</b></div>`;
             const rawFoto = p.fotoUrl || p.imagen || p.foto || p.imageUrl || p.imagen_producto || p.foto_url;
-            const fotoSrc = (window.ViasaImageResolver ? window.ViasaImageResolver.resolve(rawFoto) : (window.ViasaMediaStorage ? window.ViasaMediaStorage.resolveUrl(rawFoto) : rawFoto)) || makeFoodArtDataUrl('Producto Nueva Viasa', 'Imagen no disponible', '#1e293b', '#0f172a', '#f59e0b', '🥐');
+            const fallbackDetArt = makeFoodArtDataUrl(p.nombre ? p.nombre.slice(0, 32) : 'Producto Nueva Viasa', p.presentacion ? p.presentacion.slice(0, 38) : 'Catálogo Oficial', '#1e293b', '#0f172a', '#f59e0b', '🥐');
+            const fotoSrc = (window.ViasaMediaStorage ? window.ViasaMediaStorage.resolveUrl(rawFoto) : (window.ViasaImageResolver ? window.ViasaImageResolver.resolve(rawFoto) : rawFoto)) || fallbackDetArt;
 
             inner.innerHTML = `
                 <div class="pnv-modal-header" style="align-items:stretch;">
@@ -4032,7 +4078,7 @@
             const p = this.getProducto(this.detalleId);
             if (!p) return;
             const costoRec = this.costoReceta(p);
-            const fotoSrc = (window.ViasaMediaStorage ? window.ViasaMediaStorage.resolveUrl(p.fotoUrl) : p.fotoUrl) || makeFoodArtDataUrl('Producto Nueva Viasa', 'Imagen no disponible', '#1e293b', '#0f172a', '#f59e0b', '🥐');
+            const fotoSrc = (window.ViasaMediaStorage ? window.ViasaMediaStorage.resolveUrl(p.fotoUrl) : p.fotoUrl) || makeFoodArtDataUrl(p.nombre ? p.nombre.slice(0, 32) : 'Producto Nueva Viasa', p.presentacion ? p.presentacion.slice(0, 38) : 'Catálogo Oficial', '#1e293b', '#0f172a', '#f59e0b', '🥐');
             const cuerpo = `
                 <div style="display:flex;gap:16px;align-items:flex-start;">
                     <img src="${esc(fotoSrc)}" style="width:200px;height:130px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;">

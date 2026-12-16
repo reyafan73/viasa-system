@@ -201,6 +201,26 @@
             }
         },
 
+        _getAvatarSvgFallback(emp) {
+            const nombre = String((emp && emp.nombreCompleto) || 'NV').trim();
+            const parts = nombre.split(/\s+/).filter(Boolean);
+            const ini = ((parts[0] ? parts[0][0] : 'N') + (parts[1] ? parts[1][0] : 'V')).toUpperCase();
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 150" width="120" height="150"><rect width="120" height="150" rx="14" fill="#3B2316"/><circle cx="60" cy="48" r="24" fill="#7C4D2B"/><path d="M22 130c2-24 18-38 38-38s36 14 38 38" fill="#7C4D2B"/><text x="60" y="56" font-family="Arial,sans-serif" font-size="22" font-weight="800" fill="#FDE68A" text-anchor="middle">${ini}</text></svg>`;
+            return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        },
+
+        _resolverFotoEmpleado(emp) {
+            const raw = emp && emp.foto ? String(emp.foto).trim() : '';
+            if (!raw || /^[A-Za-z]:[\\/]/.test(raw) || /\\(Temp|AppData)\\/i.test(raw) || raw.includes('images.unsplash.com')) {
+                return this._getAvatarSvgFallback(emp);
+            }
+            if (window.ViasaMediaStorage && typeof window.ViasaMediaStorage.resolveUrl === 'function') {
+                const resolved = window.ViasaMediaStorage.resolveUrl(raw);
+                if (resolved) return resolved;
+            }
+            return raw;
+        },
+
         async cargarEmpleados() {
             let emps = [];
             if (window.ViasaStorage && typeof window.ViasaStorage.obtenerColeccion === 'function') {
@@ -455,21 +475,79 @@
             input.type = 'file';
             input.accept = 'image/png,image/jpeg,image/webp';
             input.onchange = async (e) => {
-                const file = e.target.files[0];
+                const file = e.target.files && e.target.files[0];
                 if (!file) return;
-
-                const reader = new FileReader();
-                reader.onload = async (event) => {
-                    emp.foto = event.target.result;
+                try {
+                    let finalUrl = '';
+                    let previewUrl = '';
+                    if (window.ViasaMediaStorage && typeof window.ViasaMediaStorage.subirImagenServidor === 'function') {
+                        const saved = await window.ViasaMediaStorage.subirImagenServidor({
+                            input: file,
+                            category: 'staff',
+                            employeeId: emp.codigoLaboral || emp.id,
+                            cedula: emp.cedula,
+                            nombre: emp.nombreCompleto
+                        });
+                        if (saved && saved.serverUrl) {
+                            finalUrl = saved.serverUrl;
+                            previewUrl = saved.previewUrl || saved.serverUrl;
+                        }
+                    } else if (window.ViasaImageResolver && typeof window.ViasaImageResolver.procesarFoto === 'function') {
+                        finalUrl = await window.ViasaImageResolver.procesarFoto(file, 400, 0.75);
+                        previewUrl = finalUrl;
+                    }
+                    if (!finalUrl) return;
+                    emp.foto = finalUrl;
+                    emp.last_modified_at = new Date().toISOString();
+                    emp.sync_status = 'pending';
+                    if (window.ViasaStorage && typeof window.ViasaStorage.getDeviceId === 'function') {
+                        emp.device_id = window.ViasaStorage.getDeviceId();
+                    }
                     await this._guardarCambiosPersistentes();
                     if (window.ViasaAudio && typeof window.ViasaAudio.playSuccess === 'function') {
                         window.ViasaAudio.playSuccess();
                     }
                     this.render();
-                };
-                reader.readAsDataURL(file);
+                } catch (err) {
+                    console.error('[Carnets] Error subiendo foto de personal:', err);
+                }
             };
             input.click();
+        },
+
+        async subirFotoModalTrabajador(inputEl) {
+            try {
+                const file = inputEl && inputEl.files && inputEl.files[0];
+                const emp = this.trabajadorEditando;
+                if (!file || !emp) return;
+
+                let finalUrl = '';
+                let previewUrl = '';
+                if (window.ViasaMediaStorage && typeof window.ViasaMediaStorage.subirImagenServidor === 'function') {
+                    const saved = await window.ViasaMediaStorage.subirImagenServidor({
+                        input: file,
+                        category: 'staff',
+                        employeeId: emp.codigoLaboral || emp.id,
+                        cedula: emp.cedula,
+                        nombre: emp.nombreCompleto
+                    });
+                    if (saved && saved.serverUrl) {
+                        finalUrl = saved.serverUrl;
+                        previewUrl = saved.previewUrl || saved.serverUrl;
+                    }
+                } else if (window.ViasaImageResolver && typeof window.ViasaImageResolver.procesarFoto === 'function') {
+                    finalUrl = await window.ViasaImageResolver.procesarFoto(file, 400, 0.75);
+                    previewUrl = finalUrl;
+                }
+                if (!finalUrl) return;
+                emp.foto = finalUrl;
+                emp.last_modified_at = new Date().toISOString();
+                emp.sync_status = 'pending';
+                const imgEl = document.getElementById('form-pnv-photo-img');
+                if (imgEl) imgEl.src = previewUrl || finalUrl;
+            } catch (err) {
+                console.error('[Carnets] Error optimizando fotografía en modal:', err);
+            }
         },
 
         async _guardarCambiosPersistentes() {
@@ -505,7 +583,7 @@
                     alergias: 'Ninguna conocida',
                     telefonoEmergencia: '',
                     estatus: 'Activo',
-                    foto: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&h=400&q=80',
+                    foto: '',
                     qrToken: '',
                     qrCustomImage: null
                 };
@@ -709,7 +787,7 @@
                         <!-- FOTOGRAFÍA AL DOBLE DE TAMAÑO (2x) CON ASPECT-RATIO 4:5 ESTRICTO -->
                         <div class="pnv-carnet-photo-container">
                             <div class="pnv-carnet-photo-frame" style="aspect-ratio: 4/5; width: 148px; height: 185px; border: 3.5px solid #d97706; box-shadow: 0 0 0 2px #4B371C, 0 8px 24px rgba(75, 55, 28, 0.45); overflow: hidden; border-radius: 14px;">
-                                <img src="${emp.foto || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&h=400&q=80'}" alt="${emp.nombreCompleto}" class="pnv-photo-img" style="aspect-ratio: 4/5; width: 100%; height: 100%; object-fit: cover; display: block;" />
+                                <img src="${this._resolverFotoEmpleado(emp)}" alt="${emp.nombreCompleto}" data-viasa-media-src="${emp.foto || ''}" onerror="this.onerror=null;window.ViasaMediaStorage&&window.ViasaMediaStorage.resolverOfflineEnImg(this,this.dataset.viasaMediaSrc||'',window.ViasaCarnetsEngine._getAvatarSvgFallback())" class="pnv-photo-img" style="aspect-ratio: 4/5; width: 100%; height: 100%; object-fit: cover; display: block;" />
                             </div>
                         </div>
 
@@ -829,7 +907,7 @@
                     <!-- FOTOGRAFÍA AL DOBLE DE TAMAÑO (2x) ASPECT-RATIO 4:5 -->
                     <div class="pnv-unificado-photo-block">
                         <div class="pnv-unificado-photo-frame" style="aspect-ratio: 4/5; width: 130px; height: 162.5px; border: 3.5px solid #d97706; box-shadow: 0 6px 20px rgba(75, 55, 28, 0.45); overflow: hidden; border-radius: 12px;">
-                            <img src="${emp.foto || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&h=400&q=80'}" alt="${emp.nombreCompleto}" class="pnv-photo-img" style="aspect-ratio: 4/5; width: 100%; height: 100%; object-fit: cover; display: block;" />
+                            <img src="${this._resolverFotoEmpleado(emp)}" alt="${emp.nombreCompleto}" data-viasa-media-src="${emp.foto || ''}" onerror="this.onerror=null;window.ViasaMediaStorage&&window.ViasaMediaStorage.resolverOfflineEnImg(this,this.dataset.viasaMediaSrc||'',window.ViasaCarnetsEngine._getAvatarSvgFallback())" class="pnv-photo-img" style="aspect-ratio: 4/5; width: 100%; height: 100%; object-fit: cover; display: block;" />
                         </div>
                         <div class="pnv-unificado-person-details">
                             <h2 class="pnv-unificado-name">${emp.nombreCompleto}</h2>
@@ -1114,7 +1192,7 @@
                                          onclick="window.ViasaCarnetsEngine.trabajadorSeleccionadoId = '${emp.id}'; window.ViasaCarnetsEngine.render();"
                                          style="--accent-border: #d97706;">
                                         <div class="pnv-worker-avatar-box">
-                                            <img src="${emp.foto || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&h=400&q=80'}" alt="${emp.nombreCompleto}" class="pnv-worker-avatar" style="border: 2px solid #d97706;" />
+                                            <img src="${this._resolverFotoEmpleado(emp)}" alt="${emp.nombreCompleto}" data-viasa-media-src="${emp.foto || ''}" onerror="this.onerror=null;window.ViasaMediaStorage&&window.ViasaMediaStorage.resolverOfflineEnImg(this,this.dataset.viasaMediaSrc||'',window.ViasaCarnetsEngine._getAvatarSvgFallback())" class="pnv-worker-avatar" style="border: 2px solid #d97706;" />
                                             <span class="pnv-status-dot ${emp.estatus === 'Activo' ? 'is-active' : 'is-inactive'}"></span>
                                         </div>
                                         <div class="pnv-worker-main-info">
@@ -1237,21 +1315,11 @@
                     <div class="pnv-modal-form-grid">
                         <div class="pnv-form-photo-side">
                             <div class="pnv-photo-preview-box">
-                                <img id="form-pnv-photo-img" src="${emp.foto || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&h=400&q=80'}" alt="Foto" style="aspect-ratio: 4/5; width: 140px; height: 175px; object-fit: cover; border: 3px solid #d97706; border-radius: 12px;" />
+                                <img id="form-pnv-photo-img" src="${this._resolverFotoEmpleado(emp)}" data-viasa-media-src="${emp.foto || ''}" onerror="this.onerror=null;window.ViasaMediaStorage&&window.ViasaMediaStorage.resolverOfflineEnImg(this,this.dataset.viasaMediaSrc||'',window.ViasaCarnetsEngine._getAvatarSvgFallback())" alt="Foto" style="aspect-ratio: 4/5; width: 140px; height: 175px; object-fit: cover; border: 3px solid #d97706; border-radius: 12px;" />
                                 <button type="button" class="btn btn-sm btn-outline pnv-btn-upload-photo" onclick="document.getElementById('form-pnv-file-photo').click()">
                                     <i class="fa-solid fa-upload"></i> Subir Fotografía (4:5)
                                 </button>
-                                <input type="file" id="form-pnv-file-photo" accept="image/*" style="display:none;" onchange="
-                                    const f = this.files[0];
-                                    if(f){
-                                        const r = new FileReader();
-                                        r.onload = (ev) => {
-                                            document.getElementById('form-pnv-photo-img').src = ev.target.result;
-                                            window.ViasaCarnetsEngine.trabajadorEditando.foto = ev.target.result;
-                                        };
-                                        r.readAsDataURL(f);
-                                    }
-                                " />
+                                <input type="file" id="form-pnv-file-photo" accept="image/*" style="display:none;" onchange="window.ViasaCarnetsEngine.subirFotoModalTrabajador(this)" />
                             </div>
 
                             <div class="pnv-form-token-display">

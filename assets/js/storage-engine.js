@@ -384,10 +384,122 @@
         }
 
         /**
+         * Identificador persistente único de nodo/dispositivo para sincronización multi-sede
+         */
+        getDeviceId() {
+            if (window.__VIASA_DEVICE_ID) return String(window.__VIASA_DEVICE_ID);
+            const k = `${this.prefix}device_id`;
+            let devId = '';
+            try { devId = localStorage.getItem(k) || ''; } catch (_) {}
+            if (!devId) {
+                const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
+                const plat = (navigator.platform || 'WEB').replace(/[^A-Za-z0-9]/g, '').slice(0, 4).toUpperCase() || 'NODE';
+                devId = `DEV-${plat}-${rand}`;
+                try { localStorage.setItem(k, devId); } catch (_) {}
+            }
+            window.__VIASA_DEVICE_ID = devId;
+            return devId;
+        }
+
+        _esRutaLocalProhibida(val) {
+            if (typeof val !== 'string') return false;
+            const s = val.trim();
+            return /^[A-Za-z]:[\\/]/.test(s) || /^file:\/\//i.test(s) || /fakepath/i.test(s) || /\\(Temp|AppData)\\/i.test(s);
+        }
+
+        _prepararRegistroSync(storeName, registro, opts = {}) {
+            if (!registro || typeof registro !== 'object' || Array.isArray(registro)) return registro;
+            const clone = { ...registro };
+            const isRemote = Boolean(opts.fromRemoteSync || clone.__viasaFromRemote);
+            if ('__viasaFromRemote' in clone) delete clone.__viasaFromRemote;
+
+            // Prohibido almacenar rutas locales volátiles de Windows (C:\..., Temp, AppData)
+            const mediaKeys = ['fotoUrl', 'imagen', 'foto', 'imageUrl', 'imagen_producto', 'foto_url'];
+            mediaKeys.forEach((mk) => {
+                if (this._esRutaLocalProhibida(clone[mk])) {
+                    clone[mk] = '';
+                }
+            });
+
+            if (storeName === 'casillero_respaldos_generales') return clone;
+
+            const nowIso = new Date().toISOString();
+            if (opts.isCollectionSave === true && !isRemote && clone.sync_status === 'synced' && clone.last_modified_at) {
+                clone.device_id = clone.device_id || this.getDeviceId();
+                return clone;
+            }
+            clone.sync_status = isRemote ? 'synced' : (opts.syncStatus || 'pending');
+            clone.last_modified_at = isRemote && clone.last_modified_at
+                ? clone.last_modified_at
+                : (opts.preserveTimestamp && clone.last_modified_at ? clone.last_modified_at : nowIso);
+            clone.device_id = isRemote && clone.device_id
+                ? clone.device_id
+                : (opts.preserveDevice && clone.device_id ? clone.device_id : this.getDeviceId());
+            return clone;
+        }
+
+        async marcarEstadoSync(storeName, ids, status = 'synced') {
+            await this.initPromise;
+            const idSet = new Set((Array.isArray(ids) ? ids : [ids]).filter(Boolean).map(String));
+            if (idSet.size === 0) return 0;
+
+            let updated = 0;
+            try {
+                const col = await this.obtenerColeccion(storeName);
+                if (Array.isArray(col) && col.length > 0) {
+                    const next = col.map((rec) => {
+                        const k = String(rec && (rec.id || rec.sku || rec.codigo || rec.numeroFactura || ''));
+                        if (k && idSet.has(k)) {
+                            updated++;
+                            return { ...rec, sync_status: status };
+                        }
+                        return rec;
+                    });
+                    if (updated > 0 && this.db && this.db.objectStoreNames.contains(storeName)) {
+                        await new Promise((resolve) => {
+                            try {
+                                const tx = this.db.transaction(storeName, 'readwrite');
+                                const store = tx.objectStore(storeName);
+                                next.forEach((r) => store.put(r));
+                                tx.oncomplete = () => resolve();
+                                tx.onerror = () => resolve();
+                                tx.onabort = () => resolve();
+                            } catch (_) { resolve(); }
+                        });
+                        this.setItem(`col_${storeName}`, next);
+                        this.setItem(storeName, next);
+                        if (storeName === 'productos') this._sincronizarEspejoProductos(next);
+                    }
+                }
+            } catch (e) {
+                console.warn('[VIASA Storage] Error en marcarEstadoSync:', e);
+            }
+            return updated;
+        }
+
+        async calcularTamanoDBBytes() {
+            await this.initPromise;
+            let totalBytes = 0;
+            for (const store of STORES) {
+                if (store === 'casillero_respaldos_generales') continue;
+                try {
+                    const col = await this.obtenerColeccion(store);
+                    totalBytes += JSON.stringify(col || []).length;
+                } catch (_) {}
+            }
+            return {
+                bytes: totalBytes,
+                kb: Number((totalBytes / 1024).toFixed(2)),
+                mb: Number((totalBytes / (1024 * 1024)).toFixed(4))
+            };
+        }
+
+        /**
          * Guardar registro en IndexedDB con réplica en LocalStorage
          */
-        async guardarRegistro(storeName, registro) {
+        async guardarRegistro(storeName, registro, opts = {}) {
             await this.initPromise;
+            registro = this._prepararRegistroSync(storeName, registro, opts);
             
             // 1. Guardar en IndexedDB
             if (this.db && this.db.objectStoreNames.contains(storeName)) {
@@ -414,7 +526,26 @@
                 coleccion.push(registro);
             }
             this.setItem(`col_${storeName}`, coleccion);
+            this.setItem(storeName, coleccion);
+            if (storeName === 'productos') {
+                this._sincronizarEspejoProductos(coleccion);
+            }
             return registro;
+        }
+
+        _sincronizarEspejoProductos(lista) {
+            if (!Array.isArray(lista)) return;
+            try {
+                const payload = JSON.stringify({ version: 1, actualizado: new Date().toISOString(), productos: lista });
+                localStorage.setItem('viasa_productos_nueva_viasa_v1', payload);
+                localStorage.setItem('viasa_productos_master_v1', payload);
+            } catch (_) {}
+            if (window.ViasaApp) {
+                window.ViasaApp.productos = lista;
+            }
+            if (window.ViasaProductosExclusivosEngine && window.ViasaProductosExclusivosEngine.initialized && typeof window.ViasaProductosExclusivosEngine.normalizar === 'function') {
+                window.ViasaProductosExclusivosEngine.productos = lista.map(p => window.ViasaProductosExclusivosEngine.normalizar(p));
+            }
         }
 
         /**
@@ -472,8 +603,9 @@
         /**
          * Guardar colección completa en IndexedDB y LocalStorage
          */
-        async guardarColeccion(storeName, coleccion) {
-            const items = Array.isArray(coleccion) ? coleccion : [];
+        async guardarColeccion(storeName, coleccion, opts = {}) {
+            const colOpts = { ...opts, isCollectionSave: true };
+            const items = (Array.isArray(coleccion) ? coleccion : []).map(it => this._prepararRegistroSync(storeName, it, colOpts));
 
             // 1. Sincronizar inmediatamente en LocalStorage Sandbox (Respaldo Síncrono)
             this.setItem(`col_${storeName}`, items);

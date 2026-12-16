@@ -443,10 +443,28 @@
                 if (!syncOnly && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
                     try {
                         const cloudTasks = [];
+                        if (window.ViasaMediaStorage && typeof window.ViasaMediaStorage.flushPendingMediaUploads === 'function') {
+                            cloudTasks.push(
+                                Promise.resolve()
+                                    .then(() => window.ViasaMediaStorage.flushPendingMediaUploads())
+                                    .catch(() => {})
+                            );
+                        }
                         if (window.ViasaCloudDataSync && typeof window.ViasaCloudDataSync.flushOutbox === 'function') {
                             cloudTasks.push(
                                 Promise.resolve()
                                     .then(() => window.ViasaCloudDataSync.flushOutbox())
+                                    .catch(() => {})
+                            );
+                        }
+                        if (window.ViasaCloudDataSync && typeof window.ViasaCloudDataSync.sincronizarRespaldoNube === 'function') {
+                            cloudTasks.push(
+                                Promise.resolve()
+                                    .then(() => window.ViasaCloudDataSync.sincronizarRespaldoNube({
+                                        backupId: `BK-GLOBAL-${Date.now()}`,
+                                        origin: String(origen || 'GUARDADO_GENERAL').toUpperCase(),
+                                        reason: isSilent ? 'Respaldo automático en Nube y Servidor' : 'Guardado General en Nube y Servidor'
+                                    }))
                                     .catch(() => {})
                             );
                         }

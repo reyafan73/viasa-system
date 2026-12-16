@@ -24125,3 +24125,99 @@ button.btn-close-modal:hover,
         grid-template-columns: 1fr !important;
     }
 }
+
+/* ============================================================================
+ * BARRA DE TELEMETRÍA NUBE / MULTI-NODO Y ETIQUETA MEDIA CLOUD
+ * ============================================================================ */
+#viasa-cloud-sync-telemetry-bar.viasa-cloud-telemetry-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 14px;
+    margin-bottom: 12px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+}
+
+#viasa-cloud-sync-telemetry-bar .viasa-telemetry-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    background: #f8fafc;
+    color: #0f2537;
+    border: 1px solid #dbe4ee;
+}
+
+#viasa-cloud-sync-telemetry-bar .viasa-telemetry-badge.is-online {
+    background: #ecfdf5;
+    color: #166534;
+    border-color: #86efac;
+}
+
+#viasa-cloud-sync-telemetry-bar .viasa-telemetry-badge.is-nodes {
+    background: #eff6ff;
+    color: #1e3a8a;
+    border-color: #bfdbfe;
+}
+
+#viasa-cloud-sync-telemetry-bar .viasa-telemetry-badge.is-realtime {
+    background: #f0fdf4;
+    color: #15803d;
+    border-color: #bbf7d0;
+}
+
+#viasa-cloud-sync-telemetry-bar .viasa-telemetry-badge.is-backup {
+    background: #fefce8;
+    color: #713f12;
+    border-color: #fde047;
+}
+
+#viasa-cloud-sync-telemetry-bar .viasa-telemetry-badge.is-time {
+    background: #f1f5f9;
+    color: #334155;
+    border-color: #cbd5e1;
+}
+
+#viasa-cloud-sync-telemetry-bar .viasa-telemetry-badge.is-syncing {
+    background: #fffbeb;
+    color: #92400e;
+    border-color: #fcd34d;
+}
+
+#viasa-cloud-sync-telemetry-bar .viasa-telemetry-badge.is-offline {
+    background: #fef2f2;
+    color: #991b1b;
+    border-color: #fecaca;
+}
+
+.pnv-cloud-img-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 5px 10px;
+    background: linear-gradient(90deg, rgba(6, 78, 59, 0.94), rgba(15, 23, 42, 0.96));
+    color: #86efac;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    border-top: 1px solid rgba(52, 211, 153, 0.25);
+    border-bottom: 1px solid rgba(52, 211, 153, 0.25);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

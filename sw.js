@@ -11,7 +11,7 @@
  *  5. Control de Versiones -> skipWaiting + clientsClaim + NotificaciÃ³n Interactiva
  */
 
-const SW_VERSION = '4.16.0';
+const SW_VERSION = '4.17.0';
 const STATIC_CACHE = `viasa-static-v${SW_VERSION}`;
 const DYNAMIC_CACHE = `viasa-dynamic-v${SW_VERSION}`;
 const MEDIA_CACHE = `viasa-media-v${SW_VERSION}`;
@@ -22,7 +22,7 @@ const APP_SHELL_ASSETS = [
     './manifest.json',
     './favicon.png',
     './assets/css/main.css',
-    './assets/css/main.css?v=4.16.0',
+    './assets/css/main.css?v=4.17.0',
     './assets/js/storage-engine.js',
     './assets/js/viasa-media-storage-service.js',
     './assets/js/database.js',
@@ -40,9 +40,12 @@ const APP_SHELL_ASSETS = [
     './assets/js/contabilidad-crud-engine.js',
     './assets/js/contabilidad-crud-engine.js?v=4.0.0',
     './assets/js/productos-nueva-viasa-engine.js',
-    './assets/js/productos-nueva-viasa-engine.js?v=3.1.0',
+    './assets/js/productos-nueva-viasa-engine.js?v=3.2.0',
+    './assets/js/carnets-personal-engine.js?v=3.2.0',
+    './assets/js/cloud-data-sync-engine.js',
+    './assets/js/cloud-data-sync-engine.js?v=2.0.0',
     './assets/js/global-save-engine.js',
-    './assets/js/global-save-engine.js?v=1.6.0',
+    './assets/js/global-save-engine.js?v=1.7.0',
     './assets/js/supabase-cloud.js',
     './assets/js/auth.js',
     './assets/js/app.js',
@@ -156,6 +159,35 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(request.url);
     if (!url.protocol.startsWith('http')) return;
+
+    // 0. Bypass directo para canales en tiempo real y endpoints V1 de sincronización/medios/respaldos
+    if (
+        url.pathname.startsWith('/api/v1/sync/') ||
+        url.pathname.startsWith('/api/v1/media/') ||
+        url.pathname.startsWith('/api/v1/backups/') ||
+        url.pathname.startsWith('/api/cloud-sync/') ||
+        url.pathname.startsWith('/ws/')
+    ) {
+        return;
+    }
+
+    // 0.5 Imágenes centralizadas en Servidor Cloud (/media/...) -> Network-First con caché offline híbrida
+    if (url.pathname.startsWith('/media/')) {
+        event.respondWith(
+            fetch(request).then((netRes) => {
+                if (netRes && netRes.status === 200) {
+                    const copy = netRes.clone();
+                    caches.open('viasa-media-cache-v1').then((c) => c.put(request, copy));
+                }
+                return netRes;
+            }).catch(async () => {
+                const cachedMedia = await caches.match(request);
+                if (cachedMedia) return cachedMedia;
+                return new Response('', { status: 404 });
+            })
+        );
+        return;
+    }
 
     // A. NavegaciÃ³n de documentos HTML -> Instant App Shell + RevalidaciÃ³n
     if (request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html')) {

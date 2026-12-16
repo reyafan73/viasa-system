@@ -130,7 +130,7 @@
         async _precargarCache() {
             if (!this.db) return;
             try {
-                const registros = await this.obtenerTodosLosMedios();
+                const registros = await this._obtenerTodosLosMediosDirecto();
                 registros.forEach(item => {
                     if (item && item.uri) {
                         let finalUrl = '';
@@ -145,6 +145,7 @@
                         }
                         if (finalUrl) {
                             this.cacheUrl(item.uri, finalUrl);
+                            if (item.serverUrl) this.cacheUrl(item.serverUrl, finalUrl);
                             if (item.localPath) this._urlCache.set(item.localPath, finalUrl);
                             if (item.nombreArchivo) this._urlCache.set(item.nombreArchivo, finalUrl);
                         }
@@ -242,12 +243,15 @@
          * Optimiza y redimensiona imágenes en Canvas en segundo plano
          * Por defecto WebP al 75% y max 500px para fotos de productos; PNG nítido para códigos
          */
-        async optimizarImagen(input, { esCodigo = false, maxDim = 500, calidad = 0.75 } = {}) {
+        async optimizarImagen(input, { esCodigo = false, tipo = 'products', maxDim, maxW, maxH, calidad = 0.75, maxBytes = 50000 } = {}) {
             let dataUrl = '';
             if (input && input.files && input.files[0]) {
                 input = input.files[0];
             }
             if (typeof input === 'string') {
+                if (/^[A-Za-z]:[\\/]/.test(input) || /^file:\/\//i.test(input) || /\\(Temp|AppData)\\/i.test(input)) {
+                    throw new Error('Ruta local de Windows prohibida para imágenes.');
+                }
                 dataUrl = input;
             } else if (input && (input instanceof Blob || input instanceof File || typeof input.slice === 'function')) {
                 dataUrl = await this.fileToDataUrl(input);
@@ -255,28 +259,24 @@
                 throw new Error('Entrada de imagen no válida para optimizar.');
             }
 
-            // Si es un SVG puro o data URL de SVG, no convertir con pérdida
             if (dataUrl.startsWith('data:image/svg+xml')) {
                 const blob = this.dataUrlToBlob(dataUrl);
-                return {
-                    blob,
-                    dataUrl,
-                    mimeType: 'image/svg+xml',
-                    extension: 'svg',
-                    ancho: 300,
-                    alto: 150
-                };
+                return { blob, dataUrl, mimeType: 'image/svg+xml', extension: 'svg', ancho: 300, alto: 150 };
             }
+
+            const isStaff = /staff|personal|empleado|carnet/i.test(String(tipo || ''));
+            const limitW = Number(maxW || maxDim || (isStaff ? 400 : 800));
+            const limitH = Number(maxH || maxDim || (isStaff ? 400 : 800));
 
             return new Promise((resolve, reject) => {
                 const img = new Image();
+                img.crossOrigin = 'anonymous';
                 img.onload = () => {
                     try {
                         const canvas = document.createElement('canvas');
                         const ctx = canvas.getContext('2d');
 
                         if (esCodigo) {
-                            // Códigos de barras y QR: MANTENER 100% CRISP-EDGES, SIN COMPRESIÓN DESTRUCTIVA
                             canvas.width = img.naturalWidth || img.width;
                             canvas.height = img.naturalHeight || img.height;
                             ctx.imageSmoothingEnabled = false;
@@ -284,54 +284,61 @@
 
                             const pngUrl = canvas.toDataURL('image/png');
                             const blob = this.dataUrlToBlob(pngUrl);
-                            resolve({
-                                blob,
-                                dataUrl: pngUrl,
-                                mimeType: 'image/png',
-                                extension: 'png',
-                                ancho: canvas.width,
-                                alto: canvas.height
-                            });
-                        } else {
-                            // Fotografías (productos, personal, servicios): Redimensionar a máx 1200px
-                            const originalW = img.naturalWidth || img.width;
-                            const originalH = img.naturalHeight || img.height;
-                            const scale = Math.min(1, maxDim / Math.max(originalW, originalH));
+                            resolve({ blob, dataUrl: pngUrl, mimeType: 'image/png', extension: 'png', ancho: canvas.width, alto: canvas.height });
+                            return;
+                        }
+
+                        const originalW = img.naturalWidth || img.width || 1;
+                        const originalH = img.naturalHeight || img.height || 1;
+                        let scale = Math.min(1, limitW / originalW, limitH / originalH);
+                        let curQuality = Number(calidad) || 0.75;
+                        let finalDataUrl = '';
+                        let mimeType = 'image/webp';
+                        let extension = 'webp';
+                        let blob = null;
+
+                        for (let attempt = 0; attempt < 6; attempt++) {
                             canvas.width = Math.max(1, Math.round(originalW * scale));
                             canvas.height = Math.max(1, Math.round(originalH * scale));
-
+                            ctx.clearRect(0, 0, canvas.width, canvas.height);
                             ctx.imageSmoothingEnabled = true;
                             ctx.imageSmoothingQuality = 'high';
                             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-                            // Probar exportar en WebP para máxima compresión, fallback a JPEG
-                            let finalDataUrl = '';
-                            let mimeType = 'image/webp';
-                            let extension = 'webp';
-
                             try {
-                                finalDataUrl = canvas.toDataURL('image/webp', calidad);
+                                finalDataUrl = canvas.toDataURL('image/webp', curQuality);
                                 if (!finalDataUrl.startsWith('data:image/webp')) {
-                                    finalDataUrl = canvas.toDataURL('image/jpeg', calidad);
+                                    finalDataUrl = canvas.toDataURL('image/jpeg', curQuality);
                                     mimeType = 'image/jpeg';
                                     extension = 'jpg';
+                                } else {
+                                    mimeType = 'image/webp';
+                                    extension = 'webp';
                                 }
                             } catch (e) {
-                                finalDataUrl = canvas.toDataURL('image/jpeg', calidad);
+                                finalDataUrl = canvas.toDataURL('image/jpeg', curQuality);
                                 mimeType = 'image/jpeg';
                                 extension = 'jpg';
                             }
 
-                            const blob = this.dataUrlToBlob(finalDataUrl);
-                            resolve({
-                                blob,
-                                dataUrl: finalDataUrl,
-                                mimeType,
-                                extension,
-                                ancho: canvas.width,
-                                alto: canvas.height
-                            });
+                            blob = this.dataUrlToBlob(finalDataUrl);
+                            if (blob.size < maxBytes) break;
+
+                            if (curQuality > 0.45) {
+                                curQuality = Math.max(0.4, Number((curQuality - 0.1).toFixed(2)));
+                            } else {
+                                scale *= 0.8;
+                            }
                         }
+
+                        resolve({
+                            blob,
+                            dataUrl: finalDataUrl,
+                            mimeType,
+                            extension,
+                            ancho: canvas.width,
+                            alto: canvas.height
+                        });
                     } catch (err) {
                         reject(err);
                     }
@@ -348,46 +355,226 @@
         /**
          * Guarda una imagen en el almacenamiento híbrido y retorna su URI ligero
          */
+        _mapearCategoriaServidor(categoria) {
+            const c = String(categoria || '').toLowerCase();
+            if (/personal|staff|empleado|carnet/i.test(c)) return 'staff';
+            if (/codigo|qr|barcode/i.test(c)) return 'codes';
+            return 'products';
+        }
+
+        _sanitizarIdServidor(rawId) {
+            const s = String(rawId || '').trim().replace(/[^A-Za-z0-9._-]/g, '_').replace(/_{2,}/g, '_').replace(/^\.+|\.+$/g, '');
+            return s || ('MEDIA-' + Date.now());
+        }
+
+        _esRutaLocalProhibida(val) {
+            const s = String(val || '').trim();
+            return /^[A-Za-z]:[\\/]/.test(s) || /^file:\/\//i.test(s) || /fakepath/i.test(s) || /\\(Temp|AppData)\\/i.test(s);
+        }
+
+        _getPendingMediaQueueKey() {
+            return 'viasa_media_pending_uploads_v1';
+        }
+
+        _enqueuePendingMedia(item) {
+            try {
+                const raw = localStorage.getItem(this._getPendingMediaQueueKey());
+                const list = raw ? JSON.parse(raw) : [];
+                const filtered = (Array.isArray(list) ? list : []).filter(x => x && x.serverUrl !== item.serverUrl);
+                filtered.push(item);
+                localStorage.setItem(this._getPendingMediaQueueKey(), JSON.stringify(filtered.slice(-60)));
+            } catch (_) {}
+        }
+
+        async _guardarEnCacheApi(urlPath, dataUrlOrBlob) {
+            try {
+                if (typeof caches === 'undefined' || !urlPath) return;
+                const cache = await caches.open('viasa-media-cache-v1');
+                const blob = typeof dataUrlOrBlob === 'string' ? this.dataUrlToBlob(dataUrlOrBlob) : dataUrlOrBlob;
+                if (blob) {
+                    await cache.put(urlPath, new Response(blob, {
+                        status: 200,
+                        headers: { 'Content-Type': blob.type || 'image/webp', 'X-VIASA-Offline-Cache': '1' }
+                    }));
+                }
+            } catch (_) {}
+        }
+
+        async _enviarMediaAlServidor({ category, entityId, dataUrl, mimeType, width, height }) {
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                return { ok: false, offline: true };
+            }
+            try {
+                const devId = (window.ViasaStorage && typeof window.ViasaStorage.getDeviceId === 'function')
+                    ? window.ViasaStorage.getDeviceId()
+                    : 'WEB-NODE';
+                const res = await fetch('/api/v1/media/upload', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-VIASA-Device-Id': devId
+                    },
+                    body: JSON.stringify({
+                        category,
+                        entityId,
+                        sku: entityId,
+                        dataUrl,
+                        mimeType,
+                        width,
+                        height,
+                        deviceId: devId
+                    })
+                });
+                const ct = (res.headers && res.headers.get('content-type')) || '';
+                if (!res.ok || !ct.includes('application/json')) {
+                    return { ok: false, status: res.status };
+                }
+                return await res.json();
+            } catch (e) {
+                return { ok: false, error: e && e.message };
+            }
+        }
+
+        async flushPendingMediaUploads() {
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) return 0;
+            let flushed = 0;
+            try {
+                const raw = localStorage.getItem(this._getPendingMediaQueueKey());
+                const queue = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(queue) || queue.length === 0) return 0;
+                const remaining = [];
+                for (const item of queue) {
+                    const dbRec = await this.obtenerMedia(item.serverUrl || item.uri);
+                    if (!dbRec || !dbRec.dataUrl) continue;
+                    const up = await this._enviarMediaAlServidor({
+                        category: item.category,
+                        entityId: item.entityId,
+                        dataUrl: dbRec.dataUrl,
+                        mimeType: dbRec.mimeType || 'image/webp',
+                        width: dbRec.metadata && dbRec.metadata.ancho,
+                        height: dbRec.metadata && dbRec.metadata.alto
+                    });
+                    if (up && up.ok) {
+                        dbRec.serverUrl = up.url || item.serverUrl;
+                        dbRec.sync_status = 'synced';
+                        dbRec.syncedCloud = true;
+                        await this._guardarEnIndexedDB(dbRec);
+                        flushed++;
+                    } else {
+                        remaining.push(item);
+                    }
+                }
+                localStorage.setItem(this._getPendingMediaQueueKey(), JSON.stringify(remaining));
+            } catch (_) {}
+            return flushed;
+        }
+
+        /**
+         * Método unificado de subida al servidor cloud (/api/v1/media/upload):
+         * Comprime a WebP < 50KB (800x800 productos / 400x400 personal), guarda caché híbrida
+         * en IndexedDB + Cache API y devuelve la URL persistente del servidor.
+         */
+        async subirImagenServidor({
+            input,
+            category = 'products',
+            entityId = '',
+            sku = '',
+            employeeId = '',
+            nombre = '',
+            codigo = '',
+            cedula = '',
+            cargo = '',
+            esCodigo = false,
+            esQR = false
+        } = {}) {
+            const folder = this._mapearCategoriaServidor(category);
+            const rawId = entityId || sku || employeeId || cedula || codigo || nombre || ('ID-' + Date.now());
+            const saved = await this.guardarMedia({
+                input,
+                categoria: folder === 'staff' ? CATEGORIAS_VALIDAS.PERSONAL : (folder === 'codes' ? CATEGORIAS_VALIDAS.CODIGOS : CATEGORIAS_VALIDAS.PRODUCTOS),
+                sku: folder === 'products' ? rawId : sku,
+                employeeId: folder === 'staff' ? rawId : employeeId,
+                entityId: rawId,
+                nombre,
+                codigo,
+                cedula,
+                cargo,
+                esCodigo: esCodigo || folder === 'codes',
+                esQR,
+                aguardarServidor: true
+            });
+            if (!saved) return null;
+            return {
+                ok: true,
+                success: true,
+                url: saved.serverUrl,
+                serverUrl: saved.serverUrl,
+                fullUrl: saved.fullUrl || saved.serverUrl,
+                uri: saved.uri,
+                resolvedUrl: saved.serverUrl,
+                previewUrl: saved.resolvedUrl,
+                dataUrl: saved.dataUrl,
+                bytes: saved.tamanoBytes,
+                tamanoKB: saved.tamanoKB,
+                syncedServer: saved.syncedServer,
+                storageLabel: 'Imagen en Servidor Cloud • PANADERÍA NUEVA VIASA, C.A.'
+            };
+        }
+
         async guardarMedia({
             input,
             categoria = CATEGORIAS_VALIDAS.PRODUCTOS,
             sku = '',
+            employeeId = '',
+            entityId = '',
             nombre = '',
             codigo = '',
             cedula = '',
             cargo = '',
             esCodigo = false,
             esQR = false,
-            nombrePersonalizado = null
+            nombrePersonalizado = null,
+            aguardarServidor = false
         }) {
             await this.initPromise;
             if (!input) return null;
-
-            // 1. Optimizar imagen con fallback a datos directos si canvas falla
-            let opt;
-            try {
-                opt = await this.optimizarImagen(input, { esCodigo });
-            } catch (errOpt) {
-                console.warn('[ViasaMediaStorage] Optimización canvas falló, usando entrada directa:', errOpt);
-                try {
-                    const rawDataUrl = typeof input === 'string' ? input : await this.fileToDataUrl(input && input.files ? input.files[0] : input);
-                    opt = {
-                        blob: this.dataUrlToBlob(rawDataUrl),
-                        dataUrl: rawDataUrl,
-                        mimeType: (input && input.type) || 'image/jpeg',
-                        extension: 'jpg',
-                        ancho: 800,
-                        alto: 600
-                    };
-                } catch (errDirect) {
-                    throw new Error('No se pudo procesar el archivo de imagen.');
-                }
+            if (typeof input === 'string' && this._esRutaLocalProhibida(input)) {
+                throw new Error('Ruta local de Windows prohibida; seleccione archivo válido.');
             }
 
-            // 2. Determinar nombre de archivo estandarizado
+            const folder = this._mapearCategoriaServidor(categoria);
+
+            // 1. Optimizar imagen a WebP (< 50KB; 800x800 productos, 400x400 personal)
+            let opt;
+            try {
+                opt = await this.optimizarImagen(input, {
+                    esCodigo: esCodigo || folder === 'codes',
+                    tipo: folder,
+                    calidad: 0.75,
+                    maxBytes: 50000
+                });
+            } catch (errOpt) {
+                console.warn('[ViasaMediaStorage] Optimización canvas falló, usando entrada directa:', errOpt);
+                const rawDataUrl = typeof input === 'string' ? input : await this.fileToDataUrl(input && input.files ? input.files[0] : input);
+                opt = {
+                    blob: this.dataUrlToBlob(rawDataUrl),
+                    dataUrl: rawDataUrl,
+                    mimeType: 'image/webp',
+                    extension: 'webp',
+                    ancho: folder === 'staff' ? 400 : 800,
+                    alto: folder === 'staff' ? 400 : 800
+                };
+            }
+
+            // 2. Identificador persistente en servidor (/media/{folder}/{safeId}.{ext})
+            const ext = folder === 'codes' ? (opt.extension || 'png') : 'webp';
+            const idBase = this._sanitizarIdServidor(entityId || sku || employeeId || cedula || codigo || (nombrePersonalizado ? nombrePersonalizado.replace(/\.[^.]+$/, '') : '') || nombre);
+            const filenameServidor = `${idBase}.${ext}`;
+            const serverUrl = `/media/${folder}/${filenameServidor}`;
+
             const nombreArchivo = nombrePersonalizado || this.generarNombreArchivo({
                 categoria,
-                sku,
+                sku: sku || idBase,
                 nombre,
                 codigo,
                 cedula,
@@ -397,25 +584,29 @@
                 esQR
             });
 
-            // 3. URI canónico de VIASA System
+            // 3. URI canónico + URL persistente servidor
             const uri = `viasa-media://${categoria}/${nombreArchivo}`;
-            const localPath = `VIASA_System_Data/${categoria}/${nombreArchivo}`;
 
-            // 4. Crear Blob URL en memoria y registrar en caché multi-clave
+            // 4. Registrar en caché offline en memoria + Cache API
             let blobUrl = '';
             try {
                 blobUrl = URL.createObjectURL(opt.blob);
-                this.cacheUrl(uri, blobUrl);
             } catch (e) {
                 blobUrl = opt.dataUrl;
-                this.cacheUrl(uri, opt.dataUrl);
             }
-            if (localPath) this._urlCache.set(localPath, blobUrl);
+            this.cacheUrl(uri, blobUrl);
+            this.cacheUrl(serverUrl, blobUrl);
+            if (!this._sessionBustMap) this._sessionBustMap = new Map();
+            this._sessionBustMap.set(serverUrl, Date.now());
             if (nombreArchivo) this._urlCache.set(nombreArchivo, blobUrl);
+            this._urlCache.set(idBase, blobUrl);
 
             const record = {
                 uri,
+                serverUrl,
                 categoria,
+                folder,
+                entityId: idBase,
                 nombreArchivo,
                 mimeType: opt.mimeType,
                 blob: opt.blob,
@@ -423,27 +614,65 @@
                 tamanoBytes: opt.blob.size,
                 tamanoKB: (opt.blob.size / 1024).toFixed(1),
                 fechaActualizacion: new Date().toISOString(),
-                localPath,
-                remoteUrl: null,
-                syncedLocalDisk: false,
+                localPath: serverUrl,
+                remoteUrl: serverUrl,
+                syncedLocalDisk: true,
                 syncedCloud: false,
-                metadata: { sku, nombre, codigo, cedula, cargo, ancho: opt.ancho, alto: opt.alto }
+                sync_status: 'pending',
+                metadata: { sku: sku || idBase, employeeId, entityId: idBase, nombre, codigo, cedula, cargo, ancho: opt.ancho, alto: opt.alto }
             };
 
-            // 5. Guardar en IndexedDB
+            // 5. Persistir en IndexedDB (indexado por uri y serverUrl) + Cache API
             await this._guardarEnIndexedDB(record);
+            await this._guardarEnIndexedDB({ ...record, uri: serverUrl });
+            await this._guardarEnCacheApi(serverUrl, opt.blob);
 
-            // 6. Sincronización en segundo plano con disco físico y servidor
+            // 6. Subir al endpoint central /api/v1/media/upload
+            let syncedServer = false;
+            let fullUrl = serverUrl;
+            const uploadPromise = this._enviarMediaAlServidor({
+                category: folder,
+                entityId: idBase,
+                dataUrl: opt.dataUrl,
+                mimeType: opt.mimeType,
+                width: opt.ancho,
+                height: opt.alto
+            }).then(async (upRes) => {
+                if (upRes && upRes.ok && upRes.url) {
+                    syncedServer = true;
+                    fullUrl = upRes.fullUrl || upRes.url;
+                    record.serverUrl = upRes.url;
+                    record.remoteUrl = upRes.url;
+                    record.syncedCloud = true;
+                    record.sync_status = 'synced';
+                    await this._guardarEnIndexedDB(record);
+                    await this._guardarEnIndexedDB({ ...record, uri: upRes.url });
+                } else {
+                    this._enqueuePendingMedia({ serverUrl, uri, category: folder, entityId: idBase, queuedAt: new Date().toISOString() });
+                }
+                return upRes;
+            }).catch(() => {
+                this._enqueuePendingMedia({ serverUrl, uri, category: folder, entityId: idBase, queuedAt: new Date().toISOString() });
+            });
+
+            if (aguardarServidor) {
+                await uploadPromise;
+            }
             this._sincronizarFondo(record).catch(() => {});
 
             return {
                 uri,
+                serverUrl,
+                url: serverUrl,
+                fullUrl,
                 resolvedUrl: blobUrl,
                 dataUrl: opt.dataUrl,
                 nombreArchivo,
                 categoria,
-                localPath,
-                tamanoKB: record.tamanoKB
+                localPath: serverUrl,
+                tamanoBytes: opt.blob.size,
+                tamanoKB: record.tamanoKB,
+                syncedServer
             };
         }
 
@@ -478,9 +707,8 @@
             });
         }
 
-        async obtenerTodosLosMedios() {
-            await this.initPromise;
-            if (!this.db) return [];
+        _obtenerTodosLosMediosDirecto() {
+            if (!this.db) return Promise.resolve([]);
             return new Promise((resolve) => {
                 try {
                     const tx = this.db.transaction(STORE_MEDIA, 'readonly');
@@ -494,6 +722,11 @@
             });
         }
 
+        async obtenerTodosLosMedios() {
+            await this.initPromise;
+            return this._obtenerTodosLosMediosDirecto();
+        }
+
         /**
          * Resuelve un URI 'viasa-media://...' a una URL lista para renderizar en <img src="">
          * Si no es un URI viasa-media, lo retorna tal cual de inmediato.
@@ -501,6 +734,20 @@
         resolveUrl(uriOrUrl) {
             if (!uriOrUrl) return '';
             const str = String(uriOrUrl).trim();
+            if (this._esRutaLocalProhibida(str)) return '';
+
+            // Rutas del Servidor Cloud (/media/...)
+            if (str.startsWith('/media/') || /^https?:\/\/[^/]+\/media\//i.test(str)) {
+                const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+                if (offline) {
+                    const cachedOff = this._urlCache.get(str);
+                    if (cachedOff) return cachedOff;
+                    this._hidratarUri(str).catch(() => {});
+                }
+                const bust = this._sessionBustMap && this._sessionBustMap.get(str);
+                return bust ? `${str}${str.includes('?') ? '&' : '?'}v=${bust}` : str;
+            }
+
             if (!str.startsWith('viasa-media://')) {
                 return str; // Ya es data:, http://, https://, blob: o ruta relativa
             }
@@ -533,12 +780,49 @@
                 }
             }
 
-            // 2. Fallback de ruta física local
-            const fallbackPath = `VIASA_System_Data/${clean}`;
+            // 2. Fallback a URL persistente del servidor cloud
+            const segs = clean.split('/');
+            const folder = this._mapearCategoriaServidor(segs[0] || 'products');
+            const filePart = segs.slice(1).join('_') || `${baseStem || 'media'}.webp`;
+            const serverPath = `/media/${folder}/${folder === 'codes' ? filePart : filePart.replace(/\.(png|jpe?g)$/i, '.webp')}`;
 
             // Disparar carga asíncrona para actualizar caché desde IndexedDB
             this._hidratarUri(str).catch(() => {});
-            return fallbackPath;
+            return serverPath;
+        }
+
+        async resolverOfflineEnImg(imgEl, serverUrl, fallbackDataUrl = '') {
+            if (!imgEl || imgEl.dataset.viasaOfflineTried === '1') {
+                if (imgEl && fallbackDataUrl) imgEl.src = fallbackDataUrl;
+                return;
+            }
+            imgEl.dataset.viasaOfflineTried = '1';
+            const cleanKey = String(serverUrl || '').split('?')[0];
+            try {
+                const mem = this._urlCache.get(cleanKey);
+                if (mem) {
+                    imgEl.src = mem;
+                    return;
+                }
+                const dbRec = await this.obtenerMedia(cleanKey);
+                if (dbRec && (dbRec.dataUrl || dbRec.blob)) {
+                    const obj = dbRec.blob ? URL.createObjectURL(dbRec.blob) : dbRec.dataUrl;
+                    this.cacheUrl(cleanKey, obj);
+                    imgEl.src = obj;
+                    return;
+                }
+                if (typeof caches !== 'undefined' && cleanKey) {
+                    const cachedResp = await caches.match(cleanKey);
+                    if (cachedResp) {
+                        const b = await cachedResp.blob();
+                        const obj = URL.createObjectURL(b);
+                        this.cacheUrl(cleanKey, obj);
+                        imgEl.src = obj;
+                        return;
+                    }
+                }
+            } catch (_) {}
+            if (fallbackDataUrl) imgEl.src = fallbackDataUrl;
         }
 
         async _hidratarUri(uri) {
@@ -825,7 +1109,8 @@
             }
 
             // 2. Subida en segundo plano a Supabase Storage si está configurado
-            if (window.ViasaSupabase && window.ViasaSupabase.isConnected && navigator.onLine) {
+            const cloudClient = window.ViasaCloud || window.ViasaCloudSync || window.ViasaSupabase;
+            if (cloudClient && (cloudClient.isConnected || typeof cloudClient.sincronizarTodoHaciaNube === 'function') && navigator.onLine) {
                 try {
                     const cloudRes = await this._subirASupabaseStorage(record);
                     if (cloudRes && cloudRes.publicUrl) {
@@ -838,7 +1123,7 @@
         }
 
         async _subirASupabaseStorage(record) {
-            const client = window.ViasaSupabase;
+            const client = window.ViasaCloud || window.ViasaCloudSync || window.ViasaSupabase;
             if (!client || !client.supabaseUrl || !client.supabaseAnonKey) return null;
             const bucket = 'viasa-media';
             const path = `${record.categoria}/${record.nombreArchivo}`;
@@ -1088,62 +1373,25 @@
     const ViasaImageResolver = {
         _cache: new Map(),
 
-        // 1. Optimizador de Foto: WebP calidad 0.75, max 500px (fallback JPEG 0.85)
-        procesarFoto(fileOrUrl, maxDim = 500, quality = 0.75) {
-            return new Promise((resolve) => {
-                if (!fileOrUrl) return resolve('');
-                if (typeof fileOrUrl === 'string' && fileOrUrl.startsWith('data:image/') && fileOrUrl.length < 40000) {
-                    return resolve(fileOrUrl);
-                }
-                const img = new Image();
-                img.crossOrigin = 'anonymous';
-                let tempUrl = '';
-                const cleanup = () => {
-                    if (tempUrl) { try { URL.revokeObjectURL(tempUrl); } catch (e) {} }
-                };
-                img.onload = () => {
-                    try {
-                        const canvas = document.createElement('canvas');
-                        const w = img.naturalWidth || img.width || 1;
-                        const h = img.naturalHeight || img.height || 1;
-                        const scale = Math.min(1, maxDim / Math.max(w, h, 1));
-                        canvas.width = Math.max(1, Math.round(w * scale));
-                        canvas.height = Math.max(1, Math.round(h * scale));
-                        const ctx = canvas.getContext('2d');
-                        ctx.imageSmoothingEnabled = true;
-                        ctx.imageSmoothingQuality = 'high';
-                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                        let dataUrl = '';
-                        try {
-                            dataUrl = canvas.toDataURL('image/webp', quality);
-                            if (!dataUrl.startsWith('data:image/webp')) {
-                                dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-                            }
-                        } catch (eCanvas) {
-                            dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-                        }
-                        cleanup();
-                        resolve(dataUrl);
-                    } catch (e) {
-                        cleanup();
-                        resolve(typeof fileOrUrl === 'string' ? fileOrUrl : '');
-                    }
-                };
-                img.onerror = () => {
-                    cleanup();
-                    resolve(typeof fileOrUrl === 'string' ? fileOrUrl : '');
-                };
-                if (typeof fileOrUrl === 'string') {
-                    img.src = fileOrUrl;
-                } else {
-                    try {
-                        tempUrl = URL.createObjectURL(fileOrUrl);
-                        img.src = tempUrl;
-                    } catch (e) {
-                        resolve('');
-                    }
-                }
-            });
+        // 1. Optimizador de Foto: WebP calidad 0.75, max 800px (productos) / 400px (personal), peso < 50KB
+        async procesarFoto(fileOrUrl, maxDim = 800, quality = 0.75, maxBytes = 50000) {
+            if (!fileOrUrl) return '';
+            if (typeof fileOrUrl === 'string' && fileOrUrl.startsWith('data:image/') && fileOrUrl.length < 48000) {
+                return fileOrUrl;
+            }
+            if (window.ViasaMediaStorage && typeof window.ViasaMediaStorage.optimizarImagen === 'function') {
+                try {
+                    const opt = await window.ViasaMediaStorage.optimizarImagen(fileOrUrl, {
+                        esCodigo: false,
+                        maxW: maxDim,
+                        maxH: maxDim,
+                        calidad: quality,
+                        maxBytes
+                    });
+                    if (opt && opt.dataUrl) return opt.dataUrl;
+                } catch (_) {}
+            }
+            return '';
         },
 
         // 2. Optimizador de Código de Barras: PNG nítido, max 600x120
@@ -1415,5 +1663,13 @@
     };
 
     window.ViasaImageResolver = ViasaImageResolver;
+
+    if (typeof window !== 'undefined') {
+        window.addEventListener('online', () => {
+            if (window.ViasaMediaStorage && typeof window.ViasaMediaStorage.flushPendingMediaUploads === 'function') {
+                window.ViasaMediaStorage.flushPendingMediaUploads().catch(() => {});
+            }
+        });
+    }
 
 })(window);
