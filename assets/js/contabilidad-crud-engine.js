@@ -292,6 +292,8 @@
         // DECORADOR AUTOMÁTICO DE CABECERAS Y FILAS EN TODAS LAS TABLAS
         // ======================================================================
         decorarVistaActiva() {
+            const m = this.getMotor();
+            if (m && m.esModoOrdinarioSENIAT2026) return;
             const container = document.getElementById('contabilidad-content');
             if (!container) return;
             const libroKey = this.detectarLibroActivo();
@@ -350,7 +352,6 @@
             }
 
             const tbodyRows = Array.from(table.querySelectorAll('tbody tr'));
-            const m = this.getMotor();
             const coleccion = (m && Array.isArray(m[meta.prop])) ? m[meta.prop] : [];
 
             tbodyRows.forEach((tr, rowIdx) => {
@@ -1262,6 +1263,10 @@
         abrirModalConfirmarEliminacion(libroKey, idxFila) {
             const m = this.getMotor();
             if (!m) return;
+            if (m.esModoOrdinarioSENIAT2026 && typeof m.iniciarAnulacionConNotaCredito === 'function') {
+                m.iniciarAnulacionConNotaCredito();
+                return;
+            }
             const meta = CATALOGO_LIBROS[libroKey];
             if (!meta) return;
             const coleccion = m[meta.prop] || [];
@@ -1389,7 +1394,7 @@
         // ======================================================================
         instalarHookEnMotorContable() {
             const m = window.ViasaContabilidadEngine;
-            if (!m || m._crudHookInstalled) return;
+            if (!m || m._crudHookInstalled || m.esModoOrdinarioSENIAT2026) return;
 
             // Sobrescribir renderVistaLibroBalances para usar m.partidasBalances editable
             m.renderVistaLibroBalances = function () {

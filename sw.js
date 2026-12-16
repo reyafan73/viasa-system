@@ -11,7 +11,7 @@
  *  5. Control de Versiones -> skipWaiting + clientsClaim + NotificaciÃ³n Interactiva
  */
 
-const SW_VERSION = '4.15.0';
+const SW_VERSION = '4.16.0';
 const STATIC_CACHE = `viasa-static-v${SW_VERSION}`;
 const DYNAMIC_CACHE = `viasa-dynamic-v${SW_VERSION}`;
 const MEDIA_CACHE = `viasa-media-v${SW_VERSION}`;
@@ -22,7 +22,7 @@ const APP_SHELL_ASSETS = [
     './manifest.json',
     './favicon.png',
     './assets/css/main.css',
-    './assets/css/main.css?v=4.15.0',
+    './assets/css/main.css?v=4.16.0',
     './assets/js/storage-engine.js',
     './assets/js/viasa-media-storage-service.js',
     './assets/js/database.js',
@@ -36,9 +36,9 @@ const APP_SHELL_ASSETS = [
     './assets/js/excel-migration-assistant.js',
     './assets/js/excel-migration-assistant.js?v=2.9.5',
     './assets/js/contabilidad-seniat-engine.js',
-    './assets/js/contabilidad-seniat-engine.js?v=2.9.5',
+    './assets/js/contabilidad-seniat-engine.js?v=4.0.0',
     './assets/js/contabilidad-crud-engine.js',
-    './assets/js/contabilidad-crud-engine.js?v=2.9.5',
+    './assets/js/contabilidad-crud-engine.js?v=4.0.0',
     './assets/js/productos-nueva-viasa-engine.js',
     './assets/js/productos-nueva-viasa-engine.js?v=3.1.0',
     './assets/js/global-save-engine.js',

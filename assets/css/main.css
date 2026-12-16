@@ -10569,22 +10569,26 @@ input, select, textarea {
    ============================================================================== */
 
 #view-contabilidad {
-    background: #F8FAFC !important;
-    color: #0F172A !important;
+    background: #FDFBF7 !important;
+    color: #111111 !important;
     border-radius: 16px;
     padding: 0 !important;
     min-height: calc(100vh - 90px);
+    max-width: 100%;
+    overflow-x: hidden;
+    box-sizing: border-box;
 }
 
 .cnt-light-workspace {
-    background: #F8FAFC;
-    color: #0F172A;
-    padding: 22px 24px 36px 24px;
+    background: #FDFBF7;
+    color: #111111;
+    padding: 20px 22px 34px 22px;
     border-radius: 16px;
-    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Inter', 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
+    box-sizing: border-box;
 }
 
 /* Tipografía Numérica Tabular Contable */
@@ -11538,6 +11542,795 @@ input, select, textarea {
     align-items: center;
     flex-wrap: wrap;
     gap: 10px;
+}
+
+/* ============================================================================
+   MÓDULO SENIAT / CONTABILIDAD v4.0 — CONTRIBUYENTE ORDINARIO (15/12/2026)
+   PANADERÍA NUEVA VIASA, C.A. • R.I.F. J-50123456-7
+   Estética Luminosa (#FDFBF7 / #FFFFFF / #F5F2EB) + Centrado Absoluto
+   ============================================================================ */
+
+.seniat-ord-workspace {
+    background: #FDFBF7;
+    color: #111111;
+    font-family: 'Inter', 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+    padding: 18px 20px 30px 20px;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    box-sizing: border-box;
+}
+
+.seniat-ord-workspace * {
+    box-sizing: border-box;
+}
+
+.seniat-ord-workspace .seniat-num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    color: #111111;
+}
+
+/* Cabecera Fiscal Superior */
+.seniat-ord-header {
+    background: #FFFFFF;
+    border: 1px solid #E5E0D5;
+    border-top: 4px solid #0F2537;
+    border-radius: 14px;
+    padding: 14px 18px;
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 14px;
+    align-items: center;
+    box-shadow: 0 2px 8px rgba(15, 37, 55, 0.04);
+}
+
+@media (max-width: 1120px) {
+    .seniat-ord-header {
+        grid-template-columns: 1fr;
+    }
+}
+
+.seniat-ord-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 5px;
+    padding: 8px 12px;
+    background: #F5F2EB;
+    border: 1px solid #E5E0D5;
+    border-radius: 12px;
+}
+
+.seniat-ord-title {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 800;
+    color: #0F2537;
+    letter-spacing: -0.2px;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.seniat-ord-subtitle {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #2C180E;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.seniat-ord-header-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.seniat-ord-status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #0F2537;
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+}
+
+.seniat-ord-period-box {
+    background: #F5F2EB;
+    border: 1px solid #E5E0D5;
+    border-radius: 10px;
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 132px;
+}
+
+.seniat-ord-period-box label {
+    font-size: 0.67rem;
+    font-weight: 800;
+    color: #2C180E;
+    text-transform: uppercase;
+    text-align: center;
+    margin: 0;
+}
+
+#view-contabilidad .cnt-rate-pill {
+    background: #F5F2EB !important;
+    border: 1px solid #E5E0D5 !important;
+    border-radius: 10px !important;
+    padding: 6px 12px !important;
+    min-width: 122px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    box-shadow: none !important;
+}
+
+#view-contabilidad .cnt-rate-pill.bcv .cnt-rate-lbl,
+#view-contabilidad .cnt-rate-pill .cnt-rate-lbl {
+    color: #2C180E !important;
+    font-size: 0.67rem !important;
+    font-weight: 800 !important;
+    text-align: center !important;
+}
+
+#view-contabilidad .cnt-rate-pill.bcv .cnt-rate-val,
+#view-contabilidad .cnt-rate-pill .cnt-rate-val {
+    color: #111111 !important;
+    font-size: 0.92rem !important;
+    font-weight: 800 !important;
+    text-align: center !important;
+}
+
+/* Barra de 7 Vistas Centradas */
+.seniat-ord-nav {
+    background: #F5F2EB;
+    border: 1px solid #E5E0D5;
+    border-radius: 12px;
+    padding: 6px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+}
+
+@media (max-width: 1220px) {
+    .seniat-ord-nav {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 760px) {
+    .seniat-ord-nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.seniat-ord-tab-btn {
+    background: #FFFFFF;
+    border: 1px solid #E5E0D5;
+    color: #2C180E;
+    border-radius: 9px;
+    padding: 8px 6px;
+    min-height: 40px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    line-height: 1.2;
+    transition: all 0.16s ease;
+}
+
+.seniat-ord-tab-btn:hover {
+    background: #EFE9DD;
+    border-color: #CBBBA6;
+    color: #0F2537;
+}
+
+.seniat-ord-tab-btn.active {
+    background: #0F2537;
+    border-color: #091824;
+    color: #FFFFFF;
+    box-shadow: 0 3px 10px rgba(15, 37, 55, 0.18);
+}
+
+/* Cinta de KPIs Centrados */
+.seniat-ord-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+}
+
+@media (max-width: 980px) {
+    .seniat-ord-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.seniat-ord-kpi {
+    background: #F5F2EB;
+    border: 1px solid #E5E0D5;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.seniat-ord-kpi:hover {
+    background: #FFFFFF;
+    border-color: #0F2537;
+    box-shadow: 0 4px 12px rgba(15, 37, 55, 0.08);
+}
+
+.seniat-ord-kpi-lbl {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #2C180E;
+    letter-spacing: 0.3px;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.seniat-ord-kpi-val {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #111111;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.seniat-ord-kpi-sub {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #0F2537;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Tarjetas, Paneles y Secciones */
+.seniat-ord-card {
+    background: #FFFFFF;
+    border: 1px solid #E5E0D5;
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 100%;
+    box-shadow: 0 2px 8px rgba(44, 24, 14, 0.04);
+}
+
+.seniat-ord-panel {
+    background: #F5F2EB;
+    border: 1px solid #E5E0D5;
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+}
+
+.seniat-ord-card-head {
+    background: #F5F2EB;
+    border: 1px solid #E5E0D5;
+    border-radius: 11px;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 5px;
+}
+
+.seniat-ord-section-title {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: #0F2537;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.seniat-ord-section-sub {
+    margin: 0;
+    font-size: 0.77rem;
+    font-weight: 600;
+    color: #2C180E;
+    text-align: center;
+}
+
+/* Barra Unificada de 4 Botones CRUD + 2 Reportes (Cero Duplicados) */
+.seniat-ord-crud-bar {
+    background: #F6F3EC;
+    border: 1px solid #E5E0D5;
+    border-radius: 11px;
+    padding: 10px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.seniat-btn {
+    min-height: 36px;
+    padding: 0 13px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    transition: all 0.15s ease;
+}
+
+.seniat-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.seniat-btn-add {
+    background: #0F2537;
+    color: #FFFFFF;
+    border-color: #091824;
+}
+.seniat-btn-add:hover:not(:disabled) {
+    background: #173752;
+}
+
+.seniat-btn-save {
+    background: #1B7A4A;
+    color: #FFFFFF;
+    border-color: #135935;
+}
+.seniat-btn-save:hover:not(:disabled) {
+    background: #15623B;
+}
+
+.seniat-btn-edit {
+    background: #8A5A19;
+    color: #FFFFFF;
+    border-color: #6E4612;
+}
+.seniat-btn-edit:hover:not(:disabled) {
+    background: #734A14;
+}
+
+.seniat-btn-annul {
+    background: #9B2C2C;
+    color: #FFFFFF;
+    border-color: #7B2020;
+}
+.seniat-btn-annul:hover:not(:disabled) {
+    background: #7F2323;
+}
+
+.seniat-btn-export {
+    background: #FFFFFF;
+    color: #0F2537;
+    border: 1.5px solid #0F2537;
+}
+.seniat-btn-export:hover:not(:disabled) {
+    background: #EDF2F7;
+}
+
+.seniat-btn-print {
+    background: #F5F2EB;
+    color: #2C180E;
+    border: 1.5px solid #8D7966;
+}
+.seniat-btn-print:hover:not(:disabled) {
+    background: #EAE3D5;
+    color: #111111;
+}
+
+/* Grids y Campos de Formulario Centrados */
+.seniat-ord-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+}
+
+.seniat-ord-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+}
+
+.seniat-ord-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+}
+
+@media (max-width: 1050px) {
+    .seniat-ord-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .seniat-ord-grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 720px) {
+    .seniat-ord-grid-2,
+    .seniat-ord-grid-3,
+    .seniat-ord-grid-4 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.seniat-ord-field {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 5px;
+    width: 100%;
+}
+
+#view-contabilidad .seniat-ord-label,
+.seniat-ord-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #2C180E !important;
+    text-transform: uppercase;
+    letter-spacing: 0.25px;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+}
+
+#view-contabilidad .seniat-ord-input,
+#view-contabilidad .seniat-ord-select,
+#view-contabilidad .seniat-ord-textarea,
+.seniat-ord-input,
+.seniat-ord-select,
+.seniat-ord-textarea {
+    width: 100%;
+    height: 36px;
+    background-color: #FFFFFF !important;
+    border: 1px solid #D5CCC0 !important;
+    border-radius: 8px !important;
+    padding: 0 10px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #111111 !important;
+    text-align: center;
+    text-align-last: center;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#view-contabilidad .seniat-ord-textarea,
+.seniat-ord-textarea {
+    height: auto;
+    min-height: 64px;
+    padding: 8px 10px;
+    resize: vertical;
+}
+
+#view-contabilidad .seniat-ord-input:focus,
+#view-contabilidad .seniat-ord-select:focus,
+#view-contabilidad .seniat-ord-textarea:focus {
+    border-color: #0F2537 !important;
+    background-color: #FFFFFF !important;
+    box-shadow: 0 0 0 3px rgba(15, 37, 55, 0.12) !important;
+}
+
+#view-contabilidad .seniat-ord-input[readonly] {
+    background-color: #F5F2EB !important;
+    color: #111111 !important;
+}
+
+/* Tablas Fiscales con Contención y Centrado Estricto */
+.seniat-ord-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid #E5E0D5;
+    border-radius: 12px;
+    background: #FFFFFF;
+}
+
+#view-contabilidad .seniat-ord-table,
+.seniat-ord-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.75rem;
+    color: #111111 !important;
+}
+
+#view-contabilidad .seniat-ord-table thead th,
+.seniat-ord-table thead th {
+    background-color: #F5F2EB !important;
+    color: #0F2537 !important;
+    font-weight: 800 !important;
+    text-transform: uppercase;
+    font-size: 0.68rem;
+    letter-spacing: 0.25px;
+    padding: 10px 8px !important;
+    border-bottom: 2px solid #D8CFC0 !important;
+    border-right: 1px solid #EDE7DC;
+    text-align: center !important;
+    vertical-align: middle !important;
+    white-space: nowrap;
+}
+
+#view-contabilidad .seniat-ord-table tbody td,
+.seniat-ord-table tbody td {
+    padding: 9px 8px !important;
+    background-color: #FFFFFF !important;
+    border-bottom: 1px solid #EFEAE0 !important;
+    border-right: 1px solid #F5F2EB;
+    color: #111111 !important;
+    font-weight: 600;
+    text-align: center !important;
+    vertical-align: middle !important;
+    font-variant-numeric: tabular-nums;
+}
+
+#view-contabilidad .seniat-ord-table tbody tr {
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+}
+
+#view-contabilidad .seniat-ord-table tbody tr:hover td {
+    background-color: #FAF7F0 !important;
+}
+
+#view-contabilidad .seniat-ord-table tbody tr.is-selected td {
+    background-color: #EFE7D6 !important;
+    color: #111111 !important;
+}
+
+#view-contabilidad .seniat-ord-table tbody tr.is-selected {
+    outline: 1.5px solid #0F2537;
+    outline-offset: -1.5px;
+}
+
+#view-contabilidad .seniat-ord-table tbody tr.is-annulled td {
+    background-color: #FDF2F2 !important;
+    color: #7A2020 !important;
+}
+
+#view-contabilidad .seniat-ord-table tfoot td,
+#view-contabilidad .seniat-ord-table tfoot th {
+    background-color: #F5F2EB !important;
+    color: #111111 !important;
+    font-weight: 800 !important;
+    padding: 10px 8px !important;
+    border-top: 2px solid #C9BDA8 !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Badges y Etiquetas Fiscales Centradas */
+.seniat-ord-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.67rem;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+
+.seniat-ord-badge.navy { background: #E9EFF5; color: #0F2537; border-color: #B9C8D8; }
+.seniat-ord-badge.brown { background: #F5EFE6; color: #2C180E; border-color: #D7C8B6; }
+.seniat-ord-badge.green { background: #EAF6EF; color: #165B37; border-color: #A7DFBE; }
+.seniat-ord-badge.red { background: #FCECEC; color: #8B2222; border-color: #E8B4B4; }
+.seniat-ord-badge.amber { background: #FBF4E4; color: #7C4F12; border-color: #E5CD99; }
+
+.seniat-ord-notice {
+    background: #F5F2EB;
+    border: 1px solid #E5E0D5;
+    border-left: 4px solid #0F2537;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.77rem;
+    font-weight: 700;
+    color: #2C180E;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* Modales Luminosos Centrados */
+.seniat-ord-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10100;
+    background: rgba(15, 37, 55, 0.56);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.seniat-ord-modal {
+    width: 100%;
+    max-width: 720px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: #FFFFFF;
+    border: 1px solid #E5E0D5;
+    border-radius: 16px;
+    box-shadow: 0 24px 48px rgba(15, 37, 55, 0.25);
+    font-family: 'Inter', 'Segoe UI', Roboto, sans-serif;
+    color: #111111;
+}
+
+.seniat-ord-modal-head {
+    background: #F5F2EB;
+    border-bottom: 1px solid #E5E0D5;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    text-align: center;
+}
+
+.seniat-ord-modal-head h3 {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: #0F2537;
+    text-align: center;
+}
+
+.seniat-ord-modal-close {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid #D5CCC0;
+    background: #FFFFFF;
+    color: #111111;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.seniat-ord-modal-body {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: #FDFBF7;
+}
+
+.seniat-ord-modal-foot {
+    background: #F5F2EB;
+    border-top: 1px solid #E5E0D5;
+    padding: 12px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+/* Selector de Medio Emisor Híbrido */
+.seniat-ord-media-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+}
+
+@media (max-width: 820px) {
+    .seniat-ord-media-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.seniat-ord-media-card {
+    background: #F5F2EB;
+    border: 1.5px solid #E5E0D5;
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.seniat-ord-media-card:hover {
+    border-color: #0F2537;
+    background: #FFFFFF;
+}
+
+.seniat-ord-media-card.active {
+    background: #FFFFFF;
+    border: 2px solid #0F2537;
+    box-shadow: 0 4px 12px rgba(15, 37, 55, 0.12);
 }
 
 /* ============================================================================
