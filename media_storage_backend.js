@@ -773,15 +773,94 @@ async function handleMediaRequest(req, res, cleanUrl) {
         return true;
     }
 
-    // 1d. Enriquecimiento opcional Cloud Vision API si existe clave configurada en .env
+    // 1d. Estado de disponibilidad real de IA Visión (requiere GEMINI_API_KEY en .env o entorno)
+    function leerEnvLocalGeminiKey() {
+        const direct = String(process.env.GEMINI_API_KEY || '').trim();
+        if (direct) return direct;
+        const envFiles = [path.join(ROOT_DIR, '.env.local'), path.join(ROOT_DIR, '.env'), path.join(ROOT_DIR, '..', '.env.local'), path.join(ROOT_DIR, '..', '.env')];
+        for (const f of envFiles) {
+            try {
+                if (!fs.existsSync(f)) continue;
+                const lines = fs.readFileSync(f, 'utf8').split(/\r?\n/);
+                for (const line of lines) {
+                    const m = line.match(/^\s*(?:export\s+)?GEMINI_API_KEY\s*=\s*(.+)\s*$/);
+                    if (m && m[1]) {
+                        const val = m[1].trim().replace(/^['"]|['"]$/g, '');
+                        if (val) return val;
+                    }
+                }
+            } catch (_) {}
+        }
+        return '';
+    }
+
     if (cleanUrl === '/api/v1/vision/analyze-cloud' && req.method === 'POST') {
-        const hasGemini = Boolean((process.env.GEMINI_API_KEY || '').trim());
-        const hasOpenAi = Boolean((process.env.OPENAI_API_KEY || '').trim());
-        if (!hasGemini && !hasOpenAi) {
-            sendJson(res, 200, { ok: true, available: false, provider: 'offline-local-viasa' });
+        const geminiKey = leerEnvLocalGeminiKey();
+        if (!geminiKey) {
+            sendJson(res, 200, { ok: true, available: false, provider: 'disabled', reason: 'NO_API_KEY' });
             return true;
         }
-        sendJson(res, 200, { ok: true, available: true, provider: hasGemini ? 'gemini' : 'openai' });
+        sendJson(res, 200, { ok: true, available: true, provider: 'gemini' });
+        return true;
+    }
+
+    // 1e. Identificación real bajo demanda vía Gemini Vision (cero heurísticas falsas)
+    if (cleanUrl === '/api/v1/vision/identify' && req.method === 'POST') {
+        const geminiKey = leerEnvLocalGeminiKey();
+        if (!geminiKey) {
+            sendJson(res, 200, { ok: false, available: false, reason: 'NO_API_KEY', matches: [] });
+            return true;
+        }
+        try {
+            const body = await readJsonBody(req, 8 * 1024 * 1024);
+            const rawImage = String(body.imageBase64 || '').trim();
+            const catalogo = Array.isArray(body.catalog) ? body.catalog.slice(0, 400) : [];
+            const matchB64 = rawImage.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+            const mimeType = matchB64 ? matchB64[1] : 'image/jpeg';
+            const b64Data = matchB64 ? matchB64[2] : rawImage;
+            if (!b64Data) {
+                sendJson(res, 400, { ok: false, available: true, error: 'Imagen requerida en base64', matches: [] });
+                return true;
+            }
+            const listaTexto = catalogo.map((p) => `${p.sku || ''}|${p.nombre || ''}|${p.marca || ''}`).join('\n');
+            const prompt = `Identifica el producto comercial mostrado en esta foto para el punto de venta de Panadería Nueva Viasa. Devuelve EXCLUSIVAMENTE JSON válido con esta forma: {"detectedName": "...", "brand": "...", "presentation": "...", "matchedSkus": ["SKU1", "SKU2"]}. Elige únicamente SKUs del catálogo adjunto que coincidan realmente con el envase visible; si no hay coincidencia real, devuelve matchedSkus: [].\nCatálogo:\n${listaTexto}`;
+
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`;
+            const apiRes = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{
+                        parts: [
+                            { text: prompt },
+                            { inlineData: { mimeType, data: b64Data } }
+                        ]
+                    }],
+                    generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+                })
+            });
+            if (!apiRes.ok) {
+                const errText = await apiRes.text().catch(() => '');
+                sendJson(res, 502, { ok: false, available: true, error: `Gemini API ${apiRes.status}: ${errText.slice(0, 180)}`, matches: [] });
+                return true;
+            }
+            const payload = await apiRes.json();
+            const textResp = payload?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+            let parsed = {};
+            try { parsed = JSON.parse(textResp); } catch (_) { parsed = {}; }
+            const skus = Array.isArray(parsed.matchedSkus) ? parsed.matchedSkus.map((s) => String(s).trim()).filter(Boolean) : [];
+            sendJson(res, 200, {
+                ok: true,
+                available: true,
+                provider: 'gemini',
+                detectedName: parsed.detectedName || '',
+                brand: parsed.brand || '',
+                presentation: parsed.presentation || '',
+                matches: skus
+            });
+        } catch (err) {
+            sendJson(res, 500, { ok: false, available: true, error: err.message, matches: [] });
+        }
         return true;
     }
 

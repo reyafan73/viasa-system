@@ -341,6 +341,13 @@
                 return;
             }
 
+            if (data.type === 'REMOTE_SCANNER_CONNECTED' || data.type === 'REMOTE_SCANNER_CODE') {
+                if (window.ViasaPosVisionEngine && typeof window.ViasaPosVisionEngine.recibirEventoCelularRemoto === 'function') {
+                    window.ViasaPosVisionEngine.recibirEventoCelularRemoto(data);
+                }
+                return;
+            }
+
             if (data.type === 'BACKUP_SYNCED') {
                 this.lastCloudBackupISO = data.syncedAtUTC || new Date().toISOString();
                 try { localStorage.setItem(LAST_BACKUP_ISO_KEY, this.lastCloudBackupISO); } catch (_) {}

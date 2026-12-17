@@ -11,7 +11,7 @@
  *  5. Control de Versiones -> skipWaiting + clientsClaim + NotificaciÃ³n Interactiva
  */
 
-const SW_VERSION = '4.29.0';
+const SW_VERSION = '4.30.1';
 const STATIC_CACHE = `viasa-static-v${SW_VERSION}`;
 const DYNAMIC_CACHE = `viasa-dynamic-v${SW_VERSION}`;
 const MEDIA_CACHE = `viasa-media-v${SW_VERSION}`;
@@ -20,6 +20,7 @@ const PERSISTENT_MEDIA_CACHE = 'viasa-media-cache-v1';
 const APP_SHELL_ASSETS = [
     './',
     './index.html',
+    './mobile_scanner.html',
     './manifest.json',
     './favicon.png',
     './assets/css/main.css',
@@ -55,8 +56,10 @@ const APP_SHELL_ASSETS = [
     './assets/vendor/zxing/zxing-wasm-reader.iife.js',
     './assets/vendor/zxing/zxing-wasm-reader.iife.js?v=4.28.0',
     './assets/vendor/zxing/zxing_reader.wasm',
+    './assets/js/pos-hid-scanner.js',
+    './assets/js/pos-hid-scanner.js?v=4.30.0',
     './assets/js/pos-vision-engine.js',
-    './assets/js/pos-vision-engine.js?v=4.29.0',
+    './assets/js/pos-vision-engine.js?v=4.30.0',
     './assets/js/carnets-personal-engine.js?v=4.23.0',
     './assets/js/cloud-data-sync-engine.js',
     './assets/js/cloud-data-sync-engine.js?v=4.23.0',
@@ -182,8 +185,12 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(request.url);
     if (!url.protocol.startsWith('http')) return;
 
-    // 0. Bypass directo para canales en tiempo real y endpoints V1 de sincronización/medios/respaldos/proveedores
+    // 0. Bypass directo para canales en tiempo real y endpoints V1 de sincronización/medios/escaner/respaldos/proveedores
     if (
+        url.pathname === '/mobile-scanner' ||
+        url.pathname === '/mobile_scanner.html' ||
+        url.pathname.startsWith('/api/v1/scanner/') ||
+        url.pathname.startsWith('/api/v1/vision/') ||
         url.pathname.startsWith('/api/v1/sync/') ||
         url.pathname.startsWith('/api/v1/media/') ||
         url.pathname.startsWith('/api/v1/backups/') ||

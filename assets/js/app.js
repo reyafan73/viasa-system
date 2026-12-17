@@ -4043,7 +4043,8 @@
                     String(p?.sku || '').toLowerCase().includes(q) ||
                     String(p?.sku_interno || '').toLowerCase().includes(q) ||
                     String(p?.codigoSKU || '').toLowerCase().includes(q) ||
-                    this._coincideCodigoProductoPOS(p, q)
+                    this._coincideCodigoProductoPOS(p, q) ||
+                    this._coincideSufijoBarrasPOS(p, q)
                 );
             }
 
@@ -4740,6 +4741,19 @@
             badgeEl.style.background = info.bg;
             badgeEl.style.color = info.color;
             badgeEl.style.borderColor = info.border;
+        },
+
+        _coincideSufijoBarrasPOS(p, rawQuery) {
+            if (!p || !rawQuery) return false;
+            const qCompact = String(rawQuery || '').trim().replace(/[\s-]+/g, '');
+            if (!/^\d{4,6}$/.test(qCompact)) return false;
+            const pool = [p.codigoBarras, p.codigo_barras, p.barcode];
+            if (Array.isArray(p.codigos_barras_alternativos)) pool.push(...p.codigos_barras_alternativos);
+            for (const cRaw of pool) {
+                const c = String(cRaw || '').trim().replace(/[\s-]+/g, '');
+                if (c && c.endsWith(qCompact)) return true;
+            }
+            return false;
         },
 
         _coincideCodigoProductoPOS(p, rawQuery) {
@@ -6128,6 +6142,10 @@
         inicializarEscuchadorGlobalScanner() {
             if (this._globalScannerInitialized) return;
             this._globalScannerInitialized = true;
+            if (window.ViasaPosHidScanner && typeof window.ViasaPosHidScanner.init === 'function') {
+                window.ViasaPosHidScanner.init();
+                return;
+            }
 
             this._scannerBuffer = '';
             this._lastScanKeyTime = 0;
