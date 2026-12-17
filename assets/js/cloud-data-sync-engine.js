@@ -314,6 +314,26 @@
                 return;
             }
 
+            if (data.type === 'MEDIA_UPDATE' && data.url) {
+                const cleanUrl = String(data.url).split('?')[0];
+                const bust = Date.now();
+                if (window.ViasaMediaStorage) {
+                    if (!window.ViasaMediaStorage._sessionBustMap) window.ViasaMediaStorage._sessionBustMap = new Map();
+                    window.ViasaMediaStorage._sessionBustMap.set(cleanUrl, bust);
+                    if (typeof caches !== 'undefined') {
+                        fetch(`${cleanUrl}?v=${bust}`).then((r) => {
+                            if (r && r.ok) caches.open('viasa-media-cache-v1').then((c) => c.put(cleanUrl, r.clone()));
+                        }).catch(() => {});
+                    }
+                }
+                if (typeof document !== 'undefined') {
+                    document.querySelectorAll(`img[src^="${cleanUrl}"]`).forEach((img) => {
+                        img.src = `${cleanUrl}?v=${bust}`;
+                    });
+                }
+                return;
+            }
+
             if (data.type === 'BACKUP_SYNCED') {
                 this.lastCloudBackupISO = data.syncedAtUTC || new Date().toISOString();
                 try { localStorage.setItem(LAST_BACKUP_ISO_KEY, this.lastCloudBackupISO); } catch (_) {}

@@ -22798,7 +22798,6 @@ button.btn-close-modal:hover,
     }
 }
 
-
 /* ============================================================================
    REDISEÑO INTEGRAL POS BOUTIQUE (BLANCO, BEIGE, MARRÓN ESPRESSO Y NEGRO)
    Strictly scoped to #view-pos so topbar, sidebar & KPI remain untouched
@@ -26421,4 +26420,460 @@ button.btn-close-modal:hover,
     cursor: not-allowed !important;
     filter: grayscale(40%);
 }
+
+/* ============================================================================
+   MOTOR CLOUD DE MEDIOS + CATÁLOGO DE VÍVERES (PALETA CLARA CORPORATIVA v4.24)
+   ============================================================================ */
+.pos-origin-tabs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 6px 8px;
+    background: #FDFBF7;
+    border: 1px solid #E5DFD3;
+    border-radius: 10px;
+}
+
+.pos-origin-pills-group,
+.pos-origin-quick-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.pos-origin-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #D6CCB8;
+    background: #FFFFFF;
+    color: #2C180E;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+}
+
+.pos-origin-btn:hover {
+    background: #F5F2EB;
+    border-color: #C88A2B;
+}
+
+.pos-origin-btn.active {
+    background: #2C180E;
+    color: #FFFFFF;
+    border-color: #2C180E;
+}
+
+.pos-origin-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    background: #F5F2EB;
+    color: #0F2537;
+}
+
+.pos-origin-btn.active .pos-origin-count {
+    background: rgba(255, 255, 255, 0.2);
+    color: #FFFFFF;
+}
+
+.pos-viveres-tool-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid #0F2537;
+    background: #FFFFFF;
+    color: #0F2537;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.pos-viveres-tool-btn:hover {
+    background: #0F2537;
+    color: #FFFFFF;
+}
+
+.pos-viveres-families-bar {
+    padding: 6px 8px;
+    background: #F5F2EB;
+    border: 1px solid #E5DFD3;
+    border-radius: 10px;
+}
+
+.pos-viveres-families-scroll {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+}
+
+.pos-fam-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid #D6CCB8;
+    background: #FFFFFF;
+    color: #111111;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.pos-fam-pill:hover {
+    background: #FDFBF7;
+    border-color: #2C180E;
+}
+
+.pos-fam-pill.active {
+    background: #0F2537;
+    color: #FFFFFF;
+    border-color: #0F2537;
+}
+
+.pos-fam-count {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: #F5F2EB;
+    color: #2C180E;
+}
+
+.pos-fam-pill.active .pos-fam-count {
+    background: rgba(255, 255, 255, 0.2);
+    color: #FFFFFF;
+}
+
+.pos-card-cloud-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-left: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #0F2537;
+    border: 1px solid #CBD5E1;
+    font-size: 10px;
+}
+
+.pos-card-sku-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.pos-card-qr-mini {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 2px;
+    border-radius: 5px;
+    border: 1px solid #D6CCB8;
+    background: #FFFFFF;
+    color: #0F2537;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.pos-card-qr-mini img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.pos-pagination-bar {
+    padding: 8px 10px;
+    background: #FDFBF7;
+    border: 1px solid #E5DFD3;
+    border-radius: 10px;
+}
+
+.pos-pag-inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.pos-pag-btn {
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid #2C180E;
+    background: #FFFFFF;
+    color: #2C180E;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.pos-pag-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.pos-pag-info {
+    font-size: 12px;
+    color: #0F2537;
+    font-weight: 600;
+    text-align: center;
+}
+
+/* Modales claros corporativos (Ajuste Rápido de Precios / Excel / Víveres) */
+.viasa-modal-light-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(15, 37, 55, 0.65);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.viasa-modal-light-card {
+    width: 100%;
+    max-width: 1120px;
+    max-height: 92vh;
+    background: #FFFFFF;
+    border: 2px solid #C88A2B;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    color: #111111;
+    box-shadow: 0 24px 60px rgba(15, 37, 55, 0.35);
+}
+
+.viasa-modal-light-hdr {
+    background: #F5F2EB;
+    border-bottom: 1.5px solid #E2D9C8;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.viasa-modal-light-hdr h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 900;
+    color: #2C180E;
+}
+
+.viasa-modal-light-hdr p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #0F2537;
+    font-weight: 600;
+}
+
+.viasa-light-close {
+    background: #FFFFFF;
+    border: 1px solid #C8B89E;
+    color: #2C180E;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    font-size: 20px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.viasa-modal-light-ftr {
+    background: #F5F2EB;
+    border-top: 1.5px solid #E2D9C8;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.viasa-light-input,
+.viasa-light-select {
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1.5px solid #C8B89E;
+    background: #FFFFFF;
+    color: #111111;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.viasa-light-btn-pri {
+    padding: 9px 18px;
+    border-radius: 8px;
+    border: none;
+    background: #2C180E;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.viasa-light-btn-sec {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1.5px solid #C8B89E;
+    background: #FFFFFF;
+    color: #2C180E;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.viveres-bulk-toolbar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 12px 18px;
+    background: #FDFBF7;
+    border-bottom: 1px solid #E5DFD3;
+}
+
+.viveres-bulk-toolbar .viasa-light-input {
+    flex: 1;
+    min-width: 220px;
+}
+
+.viveres-bulk-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #F5F2EB;
+    color: #0F2537;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.viveres-bulk-table-wrap {
+    flex: 1 1 auto;
+    overflow: auto;
+    background: #FFFFFF;
+}
+
+.viveres-quick-price-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+
+.viveres-quick-price-table th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #F5F2EB;
+    color: #2C180E;
+    font-weight: 800;
+    padding: 10px 8px;
+    text-align: center;
+    border-bottom: 1.5px solid #D6CCB8;
+}
+
+.viveres-quick-price-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #EFEAE0;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.viveres-quick-price-table td.bulk-col-prod {
+    text-align: left;
+    min-width: 230px;
+}
+
+.bulk-prod-name {
+    font-weight: 800;
+    color: #111111;
+}
+
+.bulk-prod-sku {
+    font-size: 11px;
+    color: #0F2537;
+    font-weight: 600;
+}
+
+.bulk-cell-inp {
+    width: 86px;
+    height: 32px;
+    padding: 0 6px;
+    border-radius: 6px;
+    border: 1px solid #C8B89E;
+    background: #FDFBF7;
+    color: #111111;
+    font-weight: 700;
+    text-align: center;
+    font-size: 12px;
+}
+
+.bulk-cell-inp.bulk-inp-bc {
+    width: 126px;
+    font-family: monospace;
+}
+
+.bulk-cell-inp.bulk-inp-usd {
+    border-color: #C88A2B;
+    color: #2C180E;
+    font-weight: 900;
+}
+
+.bulk-cell-inp.bulk-inp-bs {
+    border-color: #0F2537;
+    color: #0F2537;
+    font-weight: 900;
+}
+
+.viveres-bulk-pag {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #0F2537;
+}
+
 

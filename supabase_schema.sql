@@ -241,3 +241,69 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_products_barcode_nonempty
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Acceso lectura/escritura Productos" ON public.products;
 CREATE POLICY "Acceso lectura/escritura Productos" ON public.products FOR ALL USING (true) WITH CHECK (true);
+
+-- 10. Motor Cloud de Medios + Catálogo Maestro de Víveres Nueva Viasa (v4.24.0)
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS sku_interno TEXT;
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS codigo_barras TEXT;
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS codigo_qr TEXT;
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS marca TEXT DEFAULT '';
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS familia TEXT DEFAULT '';
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS familia_id TEXT DEFAULT '';
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS origen TEXT DEFAULT 'viveres';
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS costo_usd NUMERIC(12,4) DEFAULT 0;
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS margen_pct NUMERIC(6,2) DEFAULT 30;
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS precio_sugerido_usd NUMERIC(12,4) DEFAULT 0;
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS condicion_iva TEXT DEFAULT 'GENERAL_16';
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS stock_actual INTEGER DEFAULT 0;
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS stock_minimo INTEGER DEFAULT 5;
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS imagen_url TEXT DEFAULT '';
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS barcode_url TEXT DEFAULT '';
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS qr_url TEXT DEFAULT '';
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_products_sku_interno_nonempty
+    ON public.products (lower(trim(sku_interno)))
+    WHERE sku_interno IS NOT NULL AND trim(sku_interno) <> '';
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_products_codigo_barras_nonempty
+    ON public.products (lower(trim(codigo_barras)))
+    WHERE codigo_barras IS NOT NULL AND trim(codigo_barras) <> '';
+
+ALTER TABLE IF EXISTS public.providers ADD COLUMN IF NOT EXISTS logo_url TEXT DEFAULT '';
+ALTER TABLE IF EXISTS public.crm_clients ADD COLUMN IF NOT EXISTS avatar_url TEXT DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS public.viasa_media_assets (
+    id TEXT PRIMARY KEY,
+    category TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    filename TEXT NOT NULL,
+    storage_url TEXT NOT NULL,
+    cloud_url TEXT,
+    mime_type TEXT DEFAULT 'image/webp',
+    bytes INTEGER DEFAULT 0,
+    sha256 TEXT,
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.viasa_media_assets ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Medios Cloud VIASA" ON public.viasa_media_assets;
+CREATE POLICY "Acceso lectura/escritura Medios Cloud VIASA"
+    ON public.viasa_media_assets
+    FOR ALL
+    USING (true)
+    WITH CHECK (true);
+
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('viasa-media', 'viasa-media', true)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "Lectura publica bucket viasa-media" ON storage.objects;
+CREATE POLICY "Lectura publica bucket viasa-media"
+    ON storage.objects FOR SELECT
+    USING (bucket_id = 'viasa-media');
+
+DROP POLICY IF EXISTS "Escritura bucket viasa-media" ON storage.objects;
+CREATE POLICY "Escritura bucket viasa-media"
+    ON storage.objects FOR ALL
+    USING (bucket_id = 'viasa-media')
+    WITH CHECK (bucket_id = 'viasa-media');

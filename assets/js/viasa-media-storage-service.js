@@ -43,6 +43,10 @@
         PRODUCTOS: 'imagenes_productos',
         SERVICIOS: 'imagenes_servicios',
         PERSONAL: 'imagenes_personal_laboral',
+        PROVEEDORES: 'suppliers',
+        CLIENTES: 'clients',
+        BARCODES: 'barcodes',
+        QRCODES: 'qrcodes',
         CODIGOS: 'codigos_barras_y_qr'
     };
 
@@ -265,8 +269,9 @@
             }
 
             const isStaff = /staff|personal|empleado|carnet/i.test(String(tipo || ''));
-            const limitW = Number(maxW || maxDim || (isStaff ? 400 : 800));
-            const limitH = Number(maxH || maxDim || (isStaff ? 400 : 800));
+            const isOrg = /supplier|proveedor|client|cliente/i.test(String(tipo || ''));
+            const limitW = Number(maxW || maxDim || (isStaff || isOrg ? 400 : 600));
+            const limitH = Number(maxH || maxDim || (isStaff || isOrg ? 400 : 600));
 
             return new Promise((resolve, reject) => {
                 const img = new Image();
@@ -358,6 +363,10 @@
         _mapearCategoriaServidor(categoria) {
             const c = String(categoria || '').toLowerCase();
             if (/personal|staff|empleado|carnet/i.test(c)) return 'staff';
+            if (/supplier|proveedor/i.test(c)) return 'suppliers';
+            if (/client|cliente/i.test(c)) return 'clients';
+            if (/barcode/i.test(c)) return 'barcodes';
+            if (/qrcode|qr$/i.test(c)) return 'qrcodes';
             if (/codigo|qr|barcode/i.test(c)) return 'codes';
             return 'products';
         }
@@ -489,9 +498,18 @@
         } = {}) {
             const folder = this._mapearCategoriaServidor(category);
             const rawId = entityId || sku || employeeId || cedula || codigo || nombre || ('ID-' + Date.now());
+            const catMap = {
+                staff: CATEGORIAS_VALIDAS.PERSONAL,
+                suppliers: CATEGORIAS_VALIDAS.PROVEEDORES,
+                clients: CATEGORIAS_VALIDAS.CLIENTES,
+                barcodes: CATEGORIAS_VALIDAS.BARCODES,
+                qrcodes: CATEGORIAS_VALIDAS.QRCODES,
+                codes: CATEGORIAS_VALIDAS.CODIGOS,
+                products: CATEGORIAS_VALIDAS.PRODUCTOS
+            };
             const saved = await this.guardarMedia({
                 input,
-                categoria: folder === 'staff' ? CATEGORIAS_VALIDAS.PERSONAL : (folder === 'codes' ? CATEGORIAS_VALIDAS.CODIGOS : CATEGORIAS_VALIDAS.PRODUCTOS),
+                categoria: catMap[folder] || CATEGORIAS_VALIDAS.PRODUCTOS,
                 sku: folder === 'products' ? rawId : sku,
                 employeeId: folder === 'staff' ? rawId : employeeId,
                 entityId: rawId,
@@ -499,8 +517,8 @@
                 codigo,
                 cedula,
                 cargo,
-                esCodigo: esCodigo || folder === 'codes',
-                esQR,
+                esCodigo: esCodigo || ['codes', 'barcodes', 'qrcodes'].includes(folder),
+                esQR: esQR || folder === 'qrcodes',
                 aguardarServidor: true
             });
             if (!saved) return null;
@@ -510,6 +528,7 @@
                 url: saved.serverUrl,
                 serverUrl: saved.serverUrl,
                 fullUrl: saved.fullUrl || saved.serverUrl,
+                cloudUrl: saved.cloudUrl || null,
                 uri: saved.uri,
                 resolvedUrl: saved.serverUrl,
                 previewUrl: saved.resolvedUrl,
@@ -543,15 +562,18 @@
             }
 
             const folder = this._mapearCategoriaServidor(categoria);
+            const maxDimTarget = (folder === 'staff' || folder === 'suppliers' || folder === 'clients') ? 400 : 600;
+            const maxBytesTarget = folder === 'staff' ? 30720 : (folder === 'products' ? 35840 : 40960);
 
-            // 1. Optimizar imagen a WebP (< 50KB; 800x800 productos, 400x400 personal)
+            // 1. Optimizar imagen a WebP (< 35KB productos 600px, < 30KB personal 400px)
             let opt;
             try {
                 opt = await this.optimizarImagen(input, {
-                    esCodigo: esCodigo || folder === 'codes',
+                    esCodigo: esCodigo || ['codes', 'barcodes', 'qrcodes'].includes(folder),
                     tipo: folder,
+                    maxDim: maxDimTarget,
                     calidad: 0.75,
-                    maxBytes: 50000
+                    maxBytes: maxBytesTarget
                 });
             } catch (errOpt) {
                 console.warn('[ViasaMediaStorage] Optimización canvas falló, usando entrada directa:', errOpt);
@@ -561,13 +583,13 @@
                     dataUrl: rawDataUrl,
                     mimeType: 'image/webp',
                     extension: 'webp',
-                    ancho: folder === 'staff' ? 400 : 800,
-                    alto: folder === 'staff' ? 400 : 800
+                    ancho: maxDimTarget,
+                    alto: maxDimTarget
                 };
             }
 
             // 2. Identificador persistente en servidor (/media/{folder}/{safeId}.{ext})
-            const ext = folder === 'codes' ? (opt.extension || 'png') : 'webp';
+            const ext = ['codes', 'barcodes', 'qrcodes'].includes(folder) ? (opt.extension || 'svg') : 'webp';
             const idBase = this._sanitizarIdServidor(entityId || sku || employeeId || cedula || codigo || (nombrePersonalizado ? nombrePersonalizado.replace(/\.[^.]+$/, '') : '') || nombre);
             const filenameServidor = `${idBase}.${ext}`;
             const serverUrl = `/media/${folder}/${filenameServidor}`;
@@ -627,9 +649,10 @@
             await this._guardarEnIndexedDB({ ...record, uri: serverUrl });
             await this._guardarEnCacheApi(serverUrl, opt.blob);
 
-            // 6. Subir al endpoint central /api/v1/media/upload
+            // 6. Subir al endpoint central /api/v1/media/upload + Bucket Supabase si está conectado
             let syncedServer = false;
             let fullUrl = serverUrl;
+            let cloudUrl = null;
             const uploadPromise = this._enviarMediaAlServidor({
                 category: folder,
                 entityId: idBase,
@@ -641,14 +664,25 @@
                 if (upRes && upRes.ok && upRes.url) {
                     syncedServer = true;
                     fullUrl = upRes.fullUrl || upRes.url;
+                    cloudUrl = upRes.cloudUrl || null;
                     record.serverUrl = upRes.url;
-                    record.remoteUrl = upRes.url;
+                    record.remoteUrl = upRes.cloudUrl || upRes.url;
+                    record.cloudUrl = upRes.cloudUrl || null;
                     record.syncedCloud = true;
                     record.sync_status = 'synced';
                     await this._guardarEnIndexedDB(record);
                     await this._guardarEnIndexedDB({ ...record, uri: upRes.url });
                 } else {
                     this._enqueuePendingMedia({ serverUrl, uri, category: folder, entityId: idBase, queuedAt: new Date().toISOString() });
+                }
+                if (!cloudUrl && window.ViasaCloud && typeof window.ViasaCloud.subirMediaStorage === 'function' && window.ViasaCloud.isConnected) {
+                    const supaRes = await window.ViasaCloud.subirMediaStorage(folder, filenameServidor, opt.blob).catch(() => null);
+                    if (supaRes && supaRes.ok && supaRes.publicUrl) {
+                        cloudUrl = supaRes.publicUrl;
+                        record.cloudUrl = cloudUrl;
+                        record.syncedCloud = true;
+                        await this._guardarEnIndexedDB(record);
+                    }
                 }
                 return upRes;
             }).catch(() => {
@@ -665,6 +699,7 @@
                 serverUrl,
                 url: serverUrl,
                 fullUrl,
+                cloudUrl,
                 resolvedUrl: blobUrl,
                 dataUrl: opt.dataUrl,
                 nombreArchivo,
@@ -1508,7 +1543,7 @@
         resolve(uriOrKey, fallback = '') {
             if (!uriOrKey) return fallback;
             const str = String(uriOrKey).trim();
-            if (str.startsWith('data:image/') || str.startsWith('blob:') || str.startsWith('http://') || str.startsWith('https://')) {
+            if (str.startsWith('data:image/') || str.startsWith('blob:') || str.startsWith('http://') || str.startsWith('https://') || str.startsWith('/media/') || str.startsWith('assets/')) {
                 return str;
             }
             if (this._cache.has(str)) return this._cache.get(str);
@@ -1520,7 +1555,7 @@
             if (base && this._cache.has(base)) return this._cache.get(base);
             if (window.ViasaMediaStorage && typeof window.ViasaMediaStorage.resolveUrl === 'function') {
                 const res = window.ViasaMediaStorage.resolveUrl(str);
-                if (res && (res.startsWith('data:') || res.startsWith('blob:') || res.startsWith('http'))) {
+                if (res && (res.startsWith('data:') || res.startsWith('blob:') || res.startsWith('http') || res.startsWith('/media/'))) {
                     this._cache.set(str, res);
                     return res;
                 }

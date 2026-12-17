@@ -11,10 +11,11 @@
  *  5. Control de Versiones -> skipWaiting + clientsClaim + NotificaciÃ³n Interactiva
  */
 
-const SW_VERSION = '4.23.0';
+const SW_VERSION = '4.24.0';
 const STATIC_CACHE = `viasa-static-v${SW_VERSION}`;
 const DYNAMIC_CACHE = `viasa-dynamic-v${SW_VERSION}`;
 const MEDIA_CACHE = `viasa-media-v${SW_VERSION}`;
+const PERSISTENT_MEDIA_CACHE = 'viasa-media-cache-v1';
 
 const APP_SHELL_ASSETS = [
     './',
@@ -42,6 +43,10 @@ const APP_SHELL_ASSETS = [
     './assets/js/contabilidad-crud-engine.js?v=4.23.0',
     './assets/js/productos-nueva-viasa-engine.js',
     './assets/js/productos-nueva-viasa-engine.js?v=4.23.0',
+    './data/viveres_nueva_viasa_seed.js',
+    './data/viveres_nueva_viasa_seed.js?v=4.24.0',
+    './assets/js/viveres-pos-engine.js',
+    './assets/js/viveres-pos-engine.js?v=4.24.0',
     './assets/js/carnets-personal-engine.js?v=4.23.0',
     './assets/js/cloud-data-sync-engine.js',
     './assets/js/cloud-data-sync-engine.js?v=4.23.0',
@@ -84,7 +89,7 @@ self.addEventListener('install', (event) => {
 
 // 2. ACTIVACIÃ“N: Purgar cachÃ©s de versiones anteriores y reclamar clientes
 self.addEventListener('activate', (event) => {
-    const allowedCaches = new Set([STATIC_CACHE, DYNAMIC_CACHE, MEDIA_CACHE]);
+    const allowedCaches = new Set([STATIC_CACHE, DYNAMIC_CACHE, MEDIA_CACHE, PERSISTENT_MEDIA_CACHE]);
     event.waitUntil(
         caches.keys().then((keys) =>
             Promise.all(
@@ -181,19 +186,29 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // 0.5 Imágenes centralizadas en Servidor Cloud (/media/...) -> Network-First con caché offline híbrida
+    // 0.5 Imágenes centralizadas en Servidor Cloud (/media/...) -> Cache-First (< 20ms) + Revalidación en segundo plano
     if (url.pathname.startsWith('/media/')) {
         event.respondWith(
-            fetch(request).then((netRes) => {
-                if (netRes && netRes.status === 200) {
-                    const copy = netRes.clone();
-                    caches.open('viasa-media-cache-v1').then((c) => c.put(request, copy));
+            caches.open(PERSISTENT_MEDIA_CACHE).then(async (cache) => {
+                const cached = await cache.match(request, { ignoreSearch: false }) || await cache.match(url.pathname);
+                if (cached) {
+                    // Revalidación silenciosa si no tiene query busting explícito
+                    fetch(request).then((netRes) => {
+                        if (netRes && netRes.status === 200) {
+                            cache.put(request, netRes.clone());
+                        }
+                    }).catch(() => {});
+                    return cached;
                 }
-                return netRes;
-            }).catch(async () => {
-                const cachedMedia = await caches.match(request);
-                if (cachedMedia) return cachedMedia;
-                return new Response('', { status: 404 });
+                try {
+                    const netRes = await fetch(request);
+                    if (netRes && netRes.status === 200) {
+                        cache.put(request, netRes.clone());
+                    }
+                    return netRes;
+                } catch (_) {
+                    return new Response('', { status: 404 });
+                }
             })
         );
         return;

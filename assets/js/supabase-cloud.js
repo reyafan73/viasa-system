@@ -182,6 +182,49 @@
         }
 
         /**
+         * Sube un medio binario (WebP/SVG/PNG) al Bucket Cloud de Supabase Storage (`viasa-media`)
+         */
+        async subirMediaStorage(folder, filename, blobOrDataUrl, bucket = 'viasa-media') {
+            if (!this.isConnected || !navigator.onLine || !blobOrDataUrl) {
+                return { ok: false, reason: 'offline_or_unconfigured' };
+            }
+            try {
+                let blob = blobOrDataUrl;
+                if (typeof blobOrDataUrl === 'string' && blobOrDataUrl.startsWith('data:')) {
+                    const parts = blobOrDataUrl.split(',');
+                    const mimeMatch = parts[0].match(/:([^;]+);/);
+                    const mime = mimeMatch ? mimeMatch[1] : 'image/webp';
+                    const bin = atob(parts[1] || '');
+                    const arr = new Uint8Array(bin.length);
+                    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+                    blob = new Blob([arr], { type: mime });
+                }
+                const cleanFolder = String(folder || 'products').replace(/^\/+|\/+$/g, '');
+                const cleanFile = String(filename || '').replace(/^\/+/, '');
+                const objectPath = `${cleanFolder}/${cleanFile}`;
+                const endpoint = `${this.supabaseUrl}/storage/v1/object/${bucket}/${objectPath}`;
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'apikey': this.supabaseAnonKey,
+                        'Authorization': `Bearer ${this.accessToken || this.supabaseAnonKey}`,
+                        'Content-Type': blob.type || 'image/webp',
+                        'x-upsert': 'true',
+                        'Cache-Control': 'public, max-age=31536000'
+                    },
+                    body: blob
+                });
+                if (!res.ok) return { ok: false, status: res.status };
+                return {
+                    ok: true,
+                    publicUrl: `${this.supabaseUrl}/storage/v1/object/public/${bucket}/${objectPath}`
+                };
+            } catch (e) {
+                return { ok: false, error: e && e.message };
+            }
+        }
+
+        /**
          * Probar conexión con Supabase / Cloud backend
          */
         async probarConexion() {
