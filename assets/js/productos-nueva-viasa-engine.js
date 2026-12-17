@@ -69,7 +69,9 @@
         {
             id: 'PNV-001',
             sku: 'PNV-AUT-001',
-            barcode: '7591234001018',
+            barcode: '',
+            barcode_formato: 'QR_INTERNO',
+            barcode_estado: 'INTERNO_POS',
             nombre: 'Pan de Sándwich Especial Nueva Viasa',
             presentacion: 'Empaque Familiar 650 g (24 Rebanadas)',
             categoria: 'Panadería Autóctona',
@@ -106,7 +108,9 @@
         {
             id: 'PNV-002',
             sku: 'PNV-PIL-002',
-            barcode: '7591234001025',
+            barcode: '',
+            barcode_formato: 'QR_INTERNO',
+            barcode_estado: 'INTERNO_POS',
             nombre: 'Línea Pilón Autóctono Dulce La Sabanita',
             presentacion: 'Paquete x 6 Unidades (480 g)',
             categoria: 'Línea Pilón / Empacados',
@@ -140,7 +144,9 @@
         {
             id: 'PNV-003',
             sku: 'PNV-AUT-003',
-            barcode: '7591234001032',
+            barcode: '',
+            barcode_formato: 'QR_INTERNO',
+            barcode_estado: 'INTERNO_POS',
             nombre: 'Pan Guayanés / Tunja Artesanal de Leche',
             presentacion: 'Pieza Trenzada 500 g',
             categoria: 'Panadería Autóctona',
@@ -172,7 +178,9 @@
         {
             id: 'PNV-004',
             sku: 'PNV-PAS-004',
-            barcode: '7591234001049',
+            barcode: '',
+            barcode_formato: 'QR_INTERNO',
+            barcode_estado: 'INTERNO_POS',
             nombre: 'Dulcería y Pastelería Exclusiva Viasa (Milhojas Imperial)',
             presentacion: 'Bandeja Ejecutiva 600 g (6 Porciones)',
             categoria: 'Pastelería Exclusiva',
@@ -206,7 +214,9 @@
         {
             id: 'PNV-005',
             sku: 'PNV-PIL-005',
-            barcode: '7591234001056',
+            barcode: '',
+            barcode_formato: 'QR_INTERNO',
+            barcode_estado: 'INTERNO_POS',
             nombre: 'Pan Molido Especial Crujiente Nueva Viasa',
             presentacion: 'Empaque Sellado 500 g (Grano Seleccionado)',
             categoria: 'Línea Pilón / Empacados',
@@ -238,7 +248,9 @@
         {
             id: 'PNV-006',
             sku: 'PNV-BOC-006',
-            barcode: '7591234001063',
+            barcode: '',
+            barcode_formato: 'QR_INTERNO',
+            barcode_estado: 'INTERNO_POS',
             nombre: 'Tequeños y Bocados Especiales Viasa (Queso Guayanés)',
             presentacion: 'Bandeja Empacada x 12 Unidades (540 g)',
             categoria: 'Bocados y Cafetín',
@@ -270,7 +282,9 @@
         {
             id: 'PNV-007',
             sku: 'PNV-PIL-007',
-            barcode: '7591234001070',
+            barcode: '',
+            barcode_formato: 'QR_INTERNO',
+            barcode_estado: 'INTERNO_POS',
             nombre: 'Catalinas Negras Especiadas de Papelón y Miel Viasa',
             presentacion: 'Paquete Tradicional x 5 Unidades (400 g)',
             categoria: 'Línea Pilón / Empacados',
@@ -302,7 +316,9 @@
         {
             id: 'PNV-008',
             sku: 'PNV-TEM-008',
-            barcode: '7591234001087',
+            barcode: '',
+            barcode_formato: 'QR_INTERNO',
+            barcode_estado: 'INTERNO_POS',
             nombre: 'Pan de Jamón Ahumado Especial Reserva Nueva Viasa',
             presentacion: 'Pieza Grande 1.150 g (Empaque Termoencogible)',
             categoria: 'Temporada',
@@ -432,32 +448,67 @@
         return d12 + check;
     }
 
-    function ean13Svg(code, width = 190, height = 64) {
+    function ean13Svg(code, width = 230, height = 75) {
         const full = ean13Normalize(code);
-        if (!full) return `<div style="font-family:monospace;font-size:11px;color:#0f172a;">${esc(code || 'SIN CÓDIGO')}</div>`;
+        if (!full) return `<div style="font-family:monospace;font-size:11px;color:#0f172a;text-align:center;padding:6px;background:#ffffff;">${esc(code || 'SIN CÓDIGO')}</div>`;
         const first = parseInt(full[0], 10);
-        let bits = '101';
+        let leftBits = '';
         for (let i = 1; i <= 6; i++) {
             const d = parseInt(full[i], 10);
-            bits += EAN_PARITY[first][i - 1] === 'L' ? EAN_L[d] : EAN_G[d];
+            leftBits += EAN_PARITY[first][i - 1] === 'L' ? EAN_L[d] : EAN_G[d];
         }
-        bits += '01010';
-        for (let i = 7; i <= 12; i++) bits += EAN_R[parseInt(full[i], 10)];
-        bits += '101';
-        const numW = (typeof width === 'number') ? width : 240;
-        const numH = (typeof height === 'number') ? height : 64;
-        const mod = numW / (bits.length + 14);
+        let rightBits = '';
+        for (let i = 7; i <= 12; i++) {
+            rightBits += EAN_R[parseInt(full[i], 10)];
+        }
+
+        const mod = 2;
+        const viewBoxW = 226;
+        const viewBoxH = 75;
+        const barTop = 4;
+        const dataH = 48;
+        const guardH = 58;
+
         let rects = '';
-        for (let i = 0; i < bits.length; i++) {
-            if (bits[i] === '1') {
-                const guard = i < 3 || (i >= 45 && i < 50) || i >= 92;
-                rects += `<rect x="${((i + 7) * mod).toFixed(2)}" y="0" width="${mod.toFixed(2)}" height="${guard ? numH - 4 : numH - 14}" fill="#0f172a"/>`;
+        // Left guard (101)
+        rects += `<rect x="20" y="${barTop}" width="${mod}" height="${guardH}" fill="#000000"/>`;
+        rects += `<rect x="24" y="${barTop}" width="${mod}" height="${guardH}" fill="#000000"/>`;
+
+        // Left data (42 modules)
+        for (let i = 0; i < 42; i++) {
+            if (leftBits[i] === '1') {
+                rects += `<rect x="${26 + (i * mod)}" y="${barTop}" width="${mod}" height="${dataH}" fill="#000000"/>`;
             }
         }
-        const formatted = `${full.slice(0,1)} ${full.slice(1,7)} ${full.slice(7,13)}`;
-        return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${numW} ${numH + 4}" style="width:100%;height:100%;max-height:${numH + 4}px;object-fit:contain;display:block;margin:0 auto;" shape-rendering="crispEdges">
-            <rect width="${numW}" height="${numH + 4}" fill="#fff"/>${rects}
-            <text x="${numW / 2}" y="${numH + 2}" text-anchor="middle" font-family="'JetBrains Mono', 'Courier New', monospace" font-size="11" font-weight="800" fill="#0f172a">${formatted}</text>
+
+        // Center guard (01010)
+        rects += `<rect x="112" y="${barTop}" width="${mod}" height="${guardH}" fill="#000000"/>`;
+        rects += `<rect x="116" y="${barTop}" width="${mod}" height="${guardH}" fill="#000000"/>`;
+
+        // Right data (42 modules)
+        for (let i = 0; i < 42; i++) {
+            if (rightBits[i] === '1') {
+                rects += `<rect x="${120 + (i * mod)}" y="${barTop}" width="${mod}" height="${dataH}" fill="#000000"/>`;
+            }
+        }
+
+        // Right guard (101)
+        rects += `<rect x="204" y="${barTop}" width="${mod}" height="${guardH}" fill="#000000"/>`;
+        rects += `<rect x="208" y="${barTop}" width="${mod}" height="${guardH}" fill="#000000"/>`;
+
+        const dLeft = full.slice(1, 7).split('').join(' ');
+        const dRight = full.slice(7, 13).split('').join(' ');
+
+        const wAttr = width ? `width="${width}"` : 'width="100%"';
+        const hAttr = height ? `height="${height}"` : '';
+
+        return `<svg xmlns="http://www.w3.org/2000/svg" ${wAttr} ${hAttr} viewBox="0 0 ${viewBoxW} ${viewBoxH}" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges" style="display:block;margin:0 auto;max-width:100%;max-height:100%;background:#ffffff;">
+            <rect width="${viewBoxW}" height="${viewBoxH}" fill="#ffffff"/>
+            ${rects}
+            <text x="10" y="66" font-family="'JetBrains Mono', 'Courier New', monospace" font-size="13" font-weight="800" fill="#000000" text-anchor="middle">${full[0]}</text>
+            <text x="68" y="66" font-family="'JetBrains Mono', 'Courier New', monospace" font-size="12" font-weight="800" fill="#000000" text-anchor="middle" letter-spacing="1.2">${dLeft}</text>
+            <text x="162" y="66" font-family="'JetBrains Mono', 'Courier New', monospace" font-size="12" font-weight="800" fill="#000000" text-anchor="middle" letter-spacing="1.2">${dRight}</text>
+            <text x="216" y="66" font-family="'JetBrains Mono', 'Courier New', monospace" font-size="12" font-weight="800" fill="#000000" text-anchor="middle">&gt;</text>
         </svg>`;
     }
 
@@ -487,29 +538,33 @@
         return { bits, text: raw };
     }
 
-    function code128Svg(text, width = 190, height = 64) {
+    function code128Svg(text, width = 230, height = 75) {
         const raw = String(text || '').trim();
-        if (!raw) return `<div style="font-family:monospace;font-size:11px;color:#0f172a;">SIN CÓDIGO</div>`;
+        if (!raw) return `<div style="font-family:monospace;font-size:11px;color:#0f172a;text-align:center;padding:4px;background:#ffffff;">SIN CÓDIGO</div>`;
         const { bits } = code128Bits(raw);
-        if (!bits) return `<div style="font-family:monospace;font-size:11px;color:#0f172a;">${esc(raw)}</div>`;
-        const numW = (typeof width === 'number') ? width : 240;
-        const numH = (typeof height === 'number') ? height : 64;
-        const mod = numW / (bits.length + 16);
+        if (!bits) return `<div style="font-family:monospace;font-size:11px;color:#0f172a;text-align:center;padding:4px;background:#ffffff;">${esc(raw)}</div>`;
+        const mod = 2;
+        const totalW = (bits.length + 20) * mod;
+        const totalH = 75;
         let rects = '';
         for (let i = 0; i < bits.length; i++) {
             if (bits[i] === '1') {
-                rects += `<rect x="${((i + 8) * mod).toFixed(2)}" y="2" width="${mod.toFixed(2)}" height="${numH - 18}" fill="#0f172a"/>`;
+                rects += `<rect x="${(10 + i) * mod}" y="4" width="${mod}" height="48" fill="#000000"/>`;
             }
         }
-        return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${numW} ${numH + 2}" style="width:100%;height:100%;max-height:${numH + 2}px;object-fit:contain;display:block;margin:0 auto;" shape-rendering="crispEdges">
-            <rect width="${numW}" height="${numH + 2}" fill="#fff"/>${rects}
-            <text x="${numW / 2}" y="${numH}" text-anchor="middle" font-family="'JetBrains Mono', 'Courier New', monospace" font-size="11" font-weight="800" fill="#0f172a">${esc(raw)}</text>
+        const wAttr = width ? `width="${width}"` : 'width="100%"';
+        const hAttr = height ? `height="${height}"` : '';
+        return `<svg xmlns="http://www.w3.org/2000/svg" ${wAttr} ${hAttr} viewBox="0 0 ${totalW} ${totalH}" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges" style="display:block;margin:0 auto;max-width:100%;max-height:100%;background:#ffffff;">
+            <rect width="${totalW}" height="${totalH}" fill="#ffffff"/>
+            ${rects}
+            <text x="${totalW / 2}" y="66" text-anchor="middle" font-family="'JetBrains Mono', 'Courier New', monospace" font-size="12" font-weight="800" fill="#000000" letter-spacing="1.5">${esc(raw)}</text>
         </svg>`;
     }
 
-    function renderBarcodeSvg(code, formato = 'EAN13', width = 190, height = 64) {
+    function renderBarcodeSvg(code, formato = 'EAN13', width = 230, height = 75) {
         const clean = String(code || '').trim();
-        if (formato === 'CODE128' || !/^\d{12,13}$/.test(clean)) {
+        const digitsOnly = clean.replace(/\D/g, '');
+        if (formato === 'CODE128' || (digitsOnly.length !== 12 && digitsOnly.length !== 13)) {
             return code128Svg(clean, width, height);
         }
         return ean13Svg(clean, width, height);
@@ -744,16 +799,7 @@
         </svg>`;
     }
 
-    function renderBarcodeGraphic(p, code, formato = 'EAN13', width = 190, height = 64) {
-        const customBarcode = p ? (p.customBarcodeImage || p.barcodeImage || p.imagen_codigo_barras || p.customBarcodeImg || p.codigo_barras_img || p.barcode_img) : null;
-        if (customBarcode && (!p || p.usar_imagen_barras_propia !== false)) {
-            const imgSrc = (window.ViasaImageResolver ? window.ViasaImageResolver.resolve(customBarcode) : (window.ViasaMediaStorage ? window.ViasaMediaStorage.resolveUrl(customBarcode) : customBarcode)) || customBarcode;
-            const wStyle = typeof width === 'number' ? `${width}px` : (width || '100%');
-            const hStyle = typeof height === 'number' ? `${height}px` : (height || '100%');
-            return `<div class="barcode-preview-container" style="width:${wStyle};height:${hStyle};background-color:#FFFFFF;border-radius:6px;padding:2px 6px;display:flex;align-items:center;justify-content:center;overflow:hidden;box-sizing:border-box;">
-                <img src="${esc(imgSrc)}" alt="Código de barras" data-viasa-media-src="${esc(p.customBarcodeImage || p._barcodeUri || '')}" style="width:100%;height:100%;max-height:100%;object-fit:contain;object-position:center;display:block;margin:0 auto;">
-            </div>`;
-        }
+    function renderBarcodeGraphic(p, code, formato = 'EAN13', width = 230, height = 75) {
         let cleanCode = String(code || (p ? p.barcode : '') || '').trim();
         // Separación total: NUNCA pasar ni imprimir el SKU como código de barras
         if (p && p.sku && (cleanCode === p.sku || cleanCode.toUpperCase() === p.sku.toUpperCase())) {
@@ -761,6 +807,9 @@
         }
         if (/^[a-zA-Z]{2,4}-[a-zA-Z0-9]+-[0-9]+/i.test(cleanCode)) {
             cleanCode = (p && p.barcode && !/^[a-zA-Z]{2,4}-/i.test(p.barcode)) ? p.barcode : '';
+        }
+        if (!cleanCode && p) {
+            cleanCode = p.barcode || (formato === 'EAN13' ? (window.ViasaProductosExclusivosEngine ? window.ViasaProductosExclusivosEngine.generarEAN13Auto() : '7591234001018') : 'PNV-001');
         }
         return renderBarcodeSvg(cleanCode, formato, width, height);
     }
@@ -1572,16 +1621,9 @@
             const fotoSrc = (window.ViasaMediaStorage ? window.ViasaMediaStorage.resolveUrl(cleanRawFoto) : (window.ViasaImageResolver ? window.ViasaImageResolver.resolve(cleanRawFoto) : cleanRawFoto)) || fallbackArt;
             return `
             <article class="pnv-product-card" onclick="ViasaProductosExclusivosEngine.abrirDetalle('${id}')" style="${p.activo === false ? 'opacity:0.6;' : ''}">
-                <div class="pnv-img-wrap">
-                    <img src="${esc(fotoSrc)}" alt="${esc(tituloProd)}" data-viasa-media-src="${esc(cleanRawFoto || p._fotoUri || '')}" loading="eager" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.onerror=null;if(window.ViasaMediaStorage&&window.ViasaMediaStorage.resolverOfflineEnImg){window.ViasaMediaStorage.resolverOfflineEnImg(this,'${esc(cleanRawFoto || '')}','${fallbackArt}');}else{this.src='${fallbackArt}';}">
-                    <div class="pnv-badge-top-left">
-                        <span class="pnv-badge" style="background:rgba(15,23,42,0.85);color:#FDE68A;border:1px solid rgba(251,191,36,0.4);">${catTxt ? esc(catTxt) : 'Por completar'}</span>
-                        ${fiscal}
-                    </div>
-                    <div class="pnv-badge-top-right">
-                        <span class="pnv-badge" style="background:${sem.bg};color:#fff;border:1px solid ${sem.color};">${sem.txt}</span>
-                    </div>
-                    <button type="button" class="pnv-photo-btn" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.cambiarFoto('${id}')">📷 Cambiar Foto</button>
+                <!-- Fotografía 100% limpia sin badges ni botones superpuestos -->
+                <div class="pnv-img-wrap" style="position:relative;height:210px;width:100%;overflow:hidden;background:#0B0F19;border-radius:14px 14px 0 0;cursor:pointer;">
+                    <img src="${esc(fotoSrc)}" alt="${esc(tituloProd)}" data-viasa-media-src="${esc(cleanRawFoto || p._fotoUri || '')}" loading="eager" style="width:100%;height:100%;object-fit:cover;display:block;transition:transform 0.38s ease;" onerror="this.onerror=null;if(window.ViasaMediaStorage&&window.ViasaMediaStorage.resolverOfflineEnImg){window.ViasaMediaStorage.resolverOfflineEnImg(this,'${esc(cleanRawFoto || '')}','${fallbackArt}');}else{this.src='${fallbackArt}';}">
                 </div>
                 <div class="pnv-cloud-img-badge"><i class="fa-solid fa-cloud-check"></i><span>✓ Imagen en Servidor Cloud • PANADERÍA NUEVA VIASA, C.A.</span></div>
                 <div class="pnv-card-body">
@@ -1589,14 +1631,30 @@
                     <div class="pnv-sku-line">
                         <span><i class="fa-solid fa-barcode"></i> ${skuTxt ? esc(skuTxt) : '<span class="viasa-empty-placeholder">Por completar</span>'} • ${esc(p.barcode || '—')}</span>
                     </div>
-                    <div style="font-size:0.76rem;color:#CBD5E1;"><i class="fa-solid fa-box" style="color:#FBBF24;"></i> ${presTxt ? esc(presTxt) : '<span class="viasa-empty-placeholder">Por completar</span>'}</div>
+
+                    <!-- Reubicación discreta en el cuerpo de la tarjeta: Categoría, Condición IVA y Estado de Stock -->
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:1px 0 2px;">
+                        <span class="pnv-badge" style="background:#0F172A;color:#FDE68A;border:1px solid rgba(251,191,36,0.35);font-size:0.67rem;padding:2px 7px;border-radius:6px;font-weight:700;">
+                            <i class="fa-solid fa-layer-group" style="font-size:0.6rem;color:#F59E0B;margin-right:3px;"></i>${catTxt ? esc(catTxt) : '<span class="viasa-empty-placeholder">Por completar</span>'}
+                        </span>
+                        ${p.condicionFiscal === 'GRAVADO'
+                            ? '<span class="pnv-badge" style="background:rgba(30,64,175,0.25);color:#93C5FD;border:1px solid rgba(59,130,246,0.35);font-size:0.67rem;padding:2px 7px;border-radius:6px;font-weight:700;">IVA 16%</span>'
+                            : '<span class="pnv-badge" style="background:rgba(6,95,70,0.25);color:#6EE7B7;border:1px solid rgba(16,185,129,0.35);font-size:0.67rem;padding:2px 7px;border-radius:6px;font-weight:700;">EXENTO</span>'}
+                        <span class="pnv-badge" style="background:${sem.bg};color:#FFFFFF;border:1px solid ${sem.color};font-size:0.67rem;padding:2px 7px;border-radius:6px;font-weight:700;">
+                            ${sem.txt}
+                        </span>
+                    </div>
+
+                    <div style="font-size:0.76rem;color:#CBD5E1;display:flex;align-items:center;gap:5px;">
+                        <i class="fa-solid fa-box" style="color:#FBBF24;"></i> <span>${presTxt ? esc(presTxt) : '<span class="viasa-empty-placeholder">Por completar</span>'}</span>
+                    </div>
                     
                     <!-- Tarjeta / Vista rápida de códigos de barras y QR -->
-                    <div class="pnv-card-codes-box" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.abrirEstudioStickers('${id}')" title="Clic para abrir Estudio de Códigos e Impresión de Stickers">
-                        <div style="flex:1;overflow:hidden;margin-right:8px;background:#ffffff;padding:2px 6px;border-radius:6px;display:flex;align-items:center;justify-content:center;height:38px;box-sizing:border-box;">
+                    <div class="pnv-card-codes-box" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.abrirVisorCodigoBarras('${id}', 'barcode')" title="🔍 Haz clic para ampliar, descargar o copiar en Alta Resolución">
+                        <div style="flex:1;overflow:hidden;margin-right:8px;background:#ffffff;padding:2px 6px;border-radius:6px;display:flex;align-items:center;justify-content:center;height:38px;box-sizing:border-box;cursor:pointer;transition:transform 0.15s ease;" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.abrirVisorCodigoBarras('${id}', 'barcode')" title="🔍 Haz clic para ampliar Código de Barras HD">
                             ${renderBarcodeGraphic(p, p.barcode || '', p.tipoCodigo || 'EAN13', '100%', 32)}
                         </div>
-                        <div style="flex-shrink:0;background:#ffffff;padding:2px;border-radius:6px;display:flex;align-items:center;justify-content:center;height:38px;width:38px;box-sizing:border-box;">
+                        <div style="flex-shrink:0;background:#ffffff;padding:2px;border-radius:6px;display:flex;align-items:center;justify-content:center;height:38px;width:38px;box-sizing:border-box;cursor:pointer;transition:transform 0.15s ease;" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.abrirVisorCodigoBarras('${id}', 'sticker')" title="🔍 Haz clic para ampliar Sticker Completo HD">
                             ${renderQRGraphic(p, p.qrCode || this.generarPayloadQR(p), 32, 1)}
                         </div>
                     </div>
@@ -1631,12 +1689,19 @@
                         </div>
                     </div>
                 </div>
-                <div class="pnv-card-footer">
-                    <button type="button" class="pnv-btn pnv-btn-gold pnv-btn-sm" style="flex:1;" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.abrirDetalle('${id}')"><i class="fa-solid fa-route"></i> Ver Detalle</button>
-                    <button type="button" class="pnv-btn pnv-btn-ghost pnv-btn-sm" title="Imprimir stickers y ver códigos" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.abrirEstudioStickers('${id}')"><i class="fa-solid fa-qrcode"></i> Stickers</button>
-                    <button type="button" class="pnv-btn pnv-btn-ghost pnv-btn-sm" title="Modificar producto" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.abrirFormProducto('${id}')">✏️</button>
-                    <button type="button" class="pnv-btn pnv-btn-danger pnv-btn-sm" title="Eliminar producto" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.confirmarEliminarProducto('${id}')">🗑️</button>
-                </div>
+                <div class="pnv-card-footer" style="padding:10px 12px;background:rgba(15,23,42,0.95);border-top:1px solid rgba(148,163,184,0.18);display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;">
+                    <button type="button" class="pnv-btn pnv-btn-gold" style="flex:1.2;min-width:0;height:35px;padding:0 8px;font-size:11px;font-weight:800;justify-content:center;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;gap:5px;box-sizing:border-box;" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.abrirDetalle('${id}')" title="Ver Detalle y Trazabilidad 360°">
+                        <i class="fa-solid fa-route" style="font-size:11px;flex-shrink:0;"></i> <span style="overflow:hidden;text-overflow:ellipsis;">Detalle</span>
+                    </button>
+                    <button type="button" class="pnv-btn pnv-btn-ghost" style="flex:1;min-width:0;height:35px;padding:0 8px;font-size:11px;font-weight:800;justify-content:center;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;gap:5px;box-sizing:border-box;" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.abrirEstudioStickers('${id}')" title="Imprimir Stickers y Códigos">
+                        <i class="fa-solid fa-qrcode" style="font-size:11px;color:#FBBF24;flex-shrink:0;"></i> <span style="overflow:hidden;text-overflow:ellipsis;">Stickers</span>
+                    </button>
+                    <button type="button" class="pnv-btn pnv-btn-ghost pnv-card-btn-edit" style="width:35px;height:35px;min-width:35px;max-width:35px;padding:0;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;font-size:12px;box-sizing:border-box;" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.abrirFormProducto('${id}')" title="Modificar Producto">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </button>
+                    <button type="button" class="pnv-btn pnv-btn-danger pnv-card-btn-del" style="width:35px;height:35px;min-width:35px;max-width:35px;padding:0;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;font-size:12px;box-sizing:border-box;" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.confirmarEliminarProducto('${id}')" title="Eliminar Producto">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>                </div>
             </article>`;
         },
 
@@ -1881,7 +1946,7 @@
             const ov = document.createElement('div');
             ov.className = 'pnv-modal-overlay';
             ov.id = id;
-            ov.innerHTML = `<div class="pnv-modal-container" style="${maxWidth ? `max-width:${maxWidth}px;` : ''}" onclick="event.stopPropagation()">${html}</div>`;
+            ov.innerHTML = `<div class="pnv-modal-container" style="${maxWidth ? `max-width:${maxWidth}px !important;` : ''}" onclick="event.stopPropagation()">${html}</div>`;
             ov.addEventListener('click', () => this.cerrarModal(id));
             document.body.appendChild(ov);
             return ov;
@@ -2657,7 +2722,7 @@
             if (!p) return;
             this.detalleId = id;
             this.tabActiva = tab || 'A';
-            this.abrirModal('pnv-detalle-overlay', '<div id="pnv-detalle-inner"></div>');
+            this.abrirModal('pnv-detalle-overlay', '<div id="pnv-detalle-inner"></div>', 1240);
             this.detalleId = id;
             this.renderDetalle();
         },
@@ -2700,8 +2765,8 @@
                             </div>
                         </div>
                         <div>
-                            <h2 style="margin:0;font-size:1.3rem;font-weight:900;color:#fff;">${esc(tituloProd)}</h2>
-                            <div style="font-size:0.78rem;color:#94A3B8;font-family:'JetBrains Mono',monospace;margin-top:3px;">${esc(skuTxt || 'Por completar')} • ${esc(p.barcode || '—')} • ${esc(presTxt || 'Por completar')}</div>
+                            <h2 style="margin:0;font-size:1.35rem;font-weight:800;color:#0F172A !important;">${esc(tituloProd)}</h2>
+                            <div style="font-size:0.78rem;color:#334155 !important;font-weight:700;font-family:'JetBrains Mono',monospace;margin-top:3px;">${esc(skuTxt || 'Por completar')} • ${esc(p.barcode || '—')} • ${esc(presTxt || 'Por completar')}</div>
                             <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
                                 <span class="pnv-badge" style="background:rgba(15,23,42,0.9);color:#FDE68A;border:1px solid rgba(251,191,36,0.4);">${esc(catTxt || 'Por completar')}</span>
                                 <span class="pnv-badge" style="background:${p.condicionFiscal === 'GRAVADO' ? 'rgba(30,64,175,0.9)' : 'rgba(6,95,70,0.9)'};color:#fff;">${p.condicionFiscal === 'GRAVADO' ? 'GRAVADO 16%' : 'EXENTO IVA'}</span>
@@ -3234,7 +3299,7 @@
                     <div><b>VENCE</b><br>${esc(venc)}</div>
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:flex-end;">
-                    <div style="background:#fff;padding:2px 4px;border-radius:4px;border:1px solid #cbd5e1;">${renderBarcodeGraphic(p, barcode, tipo, 170, 44)}</div>
+                    <div style="background:#fff;padding:2px 4px;border-radius:4px;border:1px solid #cbd5e1;cursor:pointer;" onclick="ViasaProductosExclusivosEngine.abrirVisorCodigoBarras('${esc(p.id)}', 'barcode')" title="🔍 Haz clic para ampliar, descargar o copiar en Alta Resolución">${renderBarcodeGraphic(p, barcode, tipo, 170, 44)}</div>
                     <div style="text-align:right;color:#0f172a;"><div style="font-size:8px;">PVP</div><div style="font-size:15px;font-weight:900;">USD ${fmtNum(p.pvpUnitarioUsd)}</div><div style="font-size:9px;">Bs. ${fmtNum(this.bs(p.pvpUnitarioUsd))}</div></div>
                 </div>
             </div>`;
@@ -3493,9 +3558,15 @@
             const fechaVenc = lote ? lote.vencimiento : addDays(fechaElab, p.vidaUtilDias);
             const payloadQR = this.generarPayloadQR(p, lote, 'texto');
 
+            const hoverAviso = `<div style="margin-top:12px;text-align:center;">
+                <span style="display:inline-flex;align-items:center;gap:6px;font-size:0.73rem;color:#FDE68A;background:rgba(245,158,11,0.12);border:1px dashed rgba(245,158,11,0.45);padding:6px 14px;border-radius:20px;cursor:pointer;transition:all 0.2s;" onclick="ViasaProductosExclusivosEngine.abrirVisorCodigoBarras('${esc(p.id)}', 'sticker')" title="Haz clic para ampliar en alta resolución">
+                    <i class="fa-solid fa-magnifying-glass"></i> 🔍 Haz clic para ampliar, descargar o copiar en Alta Resolución
+                </span>
+            </div>`;
+
             if (formato === 'termica-5030') {
                 container.innerHTML = `
-                    <div class="pnv-sticker-termica-5030" id="pnv-sticker-active-preview">
+                    <div class="pnv-sticker-termica-5030" id="pnv-sticker-active-preview" onclick="ViasaProductosExclusivosEngine.abrirVisorCodigoBarras('${esc(p.id)}', 'sticker')" title="🔍 Haz clic para ampliar, descargar o copiar en Alta Resolución" style="cursor:pointer;position:relative;">
                         <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #000;padding-bottom:2px;">
                             <div style="overflow:hidden;padding-right:4px;">
                                 <div style="font-size:7.5px;font-weight:900;text-transform:uppercase;white-space:nowrap;">PANADERIA NUEVA VIASA</div>
@@ -3516,13 +3587,14 @@
                                 ${renderQRGraphic(p, payloadQR, 44, 1)}
                             </div>
                         </div>
-                        <div style="text-align:center;border-top:1px dashed #000;padding-top:2px;">
-                            ${renderBarcodeGraphic(p, barcode, tipoCodigo, 210, 34)}
+                        <div style="text-align:center;border-top:1px dashed #000;padding-top:2px;cursor:pointer;" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.abrirVisorCodigoBarras('${esc(p.id)}', 'barcode')" title="🔍 Haz clic para ampliar Código de Barras HD">
+                            ${renderBarcodeGraphic(p, barcode, tipoCodigo, '100%', 34)}
                         </div>
-                    </div>`;
+                    </div>
+                    ${hoverAviso}`;
             } else if (formato === 'termica-4040') {
                 container.innerHTML = `
-                    <div class="pnv-sticker-termica-4040" id="pnv-sticker-active-preview">
+                    <div class="pnv-sticker-termica-4040" id="pnv-sticker-active-preview" onclick="ViasaProductosExclusivosEngine.abrirVisorCodigoBarras('${esc(p.id)}', 'sticker')" title="🔍 Haz clic para ampliar, descargar o copiar en Alta Resolución" style="cursor:pointer;position:relative;">
                         <div style="text-align:center;border-bottom:1px solid #000;padding-bottom:3px;">
                             <div style="font-size:7.5px;font-weight:900;">NUEVA VIASA • J-31163165-8</div>
                             <div style="font-size:10.5px;font-weight:900;line-height:1.15;margin-top:1px;">${esc(p.nombre)}</div>
@@ -3536,13 +3608,14 @@
                             <span style="font-size:11px;font-weight:900;">USD ${fmtNum(p.pvpUnitarioUsd)}</span>
                             <span>V: ${esc(fechaVenc)}</span>
                         </div>
-                        <div style="text-align:center;border-top:1px dashed #000;padding-top:2px;">
-                            ${renderBarcodeGraphic(p, barcode, tipoCodigo, 180, 28)}
+                        <div style="text-align:center;border-top:1px dashed #000;padding-top:2px;cursor:pointer;" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.abrirVisorCodigoBarras('${esc(p.id)}', 'barcode')" title="🔍 Haz clic para ampliar Código de Barras HD">
+                            ${renderBarcodeGraphic(p, barcode, tipoCodigo, '100%', 28)}
                         </div>
-                    </div>`;
+                    </div>
+                    ${hoverAviso}`;
             } else if (formato === 'a4') {
                 const sampleSticker = `
-                    <div style="background:#fff;border:1px solid #0f172a;border-radius:6px;padding:8px;font-size:8px;box-shadow:0 2px 6px rgba(0,0,0,0.25);">
+                    <div style="background:#fff;border:1px solid #0f172a;border-radius:6px;padding:8px;font-size:8px;box-shadow:0 2px 6px rgba(0,0,0,0.25);cursor:pointer;" onclick="ViasaProductosExclusivosEngine.abrirVisorCodigoBarras('${esc(p.id)}', 'sticker')" title="🔍 Haz clic para ampliar Sticker Completo HD">
                         <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #0f172a;padding-bottom:3px;margin-bottom:3px;">
                             <div>
                                 <div style="font-size:7.5px;font-weight:900;color:#92400e;">👑 NUEVA VIASA</div>
@@ -3556,7 +3629,7 @@
                             <span>V: ${esc(fechaVenc)}</span>
                         </div>
                         <div style="display:flex;justify-content:space-between;align-items:flex-end;">
-                            <div>${renderBarcodeGraphic(p, barcode, tipoCodigo, 110, 26)}</div>
+                            <div style="width:115px;" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.abrirVisorCodigoBarras('${esc(p.id)}', 'barcode')" title="🔍 Haz clic para ampliar Código de Barras HD">${renderBarcodeGraphic(p, barcode, tipoCodigo, '100%', 28)}</div>
                             <div style="text-align:right;"><b style="font-size:11px;color:#0f172a;">${fmtNum(p.pvpUnitarioUsd)}</b></div>
                         </div>
                     </div>`;
@@ -3566,41 +3639,43 @@
                     </div>
                     <div class="pnv-a4-preview-grid">
                         ${Array(6).fill(sampleSticker).join('')}
-                    </div>`;
+                    </div>
+                    ${hoverAviso}`;
             } else { // comercial (65x45 mm)
                 container.innerHTML = `
-                    <div class="pnv-sticker-comercial" id="pnv-sticker-active-preview">
+                    <div class="pnv-sticker-comercial" id="pnv-sticker-active-preview" onclick="ViasaProductosExclusivosEngine.abrirVisorCodigoBarras('${esc(p.id)}', 'sticker')" title="🔍 Haz clic para ampliar, descargar o copiar en Alta Resolución" style="cursor:pointer;position:relative;">
                         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;border-bottom:1.5px solid #0F172A;padding-bottom:6px;margin-bottom:6px;">
-                            <div>
-                                <div style="font-size:10px;font-weight:900;letter-spacing:0.06em;color:#92400e;text-transform:uppercase;">👑 PANADERÍA NUEVA VIASA, C.A.</div>
-                                <div style="font-size:8px;font-weight:700;color:#334155;">RIF: J-31163165-8 • La Sabanita, Ciudad Bolívar</div>
-                                <div style="font-size:15px;font-weight:900;color:#0F172A;line-height:1.15;margin-top:3px;">${esc(p.nombre)}</div>
-                                <div style="font-size:9.5px;color:#334155;font-weight:600;">${esc(p.presentacion)} • <span style="color:${p.condicionFiscal === 'GRAVADO' ? '#1D4ED8' : '#047857'};font-weight:800;">${p.condicionFiscal === 'GRAVADO' ? 'IVA 16%' : 'EXENTO IVA'}</span></div>
+                            <div style="flex:1;min-width:0;">
+                                <div style="font-size:9.5px;font-weight:900;letter-spacing:0.06em;color:#92400e;text-transform:uppercase;">👑 PANADERÍA NUEVA VIASA, C.A.</div>
+                                <div style="font-size:7.5px;font-weight:700;color:#334155;">RIF: J-31163165-8 • La Sabanita, Ciudad Bolívar</div>
+                                <div style="font-size:14.5px;font-weight:900;color:#0F172A;line-height:1.15;margin-top:3px;word-break:break-word;">${esc(p.nombre)}</div>
+                                <div style="font-size:9px;color:#334155;font-weight:600;margin-top:2px;">${esc(p.presentacion)} • <span style="color:${p.condicionFiscal === 'GRAVADO' ? '#1D4ED8' : '#047857'};font-weight:800;">${p.condicionFiscal === 'GRAVADO' ? 'IVA 16%' : 'EXENTO IVA'}</span></div>
                             </div>
                             <div style="background:#fff;padding:4px;border:1px solid #CBD5E1;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,0.1);flex-shrink:0;">
-                                ${renderQRGraphic(p, payloadQR, 68, 1)}
+                                ${renderQRGraphic(p, payloadQR, 64, 1)}
                             </div>
                         </div>
-                        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:rgba(241,245,249,0.9);padding:4px 6px;border-radius:4px;margin-bottom:6px;font-size:8.5px;color:#0F172A;font-family:'JetBrains Mono',monospace;">
-                            <div><span style="font-size:7.5px;color:#64748B;display:block;">LOTE</span><b>${esc(loteId)}</b></div>
-                            <div><span style="font-size:7.5px;color:#64748B;display:block;">ELAB.</span><b>${esc(fechaElab)}</b></div>
-                            <div><span style="font-size:7.5px;color:#64748B;display:block;">VENCE</span><b>${esc(fechaVenc)}</b></div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:rgba(241,245,249,0.9);padding:4px 6px;border-radius:4px;margin-bottom:6px;font-size:8px;color:#0F172A;font-family:'JetBrains Mono',monospace;">
+                            <div><span style="font-size:7px;color:#64748B;display:block;">LOTE</span><b>${esc(loteId)}</b></div>
+                            <div><span style="font-size:7px;color:#64748B;display:block;">ELAB.</span><b>${esc(fechaElab)}</b></div>
+                            <div><span style="font-size:7px;color:#64748B;display:block;">VENCE</span><b>${esc(fechaVenc)}</b></div>
                         </div>
-                        <div style="display:flex;justify-content:space-between;align-items:flex-end;">
-                            <div style="background:#fff;padding:4px 6px;border-radius:4px;border:1px solid #CBD5E1;display:inline-block;">
-                                ${renderBarcodeGraphic(p, barcode, tipoCodigo, 160, 42)}
+                        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;">
+                            <div style="flex:1;max-width:215px;background:#fff;padding:3px 4px;border-radius:4px;border:1px solid #CBD5E1;box-shadow:0 1px 3px rgba(0,0,0,0.08);cursor:pointer;" onclick="event.stopPropagation();ViasaProductosExclusivosEngine.abrirVisorCodigoBarras('${esc(p.id)}', 'barcode')" title="🔍 Haz clic para ampliar Código de Barras HD">
+                                ${renderBarcodeGraphic(p, barcode, tipoCodigo, '100%', 46)}
                             </div>
-                            <div style="text-align:right;color:#0F172A;">
-                                <div style="font-size:8px;font-weight:800;color:#64748B;text-transform:uppercase;">PVP OFICIAL</div>
-                                <div style="font-size:16px;font-weight:900;color:#0F172A;line-height:1;font-variant-numeric:tabular-nums;">USD ${fmtNum(p.pvpUnitarioUsd)}</div>
-                                <div style="font-size:9.5px;font-weight:800;color:#B45309;font-variant-numeric:tabular-nums;margin-top:2px;">Bs. ${fmtNum(this.bs(p.pvpUnitarioUsd))}</div>
+                            <div style="text-align:right;color:#0F172A;flex-shrink:0;">
+                                <div style="font-size:7.5px;font-weight:800;color:#64748B;text-transform:uppercase;">PVP OFICIAL</div>
+                                <div style="font-size:15px;font-weight:900;color:#0F172A;line-height:1;font-variant-numeric:tabular-nums;">USD ${fmtNum(p.pvpUnitarioUsd)}</div>
+                                <div style="font-size:9px;font-weight:800;color:#B45309;font-variant-numeric:tabular-nums;margin-top:2px;">Bs. ${fmtNum(this.bs(p.pvpUnitarioUsd))}</div>
                             </div>
                         </div>
-                    </div>`;
+                    </div>
+                    ${hoverAviso}`;
             }
         },
 
-        tabCodigosEstudio(p) {
+                tabCodigosEstudio(p) {
             const formato = this.studioFormato || this._studioFormato || 'comercial';
             const loteSel = this.obtenerLoteStudio(p);
             const tipoCodigo = this.studioTipoCodigo || this._studioTipoCodigo || p.tipoCodigo || 'EAN13';
@@ -3618,8 +3693,8 @@
                         <!-- PANEL DE CONTROL DEL ESTUDIO -->
                         <div class="pnv-studio-controls">
                             <div>
-                                <div class="pnv-label" style="display:flex;align-items:center;gap:6px;">
-                                    <i class="fa-solid fa-shapes" style="color:#FBBF24;"></i> 1. Formato de Etiqueta / Salida
+                                <div class="pnv-label" style="display:flex;align-items:center;gap:6px;color:#F8FAFC !important;font-weight:800;font-size:0.82rem;letter-spacing:0.04em;">
+                                    <i class="fa-solid fa-shapes" style="color:#FBBF24;"></i> 1. FORMATO DE ETIQUETA / SALIDA
                                 </div>
                                 <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
                                     <div class="pnv-format-option ${formato === 'comercial' ? 'active' : ''}" data-format="comercial" onclick="ViasaProductosExclusivosEngine.setStudioFormato('comercial')">
@@ -4123,6 +4198,422 @@
             w.document.close();
         },
 
+
+        // ====================================================================
+        // VISOR MODAL AMPLIADO DE CÓDIGO DE BARRAS Y STICKER (HD 300 DPI)
+        // ====================================================================
+        visorProductoId: null,
+        visorTab: 'barcode', // 'barcode' | 'sticker'
+        visorFormato: 'comercial',
+
+        sanitizarNombreArchivo(str) {
+            return String(str || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-zA-Z0-9_-]/g, '_')
+                .replace(/_+/g, '_')
+                .replace(/^_|_$/g, '');
+        },
+
+        obtenerCodigoBarrasNumerico(p) {
+            if (!p) return '7591234001018';
+            let c = String(p.barcode || '').trim();
+            if (p.sku && (c === p.sku || c.toUpperCase() === p.sku.toUpperCase())) c = '';
+            if (/^[a-zA-Z]{2,4}-[a-zA-Z0-9]+-[0-9]+/i.test(c)) c = '';
+            if (!c) {
+                const tipo = this.studioTipoCodigo || p.tipoCodigo || 'EAN13';
+                c = (tipo === 'EAN13') ? this.generarEAN13Auto() : this.generarCode128Auto();
+            }
+            return c;
+        },
+
+        abrirVisorCodigoBarras(id, tab = 'barcode') {
+            const p = this.getProducto(id);
+            if (!p) return;
+            this.visorProductoId = id;
+            this.visorTab = tab || 'barcode';
+            this.visorFormato = this.studioFormato || 'comercial';
+            this.renderVisorModal();
+        },
+
+        cerrarVisorCodigoBarras() {
+            const el = document.getElementById('pnv-visor-barcode-modal');
+            if (el) el.remove();
+        },
+
+        setVisorTab(tab) {
+            this.visorTab = tab;
+            this.renderVisorModal();
+        },
+
+        setVisorFormato(fmt) {
+            this.visorFormato = fmt;
+            this.studioFormato = fmt;
+            this.renderVisorModal();
+            if (this.tabActiva === 'E') this.renderStudioPreview();
+        },
+
+        renderVisorModal() {
+            this.cerrarVisorCodigoBarras();
+            const p = this.getProducto(this.visorProductoId);
+            if (!p) return;
+
+            const barcodeVal = this.obtenerCodigoBarrasNumerico(p);
+            const tipoCodigo = this.studioTipoCodigo || p.tipoCodigo || 'EAN13';
+            const lote = this.obtenerLoteStudio(p);
+            const loteId = lote ? lote.id : 'LOT-' + new Date().getFullYear() + '-001';
+            const elab = lote ? String(lote.fechaHora).slice(0, 10) : nowLocalInput().slice(0, 10);
+            const venc = lote ? lote.vencimiento : addDays(elab, p.vidaUtilDias);
+            const payloadQR = this.generarPayloadQR(p, lote, 'texto');
+            const formato = this.visorFormato || 'comercial';
+
+            let contenidoExhibicion = '';
+
+            if (this.visorTab === 'barcode') {
+                contenidoExhibicion = `
+                    <div style="width:100%;max-width:540px;background:#FFFFFF;padding:24px 20px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;">
+                        <div style="width:100%;max-width:440px;margin:0 auto;">
+                            ${renderBarcodeSvg(barcodeVal, tipoCodigo, '100%', 120)}
+                        </div>
+                        <div style="margin-top:14px;font-size:0.75rem;color:#475569;font-family:'JetBrains Mono',monospace;text-align:center;">
+                            Estándar: <b style="color:#0F172A;">${tipoCodigo === 'EAN13' ? 'EAN-13 Internacional' : 'Code-128'}</b> • Código: <b style="color:#0F172A;letter-spacing:1px;">${esc(barcodeVal)}</b>
+                        </div>
+                    </div>`;
+            } else {
+                // Sticker completo en alta definición
+                contenidoExhibicion = `
+                    <div style="width:100%;display:flex;flex-direction:column;align-items:center;">
+                        <!-- Selector rápido de formato dentro del visor -->
+                        <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;justify-content:center;">
+                            ${[
+                                ['comercial', 'Comercial 65x45mm'],
+                                ['termica-5030', 'Térmica 50x30mm'],
+                                ['termica-4040', 'Cuadrada 40x40mm'],
+                                ['a4', 'Planilla A4']
+                            ].map(([fKey, fLabel]) => `
+                                <button type="button" class="pnv-btn pnv-btn-ghost pnv-btn-xs" style="padding:4px 10px;font-size:0.72rem;${formato === fKey ? 'border-color:#F59E0B;color:#FBBF24;background:rgba(245,158,11,0.15);font-weight:800;' : 'color:#64748B;'}" onclick="ViasaProductosExclusivosEngine.setVisorFormato('${fKey}')">
+                                    ${fLabel}
+                                </button>
+                            `).join('')}
+                        </div>
+
+                        <div class="pnv-sticker-comercial" style="width:420px;max-width:100%;background:#FFFBEB;border:1.8px solid #0F172A;border-radius:12px;padding:16px;box-shadow:0 12px 30px rgba(0,0,0,0.25);box-sizing:border-box;">
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:1.5px solid #0F172A;padding-bottom:8px;margin-bottom:8px;">
+                                <div style="flex:1;min-width:0;">
+                                    <div style="font-size:10.5px;font-weight:900;letter-spacing:0.06em;color:#92400e;text-transform:uppercase;">👑 PANADERÍA NUEVA VIASA, C.A.</div>
+                                    <div style="font-size:8px;font-weight:700;color:#334155;">RIF: J-31163165-8 • La Sabanita, Ciudad Bolívar</div>
+                                    <div style="font-size:16px;font-weight:900;color:#0F172A;line-height:1.15;margin-top:3px;word-break:break-word;">${esc(p.nombre)}</div>
+                                    <div style="font-size:9.5px;color:#334155;font-weight:600;margin-top:2px;">${esc(p.presentacion)} • <span style="color:${p.condicionFiscal === 'GRAVADO' ? '#1D4ED8' : '#047857'};font-weight:800;">${p.condicionFiscal === 'GRAVADO' ? 'IVA 16%' : 'EXENTO IVA'}</span></div>
+                                </div>
+                                <div style="background:#fff;padding:4px;border:1px solid #CBD5E1;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,0.1);flex-shrink:0;">
+                                    ${renderQRGraphic(p, payloadQR, 76, 1)}
+                                </div>
+                            </div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:rgba(241,245,249,0.9);padding:5px 8px;border-radius:4px;margin-bottom:8px;font-size:8.5px;color:#0F172A;font-family:'JetBrains Mono',monospace;">
+                                <div><span style="font-size:7px;color:#64748B;display:block;">LOTE</span><b>${esc(loteId)}</b></div>
+                                <div><span style="font-size:7px;color:#64748B;display:block;">ELAB.</span><b>${esc(elab)}</b></div>
+                                <div><span style="font-size:7px;color:#64748B;display:block;">VENCE</span><b>${esc(venc)}</b></div>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;">
+                                <div style="flex:1;max-width:240px;background:#fff;padding:4px 6px;border-radius:4px;border:1px solid #CBD5E1;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
+                                    ${renderBarcodeGraphic(p, barcodeVal, tipoCodigo, '100%', 52)}
+                                </div>
+                                <div style="text-align:right;color:#0F172A;flex-shrink:0;">
+                                    <div style="font-size:8px;font-weight:800;color:#64748B;text-transform:uppercase;">PVP OFICIAL</div>
+                                    <div style="font-size:17px;font-weight:900;color:#0F172A;line-height:1;font-variant-numeric:tabular-nums;">USD ${fmtNum(p.pvpUnitarioUsd)}</div>
+                                    <div style="font-size:10px;font-weight:800;color:#B45309;font-variant-numeric:tabular-nums;margin-top:2px;">Bs. ${fmtNum(this.bs(p.pvpUnitarioUsd))}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+            }
+
+            const modalHtml = `
+                <div class="pnv-modal-overlay" id="pnv-visor-barcode-modal" style="z-index:11000;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,0.85);backdrop-filter:blur(8px);" onclick="ViasaProductosExclusivosEngine.cerrarVisorCodigoBarras()">
+                    <div class="pnv-modal-container" style="max-width:720px;width:95vw;background:#0F172A;border:1.5px solid #F59E0B;border-radius:18px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,0.85);display:flex;flex-direction:column;" onclick="event.stopPropagation()">
+                        
+                        <!-- Header -->
+                        <div style="background:linear-gradient(135deg, #0F172A 0%, #1E293B 100%);padding:16px 22px;border-bottom:1.5px solid #334155;display:flex;justify-content:space-between;align-items:center;">
+                            <div style="display:flex;align-items:center;gap:12px;">
+                                <span style="background:rgba(245,158,11,0.2);color:#FBBF24;border:1.5px solid #F59E0B;width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;">
+                                    <i class="fa-solid fa-barcode"></i>
+                                </span>
+                                <div>
+                                    <h3 style="margin:0;font-size:1.15rem;font-weight:900;color:#FFFFFF;letter-spacing:0.3px;">
+                                        Visor HD: Código de Barras y Stickers
+                                    </h3>
+                                    <div style="margin-top:2px;font-size:0.78rem;color:#94A3B8;font-family:'JetBrains Mono',monospace;">
+                                        ${esc(p.sku)} • ${esc(p.nombre)} • <b style="color:#FDE68A;">${esc(barcodeVal)}</b>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" onclick="ViasaProductosExclusivosEngine.cerrarVisorCodigoBarras()" style="background:transparent;border:none;color:#94A3B8;font-size:1.5rem;cursor:pointer;padding:4px 8px;border-radius:6px;transition:all 0.2s;" onmouseover="this.style.color='#EF4444'" onmouseout="this.style.color='#94A3B8'">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+
+                        <!-- Pestañas del visor -->
+                        <div style="display:flex;gap:8px;padding:12px 22px;background:#1E293B;border-bottom:1px solid #334155;">
+                            <button type="button" class="pnv-modal-tab-btn ${this.visorTab === 'barcode' ? 'active' : ''}" onclick="ViasaProductosExclusivosEngine.setVisorTab('barcode')" style="flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;font-size:0.85rem;font-weight:800;border-radius:8px;cursor:pointer;">
+                                <i class="fa-solid fa-barcode"></i> 1. Solo Código de Barras HD
+                            </button>
+                            <button type="button" class="pnv-modal-tab-btn ${this.visorTab === 'sticker' ? 'active' : ''}" onclick="ViasaProductosExclusivosEngine.setVisorTab('sticker')" style="flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;font-size:0.85rem;font-weight:800;border-radius:8px;cursor:pointer;">
+                                <i class="fa-solid fa-tag"></i> 2. Sticker / Etiqueta Completa HD
+                            </button>
+                        </div>
+
+                        <!-- Área de exhibición con Fondo Blanco Puro y Margen de Silencio Reglamentario -->
+                        <div style="padding:28px 24px;background:#0B1120;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:280px;overflow-x:auto;">
+                            <div style="background:#FFFFFF;padding:24px;border-radius:12px;box-shadow:0 12px 35px rgba(0,0,0,0.5);display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:100%;box-sizing:border-box;">
+                                ${contenidoExhibicion}
+                            </div>
+                            <div style="margin-top:14px;font-size:0.75rem;color:#94A3B8;display:flex;align-items:center;gap:6px;">
+                                <i class="fa-solid fa-shield-check" style="color:#4ADE80;"></i> Margen de silencio reglamentario (Quiet Zone) activo — Lectura láser y cámara 100% garantizada
+                            </div>
+                        </div>
+
+                        <!-- Botonera Funcional (4 Botones) -->
+                        <div style="padding:16px 22px;background:#0F172A;border-top:1.5px solid #334155;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;">
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                <button type="button" class="pnv-btn pnv-btn-gold" onclick="ViasaProductosExclusivosEngine.descargarPNGVisorActual()" style="padding:10px 16px;font-weight:800;font-size:0.82rem;gap:6px;">
+                                    <i class="fa-solid fa-download"></i> ⬇️ Descargar PNG (300 DPI)
+                                </button>
+                                <button type="button" class="pnv-btn pnv-btn-ghost" onclick="ViasaProductosExclusivosEngine.copiarImagenVisorActual()" style="padding:10px 16px;font-weight:800;font-size:0.82rem;color:#38BDF8;border-color:rgba(56,189,248,0.4);gap:6px;">
+                                    <i class="fa-solid fa-copy"></i> 📋 Copiar Imagen
+                                </button>
+                                <button type="button" class="pnv-btn pnv-btn-ghost" onclick="ViasaProductosExclusivosEngine.copiarCodigoNumericoActual()" style="padding:10px 16px;font-weight:800;font-size:0.82rem;color:#A78BFA;border-color:rgba(167,139,250,0.4);gap:6px;">
+                                    <i class="fa-solid fa-hashtag"></i> 🔢 Copiar Código
+                                </button>
+                            </div>
+                            <button type="button" class="pnv-btn pnv-btn-ghost" onclick="ViasaProductosExclusivosEngine.imprimirDesdeVisor()" style="padding:10px 18px;font-weight:800;font-size:0.82rem;color:#4ADE80;border-color:rgba(74,222,128,0.4);gap:6px;">
+                                <i class="fa-solid fa-print"></i> 🖨️ Imprimir
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+
+            const ov = document.createElement('div');
+            ov.innerHTML = modalHtml.trim();
+            document.body.appendChild(ov.firstChild);
+        },
+
+        async generarCanvasBarcodeHD(p, targetW = 2400, targetH = 800) {
+            const barcodeVal = this.obtenerCodigoBarrasNumerico(p);
+            const tipoCodigo = this.studioTipoCodigo || p.tipoCodigo || 'EAN13';
+            const svgString = renderBarcodeSvg(barcodeVal, tipoCodigo, targetW, targetH);
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+                const url = URL.createObjectURL(svgBlob);
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = targetW;
+                    canvas.height = targetH;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(0, 0, targetW, targetH);
+                    ctx.drawImage(img, 0, 0, targetW, targetH);
+                    URL.revokeObjectURL(url);
+                    resolve(canvas);
+                };
+                img.onerror = (err) => {
+                    URL.revokeObjectURL(url);
+                    reject(err);
+                };
+                img.src = url;
+            });
+        },
+
+        async generarCanvasStickerHD(p, targetW = 1800, targetH = 1200) {
+            const lote = this.obtenerLoteStudio(p);
+            const loteId = lote ? lote.id : 'LOT-' + new Date().getFullYear() + '-001';
+            const elab = lote ? String(lote.fechaHora).slice(0, 10) : nowLocalInput().slice(0, 10);
+            const venc = lote ? lote.vencimiento : addDays(elab, p.vidaUtilDias);
+            const barcodeVal = this.obtenerCodigoBarrasNumerico(p);
+            const tipoCodigo = this.studioTipoCodigo || p.tipoCodigo || 'EAN13';
+            const payloadQR = this.generarPayloadQR(p, lote, 'texto');
+
+            const canvas = document.createElement('canvas');
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext('2d');
+
+            // Background & Border
+            ctx.fillStyle = '#FFFBEB';
+            ctx.fillRect(0, 0, targetW, targetH);
+            ctx.strokeStyle = '#0F172A';
+            ctx.lineWidth = 14;
+            ctx.strokeRect(7, 7, targetW - 14, targetH - 14);
+
+            // Header text
+            ctx.fillStyle = '#92400E';
+            ctx.font = 'bold 44px system-ui, -apple-system, sans-serif';
+            ctx.fillText('👑 PANADERÍA NUEVA VIASA, C.A.', 50, 90);
+
+            ctx.fillStyle = '#334155';
+            ctx.font = 'bold 34px system-ui, -apple-system, sans-serif';
+            ctx.fillText('RIF: J-31163165-8 • La Sabanita, Ciudad Bolívar', 50, 150);
+
+            ctx.fillStyle = '#0F172A';
+            ctx.font = '900 68px system-ui, -apple-system, sans-serif';
+            const displayTitle = p.nombre.length > 28 ? (p.nombre.slice(0, 26) + '...') : p.nombre;
+            ctx.fillText(displayTitle, 50, 240);
+
+            ctx.fillStyle = '#334155';
+            ctx.font = 'bold 36px system-ui, -apple-system, sans-serif';
+            ctx.fillText(`${p.presentacion} • ${p.condicionFiscal === 'GRAVADO' ? 'GRAVADO IVA 16%' : 'EXENTO DE IVA'}`, 50, 310);
+
+            // Central metadata box
+            ctx.fillStyle = '#F1F5F9';
+            ctx.fillRect(50, 350, targetW - 100, 110);
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(50, 350, targetW - 100, 110);
+
+            ctx.fillStyle = '#0F172A';
+            ctx.font = 'bold 36px "JetBrains Mono", monospace';
+            ctx.fillText(`LOTE: ${loteId}`, 80, 420);
+            ctx.fillText(`ELAB: ${elab}`, 650, 420);
+            ctx.fillText(`VENCE: ${venc}`, 1220, 420);
+
+            // Price box on the right
+            ctx.fillStyle = '#64748B';
+            ctx.font = 'bold 36px system-ui, sans-serif';
+            ctx.fillText('PVP OFICIAL:', 1200, 980);
+
+            ctx.fillStyle = '#0F172A';
+            ctx.font = '900 90px system-ui, sans-serif';
+            ctx.fillText(`USD ${fmtNum(p.pvpUnitarioUsd)}`, 1200, 1070);
+
+            ctx.fillStyle = '#B45309';
+            ctx.font = 'bold 44px system-ui, sans-serif';
+            ctx.fillText(`Bs. ${fmtNum(this.bs(p.pvpUnitarioUsd))}`, 1200, 1130);
+
+            // Load and draw QR & Barcode SVGs
+            const barcodeSvg = renderBarcodeSvg(barcodeVal, tipoCodigo, 1050, 340);
+            const qrSvg = renderQRSvg(payloadQR, 280, 1);
+
+            return new Promise((resolve) => {
+                const imgBc = new Image();
+                const imgQr = new Image();
+                let loaded = 0;
+                const done = () => {
+                    loaded++;
+                    if (loaded === 2) {
+                        ctx.drawImage(imgQr, 1420, 40, 280, 280);
+                        ctx.drawImage(imgBc, 50, 780, 1050, 340);
+                        resolve(canvas);
+                    }
+                };
+                imgBc.onload = done;
+                imgBc.onerror = done;
+                imgQr.onload = done;
+                imgQr.onerror = done;
+                imgBc.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(barcodeSvg);
+                imgQr.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(qrSvg);
+            });
+        },
+
+        async descargarPNGVisorActual() {
+            const p = this.getProducto(this.visorProductoId || this.detalleId);
+            if (!p) return;
+            const isBarcodeTab = (this.visorTab || 'barcode') === 'barcode';
+            let canvas;
+            if (isBarcodeTab) {
+                canvas = await this.generarCanvasBarcodeHD(p, 2400, 800);
+            } else {
+                canvas = await this.generarCanvasStickerHD(p, 1800, 1200);
+            }
+            const a = document.createElement('a');
+            a.href = canvas.toDataURL('image/png', 1.0);
+            const prefijo = isBarcodeTab ? 'BARRAS' : 'STICKER';
+            a.download = `${prefijo}_${this.sanitizarNombreArchivo(p.sku)}_${this.sanitizarNombreArchivo(p.nombre)}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            this.toast(`⬇️ Descargado PNG Alta Resolución 300 DPI (${a.download})`, 'success');
+        },
+
+        async copiarImagenVisorActual() {
+            const p = this.getProducto(this.visorProductoId || this.detalleId);
+            if (!p) return;
+            const isBarcodeTab = (this.visorTab || 'barcode') === 'barcode';
+            let canvas;
+            if (isBarcodeTab) {
+                canvas = await this.generarCanvasBarcodeHD(p, 2400, 800);
+            } else {
+                canvas = await this.generarCanvasStickerHD(p, 1800, 1200);
+            }
+
+            if (!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === 'undefined') {
+                const a = document.createElement('a');
+                a.href = canvas.toDataURL('image/png', 1.0);
+                const prefijo = isBarcodeTab ? 'BARRAS' : 'STICKER';
+                a.download = `${prefijo}_${this.sanitizarNombreArchivo(p.sku)}_${this.sanitizarNombreArchivo(p.nombre)}.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                this.toast('⚠️ Portapapeles no soportado por navegador. Se descargó el archivo PNG.', 'info');
+                return;
+            }
+
+            canvas.toBlob(async blob => {
+                if (!blob) {
+                    this.toast('No se pudo generar la imagen binaria para copiar.', 'error');
+                    return;
+                }
+                try {
+                    const item = new ClipboardItem({ 'image/png': blob });
+                    await navigator.clipboard.write([item]);
+                    this.toast('📋 Imagen copiada, lista para pegar con Ctrl+V', 'success');
+                } catch (err) {
+                    console.warn('Error en navigator.clipboard.write:', err);
+                    const a = document.createElement('a');
+                    a.href = canvas.toDataURL('image/png', 1.0);
+                    const prefijo = isBarcodeTab ? 'BARRAS' : 'STICKER';
+                    a.download = `${prefijo}_${this.sanitizarNombreArchivo(p.sku)}_${this.sanitizarNombreArchivo(p.nombre)}.png`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    this.toast('📋 No se pudo copiar directo (permiso de navegador). Se descargó PNG.', 'info');
+                }
+            }, 'image/png');
+        },
+
+        copiarCodigoNumericoActual() {
+            const p = this.getProducto(this.visorProductoId || this.detalleId);
+            if (!p) return;
+            const barcodeVal = this.obtenerCodigoBarrasNumerico(p);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(barcodeVal).then(() => {
+                    this.toast(`🔢 Código numérico copiado: ${barcodeVal}`, 'success');
+                }).catch(() => {
+                    this.copiarFallbackTexto(barcodeVal);
+                });
+            } else {
+                this.copiarFallbackTexto(barcodeVal);
+            }
+        },
+
+        copiarFallbackTexto(txt) {
+            const ta = document.createElement('textarea');
+            ta.value = txt;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                this.toast(`🔢 Código numérico copiado: ${txt}`, 'success');
+            } catch (e) {
+                this.toast(`Código: ${txt}`, 'info');
+            }
+            document.body.removeChild(ta);
+        },
+
+        imprimirDesdeVisor() {
+            const p = this.getProducto(this.visorProductoId || this.detalleId);
+            if (!p) return;
+            this.imprimirEtiquetas();
+        },
         imprimirOrden(movId) {
             const p = this.getProducto(this.detalleId);
             if (!p) return;

@@ -3,7 +3,7 @@
  * VIASA SYSTEM V1.5 - CATÁLOGO MAESTRO REAL DE VÍVERES PANADERÍA NUEVA VIASA
  * ==============================================================================
  * Total SKUs individuales: 309 | 10 Familias Comerciales
- * Generado automáticamente desde data/viveres_nueva_viasa_seed.json
+ * Cero duplicados, GS1 verificados (EAN-13 / EAN-8 / UPC-A) y soporte multi-código.
  */
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) {
@@ -19,7 +19,7 @@
   "version": "1.5.0",
   "empresa": "Panadería y Pastelería Nueva Viasa, C.A.",
   "rif": "J-31163165-8",
-  "generadoEn": "2026-12-17T17:50:08.723Z",
+  "generadoEn": "2026-12-17T19:37:33.486Z",
   "totalSkus": 309,
   "familias": [
     {
@@ -108,9 +108,9 @@
       "id": "VIV-001",
       "sku_interno": "VIV-F01-001",
       "sku": "VIV-F01-001",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "75930868",
+      "codigoBarras": "75930868",
+      "barcode": "75930868",
       "codigo_qr": "VIASA|SKU:VIV-F01-001",
       "nombre": "Margarina Mavesa Tradicional 250g",
       "marca": "Mavesa",
@@ -142,7 +142,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Margarina Mavesa"
+      "search_query": "Margarina Mavesa",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN8",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-002",
@@ -182,7 +185,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Margarina Mavesa 500g"
+      "search_query": "Margarina Mavesa 500g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-003",
@@ -222,15 +228,18 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Margarina Mavesa 1kg"
+      "search_query": "Margarina Mavesa 1kg",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-004",
       "sku_interno": "VIV-F01-004",
       "sku": "VIV-F01-004",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "75971816",
+      "codigoBarras": "75971816",
+      "barcode": "75971816",
       "codigo_qr": "VIASA|SKU:VIV-F01-004",
       "nombre": "Margarina Nelly con Sal 250g",
       "marca": "Nelly",
@@ -262,7 +271,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Margarina Nelly"
+      "search_query": "Margarina Nelly",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN8",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-005",
@@ -302,7 +314,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Margarina Nelly 500g"
+      "search_query": "Margarina Nelly 500g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-006",
@@ -342,7 +357,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Margarina Chiffon"
+      "search_query": "Margarina Chiffon",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-007",
@@ -382,15 +400,18 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Margarina Chiffon 500g"
+      "search_query": "Margarina Chiffon 500g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-008",
       "sku_interno": "VIV-F01-008",
       "sku": "VIV-F01-008",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "75971403",
+      "codigoBarras": "75971403",
+      "barcode": "75971403",
       "codigo_qr": "VIASA|SKU:VIV-F01-008",
       "nombre": "Mayonesa Mavesa Tradicional Vidrio 175g",
       "marca": "Mavesa",
@@ -422,7 +443,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Mavesa 175g"
+      "search_query": "Mayonesa Mavesa 175g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN8",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-009",
@@ -462,15 +486,18 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Mavesa Doy Pack"
+      "search_query": "Mayonesa Mavesa Doy Pack",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-010",
       "sku_interno": "VIV-F01-010",
       "sku": "VIV-F01-010",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "0719503030123",
+      "codigoBarras": "0719503030123",
+      "barcode": "0719503030123",
       "codigo_qr": "VIASA|SKU:VIV-F01-010",
       "nombre": "Mayonesa Mavesa Tradicional Vidrio 445g",
       "marca": "Mavesa",
@@ -502,7 +529,12 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Mavesa 445g"
+      "search_query": "Mayonesa Mavesa 445g",
+      "codigos_barras_alternativos": [
+        "719503030123"
+      ],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-011",
@@ -542,15 +574,18 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Mavesa 445g"
+      "search_query": "Mayonesa Mavesa 445g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-012",
       "sku_interno": "VIV-F01-012",
       "sku": "VIV-F01-012",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "0719503030185",
+      "codigoBarras": "0719503030185",
+      "barcode": "0719503030185",
       "codigo_qr": "VIASA|SKU:VIV-F01-012",
       "nombre": "Mayonesa Mavesa Familiar 910g",
       "marca": "Mavesa",
@@ -582,7 +617,12 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Mavesa 910g"
+      "search_query": "Mayonesa Mavesa 910g",
+      "codigos_barras_alternativos": [
+        "719503030185"
+      ],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-013",
@@ -622,7 +662,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Mavesa Light"
+      "search_query": "Mayonesa Mavesa Light",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-014",
@@ -662,7 +705,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Kraft Real"
+      "search_query": "Mayonesa Kraft Real",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-015",
@@ -702,7 +748,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Kraft Real 445g"
+      "search_query": "Mayonesa Kraft Real 445g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-016",
@@ -742,7 +791,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Kraft 910g"
+      "search_query": "Mayonesa Kraft 910g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-017",
@@ -782,7 +834,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Kraft Light"
+      "search_query": "Mayonesa Kraft Light",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-018",
@@ -822,7 +877,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Heinz"
+      "search_query": "Mayonesa Heinz",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-019",
@@ -862,7 +920,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Heinz Doy Pack"
+      "search_query": "Mayonesa Heinz Doy Pack",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-020",
@@ -902,7 +963,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Heinz 445g"
+      "search_query": "Mayonesa Heinz 445g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-021",
@@ -942,7 +1006,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Heinz 445g"
+      "search_query": "Mayonesa Heinz 445g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-022",
@@ -982,7 +1049,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Heinz 890g"
+      "search_query": "Mayonesa Heinz 890g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-023",
@@ -1022,7 +1092,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa La Comadre"
+      "search_query": "Mayonesa La Comadre",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-024",
@@ -1062,7 +1135,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa La Comadre 445g"
+      "search_query": "Mayonesa La Comadre 445g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-025",
@@ -1102,7 +1178,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Torre del Oro"
+      "search_query": "Mayonesa Torre del Oro",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-026",
@@ -1142,7 +1221,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Fritz"
+      "search_query": "Mayonesa Fritz",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-027",
@@ -1182,7 +1264,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mayonesa Fritz Galon"
+      "search_query": "Mayonesa Fritz Galon",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-028",
@@ -1222,7 +1307,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Heinz Tomato Ketchup"
+      "search_query": "Heinz Tomato Ketchup",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-029",
@@ -1262,7 +1350,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Heinz Tomato Ketchup 397g"
+      "search_query": "Heinz Tomato Ketchup 397g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-030",
@@ -1302,7 +1393,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Ketchup Heinz Doy Pack"
+      "search_query": "Ketchup Heinz Doy Pack",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-031",
@@ -1342,15 +1436,18 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Heinz Tomato Ketchup 567g"
+      "search_query": "Heinz Tomato Ketchup 567g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-032",
       "sku_interno": "VIV-F01-032",
       "sku": "VIV-F01-032",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "75919184",
+      "codigoBarras": "75919184",
+      "barcode": "75919184",
       "codigo_qr": "VIASA|SKU:VIV-F01-032",
       "nombre": "Salsa de Tomate Ketchup Pampero 198g",
       "marca": "Pampero",
@@ -1382,7 +1479,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Salsa de tomate Pampero"
+      "search_query": "Salsa de tomate Pampero",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN8",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-033",
@@ -1422,7 +1522,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Salsa de tomate Pampero 397g"
+      "search_query": "Salsa de tomate Pampero 397g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-034",
@@ -1462,7 +1565,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Salsa de tomate Pampero"
+      "search_query": "Salsa de tomate Pampero",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-035",
@@ -1502,7 +1608,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Ketchup Fritz"
+      "search_query": "Ketchup Fritz",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-036",
@@ -1542,7 +1651,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Ketchup Fritz"
+      "search_query": "Ketchup Fritz",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-037",
@@ -1582,7 +1694,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Ketchup Fritz 1kg"
+      "search_query": "Ketchup Fritz 1kg",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-038",
@@ -1622,15 +1737,18 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Salsa para pasta tomate frasco"
+      "search_query": "Salsa para pasta tomate frasco",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-039",
       "sku_interno": "VIV-F01-039",
       "sku": "VIV-F01-039",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "0706010112923",
+      "codigoBarras": "0706010112923",
+      "barcode": "0706010112923",
       "codigo_qr": "VIASA|SKU:VIV-F01-039",
       "nombre": "Salsa para Pasta / Napolitana Frasco Grande 680g",
       "marca": "Barilla",
@@ -1662,7 +1780,13 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Barilla Tomato Sauce"
+      "search_query": "Barilla Tomato Sauce",
+      "codigos_barras_alternativos": [
+        "0706010112961",
+        "0076808003031"
+      ],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-040",
@@ -1702,7 +1826,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Heinz Yellow Mustard"
+      "search_query": "Heinz Yellow Mustard",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-041",
@@ -1742,7 +1869,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Heinz Mustard 397g"
+      "search_query": "Heinz Mustard 397g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-042",
@@ -1782,15 +1912,18 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Frenchs Classic Yellow Mustard"
+      "search_query": "Frenchs Classic Yellow Mustard",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-043",
       "sku_interno": "VIV-F01-043",
       "sku": "VIV-F01-043",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591902001224",
+      "codigoBarras": "7591902001224",
+      "barcode": "7591902001224",
       "codigo_qr": "VIASA|SKU:VIV-F01-043",
       "nombre": "Mostaza Fritz Tradicional 250g",
       "marca": "Fritz",
@@ -1822,7 +1955,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mostaza Fritz"
+      "search_query": "Mostaza Fritz",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-044",
@@ -1862,7 +1998,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Salsa Tartara Fritz"
+      "search_query": "Salsa Tartara Fritz",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-045",
@@ -1902,7 +2041,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Salsa Rosada Fritz"
+      "search_query": "Salsa Rosada Fritz",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-046",
@@ -1942,7 +2084,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Salsa de Maiz Fritz"
+      "search_query": "Salsa de Maiz Fritz",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-047",
@@ -1982,7 +2127,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Salsa Cheddar Fritz"
+      "search_query": "Salsa Cheddar Fritz",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-048",
@@ -2022,7 +2170,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Salsa de Ajo Fritz"
+      "search_query": "Salsa de Ajo Fritz",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-049",
@@ -2062,7 +2213,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Salsa BBQ Fritz"
+      "search_query": "Salsa BBQ Fritz",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-050",
@@ -2102,7 +2256,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Salsa Inglesa Iberia"
+      "search_query": "Salsa Inglesa Iberia",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-051",
@@ -2142,15 +2299,18 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Salsa Inglesa Iberia 300ml"
+      "search_query": "Salsa Inglesa Iberia 300ml",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-052",
       "sku_interno": "VIV-F01-052",
       "sku": "VIV-F01-052",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591221271117",
+      "codigoBarras": "7591221271117",
+      "barcode": "7591221271117",
       "codigo_qr": "VIASA|SKU:VIV-F01-052",
       "nombre": "Salsa de Soya Iberia 150ml",
       "marca": "Iberia",
@@ -2182,15 +2342,18 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Salsa de Soya Iberia"
+      "search_query": "Salsa de Soya Iberia",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-053",
       "sku_interno": "VIV-F01-053",
       "sku": "VIV-F01-053",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591221271124",
+      "codigoBarras": "7591221271124",
+      "barcode": "7591221271124",
       "codigo_qr": "VIASA|SKU:VIV-F01-053",
       "nombre": "Salsa de Ajo Iberia 150ml",
       "marca": "Iberia",
@@ -2222,7 +2385,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Salsa de Ajo Iberia"
+      "search_query": "Salsa de Ajo Iberia",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-054",
@@ -2262,7 +2428,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Vinagre blanco 500ml"
+      "search_query": "Vinagre blanco 500ml",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-055",
@@ -2302,7 +2471,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Vinagre blanco 1 litro"
+      "search_query": "Vinagre blanco 1 litro",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-056",
@@ -2342,7 +2514,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Caldo Maggi cubitos"
+      "search_query": "Caldo Maggi cubitos",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-057",
@@ -2382,7 +2557,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Caldo Maggi 8 cubitos"
+      "search_query": "Caldo Maggi 8 cubitos",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-058",
@@ -2422,7 +2600,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Adobo La Comadre"
+      "search_query": "Adobo La Comadre",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-059",
@@ -2462,7 +2643,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Adobo Iberia"
+      "search_query": "Adobo Iberia",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-060",
@@ -2502,7 +2686,10 @@
       "icono": "🫙",
       "destino": "pos",
       "activo": true,
-      "search_query": "Sal refinada 1kg"
+      "search_query": "Sal refinada 1kg",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-061",
@@ -2542,7 +2729,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Leche en polvo Kaly"
+      "search_query": "Leche en polvo Kaly",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-062",
@@ -2582,7 +2772,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Leche en polvo Kaly 200g"
+      "search_query": "Leche en polvo Kaly 200g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-063",
@@ -2622,15 +2815,18 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Leche La Campina 400g"
+      "search_query": "Leche La Campina 400g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-064",
       "sku_interno": "VIV-F02-004",
       "sku": "VIV-F02-004",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591014011661",
+      "codigoBarras": "7591014011661",
+      "barcode": "7591014011661",
       "codigo_qr": "VIASA|SKU:VIV-F02-004",
       "nombre": "Leche en Polvo La Campiña 900g",
       "marca": "La Campiña",
@@ -2662,7 +2858,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Leche La Campina 900g"
+      "search_query": "Leche La Campina 900g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-065",
@@ -2702,7 +2901,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Leche Los Andes polvo"
+      "search_query": "Leche Los Andes polvo",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-066",
@@ -2742,7 +2944,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Leche Los Andes 900g"
+      "search_query": "Leche Los Andes 900g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-067",
@@ -2782,7 +2987,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Leche La Purisima"
+      "search_query": "Leche La Purisima",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-068",
@@ -2822,7 +3030,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Leche La Purisima 900g"
+      "search_query": "Leche La Purisima 900g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-069",
@@ -2862,7 +3073,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Leche en polvo Campestre"
+      "search_query": "Leche en polvo Campestre",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-070",
@@ -2902,7 +3116,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Leche en polvo Campestre 900g"
+      "search_query": "Leche en polvo Campestre 900g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-071",
@@ -2942,7 +3159,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Leche liquida Los Andes"
+      "search_query": "Leche liquida Los Andes",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-072",
@@ -2982,7 +3202,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Leche descremada Los Andes"
+      "search_query": "Leche descremada Los Andes",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-073",
@@ -3022,7 +3245,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Leche deslactosada Los Andes"
+      "search_query": "Leche deslactosada Los Andes",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-074",
@@ -3062,7 +3288,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Leche liquida La Purisima"
+      "search_query": "Leche liquida La Purisima",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-075",
@@ -3102,15 +3331,18 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Leche liquida San Simon"
+      "search_query": "Leche liquida San Simon",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-076",
       "sku_interno": "VIV-F02-016",
       "sku": "VIV-F02-016",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7592396004562",
+      "codigoBarras": "7592396004562",
+      "barcode": "7592396004562",
       "codigo_qr": "VIASA|SKU:VIV-F02-016",
       "nombre": "Leche Condensada Natulac Doy-Pack 200g",
       "marca": "Natulac",
@@ -3142,15 +3374,18 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Leche condensada Natulac"
+      "search_query": "Leche condensada Natulac",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-077",
       "sku_interno": "VIV-F02-017",
       "sku": "VIV-F02-017",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7506475104722",
+      "codigoBarras": "7506475104722",
+      "barcode": "7506475104722",
       "codigo_qr": "VIASA|SKU:VIV-F02-017",
       "nombre": "Leche Condensada Nestlé La Lechera Lata 397g",
       "marca": "Nestlé",
@@ -3182,7 +3417,13 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Nestle La Lechera Leche Condensada"
+      "search_query": "Nestle La Lechera Leche Condensada",
+      "codigos_barras_alternativos": [
+        "7501058617873",
+        "7702024046554"
+      ],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-078",
@@ -3222,7 +3463,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Toddy chocolate"
+      "search_query": "Toddy chocolate",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-079",
@@ -3262,7 +3506,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Toddy 200g"
+      "search_query": "Toddy 200g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-080",
@@ -3302,7 +3549,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Toddy 400g"
+      "search_query": "Toddy 400g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-081",
@@ -3342,15 +3592,18 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Nesquik Chocolate 200g"
+      "search_query": "Nesquik Chocolate 200g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-082",
       "sku_interno": "VIV-F02-022",
       "sku": "VIV-F02-022",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "5900862520683",
+      "codigoBarras": "5900862520683",
+      "barcode": "5900862520683",
       "codigo_qr": "VIASA|SKU:VIV-F02-022",
       "nombre": "Achocolatado Nestlé Nesquik 400g",
       "marca": "Nesquik",
@@ -3382,7 +3635,13 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Nesquik Chocolate 400g"
+      "search_query": "Nesquik Chocolate 400g",
+      "codigos_barras_alternativos": [
+        "7613039243329",
+        "7613038247021"
+      ],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-083",
@@ -3422,7 +3681,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Chocolisto 200g"
+      "search_query": "Chocolisto 200g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-084",
@@ -3462,15 +3724,18 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Ovomaltina"
+      "search_query": "Ovomaltina",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-085",
       "sku_interno": "VIV-F02-025",
       "sku": "VIV-F02-025",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591039996271",
+      "codigoBarras": "7591039996271",
+      "barcode": "7591039996271",
       "codigo_qr": "VIASA|SKU:VIV-F02-025",
       "nombre": "Cereal Flips Chocolate 220g",
       "marca": "Flips",
@@ -3502,7 +3767,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Flips Chocolate"
+      "search_query": "Flips Chocolate",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-086",
@@ -3542,7 +3810,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Flips Dulce de Leche"
+      "search_query": "Flips Dulce de Leche",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-087",
@@ -3582,15 +3853,18 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Kelloggs Corn Flakes"
+      "search_query": "Kelloggs Corn Flakes",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-088",
       "sku_interno": "VIV-F02-028",
       "sku": "VIV-F02-028",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7501008041031",
+      "codigoBarras": "7501008041031",
+      "barcode": "7501008041031",
       "codigo_qr": "VIASA|SKU:VIV-F02-028",
       "nombre": "Cereal Kellogg's Zucaritas 300g",
       "marca": "Kelloggs",
@@ -3622,7 +3896,12 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Kelloggs Zucaritas"
+      "search_query": "Kelloggs Zucaritas",
+      "codigos_barras_alternativos": [
+        "7501008042946"
+      ],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-089",
@@ -3662,7 +3941,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Maizoritos"
+      "search_query": "Maizoritos",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-090",
@@ -3702,7 +3984,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Avena Quaker 400g"
+      "search_query": "Avena Quaker 400g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-091",
@@ -3742,7 +4027,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Avena Quaker 800g"
+      "search_query": "Avena Quaker 800g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-092",
@@ -3782,7 +4070,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Cafe Fama de America"
+      "search_query": "Cafe Fama de America",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-093",
@@ -3822,7 +4113,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Cafe Fama de America 200g"
+      "search_query": "Cafe Fama de America 200g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-094",
@@ -3862,7 +4156,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Cafe Fama de America 250g"
+      "search_query": "Cafe Fama de America 250g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-095",
@@ -3902,7 +4199,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Cafe Fama de America 500g"
+      "search_query": "Cafe Fama de America 500g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-096",
@@ -3942,7 +4242,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Cafe Madrid"
+      "search_query": "Cafe Madrid",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-097",
@@ -3982,7 +4285,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Cafe Madrid 200g"
+      "search_query": "Cafe Madrid 200g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-098",
@@ -4022,7 +4328,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Cafe Madrid 250g"
+      "search_query": "Cafe Madrid 250g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-099",
@@ -4062,7 +4371,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Cafe Madrid 500g"
+      "search_query": "Cafe Madrid 500g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-100",
@@ -4102,7 +4414,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Cafe Venezuela"
+      "search_query": "Cafe Venezuela",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-101",
@@ -4142,15 +4457,18 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Cafe Venezuela 500g"
+      "search_query": "Cafe Venezuela 500g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-102",
       "sku_interno": "VIV-F02-042",
       "sku": "VIV-F02-042",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7596540000455",
+      "codigoBarras": "7596540000455",
+      "barcode": "7596540000455",
       "codigo_qr": "VIASA|SKU:VIV-F02-042",
       "nombre": "Café Molido Flor de Arauca 200g",
       "marca": "Flor de Arauca",
@@ -4182,7 +4500,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Cafe Flor de Arauca"
+      "search_query": "Cafe Flor de Arauca",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-103",
@@ -4222,7 +4543,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Cafe Flor de Arauca 500g"
+      "search_query": "Cafe Flor de Arauca 500g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-104",
@@ -4262,7 +4586,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Cafe Amanecer"
+      "search_query": "Cafe Amanecer",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-105",
@@ -4302,7 +4629,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Cafe Amanecer 500g"
+      "search_query": "Cafe Amanecer 500g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-106",
@@ -4342,7 +4672,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Nescafe Tradicion"
+      "search_query": "Nescafe Tradicion",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-107",
@@ -4382,15 +4715,18 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Azucar Konfit"
+      "search_query": "Azucar Konfit",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-108",
       "sku_interno": "VIV-F02-048",
       "sku": "VIV-F02-048",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591357020108",
+      "codigoBarras": "7591357020108",
+      "barcode": "7591357020108",
       "codigo_qr": "VIASA|SKU:VIV-F02-048",
       "nombre": "Azúcar Refinada Montalbán 1 Kg",
       "marca": "Montalbán",
@@ -4422,7 +4758,13 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Azucar Montalban"
+      "search_query": "Azucar Montalban",
+      "codigos_barras_alternativos": [
+        "7591357000261",
+        "7591357000353"
+      ],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-109",
@@ -4462,7 +4804,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Azucar El Palmar"
+      "search_query": "Azucar El Palmar",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-110",
@@ -4502,7 +4847,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Azucar Morena 1kg"
+      "search_query": "Azucar Morena 1kg",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-111",
@@ -4542,7 +4890,10 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Nevazucar 500g"
+      "search_query": "Nevazucar 500g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-112",
@@ -4582,15 +4933,18 @@
       "icono": "🥛",
       "destino": "pos",
       "activo": true,
-      "search_query": "Papelon granulado"
+      "search_query": "Papelon granulado",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "QR_INTERNO",
+      "barcode_estado": "INTERNO_POS"
     },
     {
       "id": "VIV-113",
       "sku_interno": "VIV-F03-001",
       "sku": "VIV-F03-001",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591002200145",
+      "codigoBarras": "7591002200145",
+      "barcode": "7591002200145",
       "codigo_qr": "VIASA|SKU:VIV-F03-001",
       "nombre": "Harina de Maíz Precocida P.A.N. Blanca 1 Kg",
       "marca": "P.A.N.",
@@ -4622,7 +4976,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Harina PAN Blanca"
+      "search_query": "Harina PAN Blanca",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-114",
@@ -4662,7 +5019,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Harina PAN Amarilla"
+      "search_query": "Harina PAN Amarilla",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-115",
@@ -4702,7 +5062,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Harina PAN Mezcla Dulce"
+      "search_query": "Harina PAN Mezcla Dulce",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-116",
@@ -4742,7 +5105,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Harina Juana"
+      "search_query": "Harina Juana",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-117",
@@ -4782,7 +5148,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Harina Juana Amarilla"
+      "search_query": "Harina Juana Amarilla",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-118",
@@ -4822,15 +5191,18 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Harina Dona Emilia"
+      "search_query": "Harina Dona Emilia",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-119",
       "sku_interno": "VIV-F03-007",
       "sku": "VIV-F03-007",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591104243101",
+      "codigoBarras": "7591104243101",
+      "barcode": "7591104243101",
       "codigo_qr": "VIASA|SKU:VIV-F03-007",
       "nombre": "Harina de Trigo Robin Hood Todo Uso 1 Kg",
       "marca": "Robin Hood",
@@ -4862,7 +5234,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Harina Robin Hood Todo Uso"
+      "search_query": "Harina Robin Hood Todo Uso",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-120",
@@ -4902,7 +5277,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Harina Robin Hood Leudante"
+      "search_query": "Harina Robin Hood Leudante",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-121",
@@ -4942,7 +5320,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Harina de trigo Mary"
+      "search_query": "Harina de trigo Mary",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-122",
@@ -4982,15 +5363,18 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Harina Mary Leudante"
+      "search_query": "Harina Mary Leudante",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-123",
       "sku_interno": "VIV-F03-011",
       "sku": "VIV-F03-011",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591123080022",
+      "codigoBarras": "7591123080022",
+      "barcode": "7591123080022",
       "codigo_qr": "VIASA|SKU:VIV-F03-011",
       "nombre": "Harina de Trigo Blancaflor Leudante 1 Kg",
       "marca": "Blancaflor",
@@ -5022,15 +5406,22 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Harina Blancaflor"
+      "search_query": "Harina Blancaflor",
+      "codigos_barras_alternativos": [
+        "7790070507228",
+        "7792180134509",
+        "7790070506924"
+      ],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-124",
       "sku_interno": "VIV-F03-012",
       "sku": "VIV-F03-012",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591473005362",
+      "codigoBarras": "7591473005362",
+      "barcode": "7591473005362",
       "codigo_qr": "VIASA|SKU:VIV-F03-012",
       "nombre": "Arroz Blanco Mary Tradicional 1 Kg",
       "marca": "Mary",
@@ -5062,15 +5453,18 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Arroz Mary Tradicional"
+      "search_query": "Arroz Mary Tradicional",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-125",
       "sku_interno": "VIV-F03-013",
       "sku": "VIV-F03-013",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591473005355",
+      "codigoBarras": "7591473005355",
+      "barcode": "7591473005355",
       "codigo_qr": "VIASA|SKU:VIV-F03-013",
       "nombre": "Arroz Blanco Mary Superior 1 Kg",
       "marca": "Mary",
@@ -5102,7 +5496,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Arroz Mary Superior"
+      "search_query": "Arroz Mary Superior",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-126",
@@ -5142,7 +5539,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Arroz Primor Clasico"
+      "search_query": "Arroz Primor Clasico",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-127",
@@ -5182,7 +5582,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Arroz Primor Esmeralda"
+      "search_query": "Arroz Primor Esmeralda",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-128",
@@ -5222,7 +5625,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Arroz Santoni"
+      "search_query": "Arroz Santoni",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-129",
@@ -5262,7 +5668,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pasta Primor Espagueti"
+      "search_query": "Pasta Primor Espagueti",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-130",
@@ -5302,7 +5711,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pasta Primor 500g"
+      "search_query": "Pasta Primor 500g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-131",
@@ -5342,7 +5754,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pasta Primor Pluma"
+      "search_query": "Pasta Primor Pluma",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-132",
@@ -5382,7 +5797,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pasta Primor Tornillo"
+      "search_query": "Pasta Primor Tornillo",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-133",
@@ -5422,15 +5840,18 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pasta Mary Espagueti"
+      "search_query": "Pasta Mary Espagueti",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-134",
       "sku_interno": "VIV-F03-022",
       "sku": "VIV-F03-022",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7597417000424",
+      "codigoBarras": "7597417000424",
+      "barcode": "7597417000424",
       "codigo_qr": "VIASA|SKU:VIV-F03-022",
       "nombre": "Pasta Larga Mary Vermicelli 500g",
       "marca": "Mary",
@@ -5462,7 +5883,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pasta Mary Vermicelli"
+      "search_query": "Pasta Mary Vermicelli",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-135",
@@ -5502,7 +5926,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pasta Mary Codito"
+      "search_query": "Pasta Mary Codito",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-136",
@@ -5542,7 +5969,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pasta Ronco Espagueti"
+      "search_query": "Pasta Ronco Espagueti",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-137",
@@ -5582,7 +6012,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pasta Ronco Pluma"
+      "search_query": "Pasta Ronco Pluma",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-138",
@@ -5622,7 +6055,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pasta Capri Espagueti"
+      "search_query": "Pasta Capri Espagueti",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-139",
@@ -5662,7 +6098,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pasta Capri Tornillo"
+      "search_query": "Pasta Capri Tornillo",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-140",
@@ -5702,7 +6141,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pasta Sindoni Espagueti"
+      "search_query": "Pasta Sindoni Espagueti",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-141",
@@ -5742,7 +6184,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Caraotas Negras Mary"
+      "search_query": "Caraotas Negras Mary",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-142",
@@ -5782,7 +6227,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Lentejas Pantera"
+      "search_query": "Lentejas Pantera",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-143",
@@ -5822,15 +6270,18 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Arvejas Mary"
+      "search_query": "Arvejas Mary",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-144",
       "sku_interno": "VIV-F03-032",
       "sku": "VIV-F03-032",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591002000745",
+      "codigoBarras": "7591002000745",
+      "barcode": "7591002000745",
       "codigo_qr": "VIASA|SKU:VIV-F03-032",
       "nombre": "Aceite de Maíz Mazeite 1 L",
       "marca": "Mazeite",
@@ -5862,15 +6313,18 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Aceite Mazeite"
+      "search_query": "Aceite Mazeite",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-145",
       "sku_interno": "VIV-F03-033",
       "sku": "VIV-F03-033",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591049001903",
+      "codigoBarras": "7591049001903",
+      "barcode": "7591049001903",
       "codigo_qr": "VIASA|SKU:VIV-F03-033",
       "nombre": "Aceite Vegetal Vatel 1 L",
       "marca": "Vatel",
@@ -5902,7 +6356,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Aceite Vatel"
+      "search_query": "Aceite Vatel",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-146",
@@ -5942,7 +6399,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Aceite Coposa"
+      "search_query": "Aceite Coposa",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-147",
@@ -5982,7 +6442,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Aceite Diana"
+      "search_query": "Aceite Diana",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-148",
@@ -6022,7 +6485,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Sardinas Eveba tomate"
+      "search_query": "Sardinas Eveba tomate",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-149",
@@ -6062,7 +6528,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Sardinas Margarita"
+      "search_query": "Sardinas Margarita",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-150",
@@ -6102,7 +6571,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Atun Margarita aceite"
+      "search_query": "Atun Margarita aceite",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-151",
@@ -6142,7 +6614,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Atun Margarita agua"
+      "search_query": "Atun Margarita agua",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-152",
@@ -6182,15 +6657,18 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Atun Eveba"
+      "search_query": "Atun Eveba",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-153",
       "sku_interno": "VIV-F03-041",
       "sku": "VIV-F03-041",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591072000027",
+      "codigoBarras": "7591072000027",
+      "barcode": "7591072000027",
       "codigo_qr": "VIASA|SKU:VIV-F03-041",
       "nombre": "Diablitos Underwood Jamón Endiablado 54g",
       "marca": "Underwood",
@@ -6222,15 +6700,20 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Diablitos Underwood"
+      "search_query": "Diablitos Underwood",
+      "codigos_barras_alternativos": [
+        "7591072005855"
+      ],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-154",
       "sku_interno": "VIV-F03-042",
       "sku": "VIV-F03-042",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591072004346",
+      "codigoBarras": "7591072004346",
+      "barcode": "7591072004346",
       "codigo_qr": "VIASA|SKU:VIV-F03-042",
       "nombre": "Diablitos Underwood Jamón Endiablado 110g",
       "marca": "Underwood",
@@ -6262,7 +6745,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Diablitos Underwood 110g"
+      "search_query": "Diablitos Underwood 110g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-155",
@@ -6302,15 +6788,18 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Rikesa Cheddar"
+      "search_query": "Rikesa Cheddar",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-156",
       "sku_interno": "VIV-F03-044",
       "sku": "VIV-F03-044",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7590006200595",
+      "codigoBarras": "7590006200595",
+      "barcode": "7590006200595",
       "codigo_qr": "VIASA|SKU:VIV-F03-044",
       "nombre": "Queso Fundido Rikesa Cheddar 300g",
       "marca": "Rikesa",
@@ -6342,7 +6831,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Rikesa Cheddar 300g"
+      "search_query": "Rikesa Cheddar 300g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-157",
@@ -6382,7 +6874,10 @@
       "icono": "🌾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Del Monte Maiz Dulce"
+      "search_query": "Del Monte Maiz Dulce",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-158",
@@ -6422,7 +6917,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Agua Minalba"
+      "search_query": "Agua Minalba",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-159",
@@ -6462,15 +6960,18 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Agua Minalba 600ml"
+      "search_query": "Agua Minalba 600ml",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-160",
       "sku_interno": "VIV-F04-003",
       "sku": "VIV-F04-003",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591031001959",
+      "codigoBarras": "7591031001959",
+      "barcode": "7591031001959",
       "codigo_qr": "VIASA|SKU:VIV-F04-003",
       "nombre": "Agua Mineral Minalba 1.5 L",
       "marca": "Minalba",
@@ -6502,7 +7003,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Agua Minalba 1.5L"
+      "search_query": "Agua Minalba 1.5L",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-161",
@@ -6542,7 +7046,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Agua Mineral Nevada 5L"
+      "search_query": "Agua Mineral Nevada 5L",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-162",
@@ -6582,7 +7089,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Agua Minalba con gas"
+      "search_query": "Agua Minalba con gas",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-163",
@@ -6622,7 +7132,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Maltin Polar"
+      "search_query": "Maltin Polar",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-164",
@@ -6662,7 +7175,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Maltin Polar Lata"
+      "search_query": "Maltin Polar Lata",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-165",
@@ -6702,7 +7218,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Maltin Polar 1.5L"
+      "search_query": "Maltin Polar 1.5L",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-166",
@@ -6742,7 +7261,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Malta Regional"
+      "search_query": "Malta Regional",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-167",
@@ -6782,7 +7304,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Coca-Cola 355ml"
+      "search_query": "Coca-Cola 355ml",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-168",
@@ -6822,7 +7347,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Coca-Cola 500ml"
+      "search_query": "Coca-Cola 500ml",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-169",
@@ -6862,7 +7390,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Coca-Cola 1L"
+      "search_query": "Coca-Cola 1L",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-170",
@@ -6902,7 +7433,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Coca-Cola 1.5L"
+      "search_query": "Coca-Cola 1.5L",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-171",
@@ -6942,7 +7476,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Coca-Cola 2L"
+      "search_query": "Coca-Cola 2L",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-172",
@@ -6982,15 +7519,18 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Coca-Cola Zero"
+      "search_query": "Coca-Cola Zero",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-173",
       "sku_interno": "VIV-F04-016",
       "sku": "VIV-F04-016",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "0089646133099",
+      "codigoBarras": "0089646133099",
+      "barcode": "0089646133099",
       "codigo_qr": "VIASA|SKU:VIV-F04-016",
       "nombre": "Refresco Pepsi Lata 355ml",
       "marca": "Pepsi",
@@ -7022,15 +7562,18 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pepsi 355ml"
+      "search_query": "Pepsi 355ml",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-174",
       "sku_interno": "VIV-F04-017",
       "sku": "VIV-F04-017",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "5942204007681",
+      "codigoBarras": "5942204007681",
+      "barcode": "5942204007681",
       "codigo_qr": "VIASA|SKU:VIV-F04-017",
       "nombre": "Refresco Pepsi PET 1.5 L",
       "marca": "Pepsi",
@@ -7062,15 +7605,22 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pepsi 1.5L"
+      "search_query": "Pepsi 1.5L",
+      "codigos_barras_alternativos": [
+        "7791813828419",
+        "8600037998763",
+        "6507034311682"
+      ],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-175",
       "sku_interno": "VIV-F04-018",
       "sku": "VIV-F04-018",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "0677585001014",
+      "codigoBarras": "0677585001014",
+      "barcode": "0677585001014",
       "codigo_qr": "VIASA|SKU:VIV-F04-018",
       "nombre": "Refresco Pepsi PET 2 L",
       "marca": "Pepsi",
@@ -7102,7 +7652,12 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pepsi 2L"
+      "search_query": "Pepsi 2L",
+      "codigos_barras_alternativos": [
+        "7421600300247"
+      ],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-176",
@@ -7142,15 +7697,18 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pepsi Light"
+      "search_query": "Pepsi Light",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-177",
       "sku_interno": "VIV-F04-020",
       "sku": "VIV-F04-020",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "0745314559355",
+      "codigoBarras": "0745314559355",
+      "barcode": "0745314559355",
       "codigo_qr": "VIASA|SKU:VIV-F04-020",
       "nombre": "Refresco Frescolita Lata 355ml",
       "marca": "Frescolita",
@@ -7182,7 +7740,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Frescolita"
+      "search_query": "Frescolita",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-178",
@@ -7222,7 +7783,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Frescolita 1.5L"
+      "search_query": "Frescolita 1.5L",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-179",
@@ -7262,7 +7826,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Frescolita 2L"
+      "search_query": "Frescolita 2L",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-180",
@@ -7302,7 +7869,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Chinotto"
+      "search_query": "Chinotto",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-181",
@@ -7342,7 +7912,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Chinotto 1.5L"
+      "search_query": "Chinotto 1.5L",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-182",
@@ -7382,7 +7955,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "7Up"
+      "search_query": "7Up",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-183",
@@ -7422,7 +7998,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Golden Naranja"
+      "search_query": "Golden Naranja",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-184",
@@ -7462,7 +8041,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Golden Uva"
+      "search_query": "Golden Uva",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-185",
@@ -7502,7 +8084,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Golden Pina"
+      "search_query": "Golden Pina",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-186",
@@ -7542,15 +8127,18 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Refresco Glup 2L"
+      "search_query": "Refresco Glup 2L",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-187",
       "sku_interno": "VIV-F04-030",
       "sku": "VIV-F04-030",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591014037951",
+      "codigoBarras": "7591014037951",
+      "barcode": "7591014037951",
       "codigo_qr": "VIASA|SKU:VIV-F04-030",
       "nombre": "Chicha El Chichero Personal 250ml",
       "marca": "El Chichero",
@@ -7582,7 +8170,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Chicha El Chichero"
+      "search_query": "Chicha El Chichero",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-188",
@@ -7622,7 +8213,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Chicha El Chichero 1L"
+      "search_query": "Chicha El Chichero 1L",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-189",
@@ -7662,7 +8256,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Nectar Natulac"
+      "search_query": "Nectar Natulac",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-190",
@@ -7702,7 +8299,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jugo Natulac Durazno"
+      "search_query": "Jugo Natulac Durazno",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-191",
@@ -7742,7 +8342,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jugo Natulac Pera"
+      "search_query": "Jugo Natulac Pera",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-192",
@@ -7782,7 +8385,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jugo Natulac Manzana"
+      "search_query": "Jugo Natulac Manzana",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-193",
@@ -7822,7 +8428,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jugo Natulac 200ml"
+      "search_query": "Jugo Natulac 200ml",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-194",
@@ -7862,7 +8471,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jugo Yukery"
+      "search_query": "Jugo Yukery",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-195",
@@ -7902,7 +8514,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jugo Yukery 1L"
+      "search_query": "Jugo Yukery 1L",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-196",
@@ -7942,7 +8557,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jugo Frica"
+      "search_query": "Jugo Frica",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-197",
@@ -7982,7 +8600,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jugo Los Andes Naranja"
+      "search_query": "Jugo Los Andes Naranja",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-198",
@@ -8022,7 +8643,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Nestea Limon 500ml"
+      "search_query": "Nestea Limon 500ml",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-199",
@@ -8062,7 +8686,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jugo de naranja pasteurizado"
+      "search_query": "Jugo de naranja pasteurizado",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-200",
@@ -8102,7 +8729,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jugo de manzana pasteurizado"
+      "search_query": "Jugo de manzana pasteurizado",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-201",
@@ -8142,7 +8772,10 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Papelon con limon"
+      "search_query": "Papelon con limon",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-202",
@@ -8182,15 +8815,18 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Galon jugo pasteurizado"
+      "search_query": "Galon jugo pasteurizado",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-203",
       "sku_interno": "VIV-F04-046",
       "sku": "VIV-F04-046",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7501022016060",
+      "codigoBarras": "7501022016060",
+      "barcode": "7501022016060",
       "codigo_qr": "VIASA|SKU:VIV-F04-046",
       "nombre": "Bebida Hidratante Gatorade 500ml",
       "marca": "Gatorade",
@@ -8222,7 +8858,14 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Gatorade 500ml"
+      "search_query": "Gatorade 500ml",
+      "codigos_barras_alternativos": [
+        "8902080002320",
+        "7892840808174",
+        "8902080514045"
+      ],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-204",
@@ -8262,15 +8905,18 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Powerade 500ml"
+      "search_query": "Powerade 500ml",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-205",
       "sku_interno": "VIV-F04-048",
       "sku": "VIV-F04-048",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "9002490220037",
+      "codigoBarras": "9002490220037",
+      "barcode": "9002490220037",
       "codigo_qr": "VIASA|SKU:VIV-F04-048",
       "nombre": "Bebida Energizante Red Bull 250ml",
       "marca": "Red Bull",
@@ -8302,15 +8948,22 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Red Bull 250ml"
+      "search_query": "Red Bull 250ml",
+      "codigos_barras_alternativos": [
+        "9002490203658",
+        "9002490240875",
+        "9002490250270"
+      ],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-206",
       "sku_interno": "VIV-F04-049",
       "sku": "VIV-F04-049",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "0070847033929",
+      "codigoBarras": "0070847033929",
+      "barcode": "0070847033929",
       "codigo_qr": "VIASA|SKU:VIV-F04-049",
       "nombre": "Bebida Energizante Monster Energy 473ml",
       "marca": "Monster",
@@ -8342,15 +8995,22 @@
       "icono": "🥤",
       "destino": "pos",
       "activo": true,
-      "search_query": "Monster Energy"
+      "search_query": "Monster Energy",
+      "codigos_barras_alternativos": [
+        "0708470220156",
+        "0708470220224",
+        "0708470222068"
+      ],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-207",
       "sku_interno": "VIV-F05-001",
       "sku": "VIV-F05-001",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591016854976",
+      "codigoBarras": "7591016854976",
+      "barcode": "7591016854976",
       "codigo_qr": "VIASA|SKU:VIV-F05-001",
       "nombre": "Chocolate Blanco Savoy Galak 30g",
       "marca": "Savoy",
@@ -8382,15 +9042,18 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Savoy Galak"
+      "search_query": "Savoy Galak",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-208",
       "sku_interno": "VIV-F05-002",
       "sku": "VIV-F05-002",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591016851135",
+      "codigoBarras": "7591016851135",
+      "barcode": "7591016851135",
       "codigo_qr": "VIASA|SKU:VIV-F05-002",
       "nombre": "Chocolate Savoy Cri Cri con Arroz Inflado 30g",
       "marca": "Savoy",
@@ -8422,7 +9085,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Savoy Cri Cri"
+      "search_query": "Savoy Cri Cri",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-209",
@@ -8462,15 +9128,18 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Chocolate Savoy con Leche"
+      "search_query": "Chocolate Savoy con Leche",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-210",
       "sku_interno": "VIV-F05-004",
       "sku": "VIV-F05-004",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591016852101",
+      "codigoBarras": "7591016852101",
+      "barcode": "7591016852101",
       "codigo_qr": "VIASA|SKU:VIV-F05-004",
       "nombre": "Chocolate Savoy Carré Avellanas 100g",
       "marca": "Savoy",
@@ -8502,7 +9171,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Savoy Carre"
+      "search_query": "Savoy Carre",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-211",
@@ -8542,7 +9214,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Savoy Samba Fresa"
+      "search_query": "Savoy Samba Fresa",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-212",
@@ -8582,15 +9257,18 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Savoy Samba Chocolate"
+      "search_query": "Savoy Samba Chocolate",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-213",
       "sku_interno": "VIV-F05-007",
       "sku": "VIV-F05-007",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591016161128",
+      "codigoBarras": "7591016161128",
+      "barcode": "7591016161128",
       "codigo_qr": "VIASA|SKU:VIV-F05-007",
       "nombre": "Bombón Savoy Toronto Unidad",
       "marca": "Savoy",
@@ -8622,7 +9300,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Savoy Toronto"
+      "search_query": "Savoy Toronto",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-214",
@@ -8662,7 +9343,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Savoy Susy"
+      "search_query": "Savoy Susy",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-215",
@@ -8702,7 +9386,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Savoy Cocosette"
+      "search_query": "Savoy Cocosette",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-216",
@@ -8742,7 +9429,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Savoy Dandy"
+      "search_query": "Savoy Dandy",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-217",
@@ -8782,7 +9472,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Tronkolate"
+      "search_query": "Tronkolate",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-218",
@@ -8822,7 +9515,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Snack Pik"
+      "search_query": "Snack Pik",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-219",
@@ -8862,7 +9558,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Doritos Nacho Cheese"
+      "search_query": "Doritos Nacho Cheese",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-220",
@@ -8902,7 +9601,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Doritos Mega Queso"
+      "search_query": "Doritos Mega Queso",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-221",
@@ -8942,7 +9644,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Catalinas venezolanas"
+      "search_query": "Catalinas venezolanas",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "QR_INTERNO",
+      "barcode_estado": "INTERNO_POS"
     },
     {
       "id": "VIV-222",
@@ -8982,7 +9687,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Catalinas paquete"
+      "search_query": "Catalinas paquete",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "QR_INTERNO",
+      "barcode_estado": "INTERNO_POS"
     },
     {
       "id": "VIV-223",
@@ -9022,7 +9730,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Oreo 4 galletas"
+      "search_query": "Oreo 4 galletas",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-224",
@@ -9062,15 +9773,18 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Oreo Tubo"
+      "search_query": "Oreo Tubo",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-225",
       "sku_interno": "VIV-F05-019",
       "sku": "VIV-F05-019",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7622201717537",
+      "codigoBarras": "7622201717537",
+      "barcode": "7622201717537",
       "codigo_qr": "VIASA|SKU:VIV-F05-019",
       "nombre": "Galletas Club Social Original Paquete",
       "marca": "Nabisco",
@@ -9102,7 +9816,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Club Social Original"
+      "search_query": "Club Social Original",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-226",
@@ -9142,7 +9859,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Club Social Integral"
+      "search_query": "Club Social Integral",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-227",
@@ -9182,15 +9902,18 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Club Social 9 pack"
+      "search_query": "Club Social 9 pack",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-228",
       "sku_interno": "VIV-F05-022",
       "sku": "VIV-F05-022",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591082000291",
+      "codigoBarras": "7591082000291",
+      "barcode": "7591082000291",
       "codigo_qr": "VIASA|SKU:VIV-F05-022",
       "nombre": "Galletas María Puig Tubo",
       "marca": "Puig",
@@ -9222,15 +9945,18 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Galletas Maria Puig"
+      "search_query": "Galletas Maria Puig",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-229",
       "sku_interno": "VIV-F05-023",
       "sku": "VIV-F05-023",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7591082000048",
+      "codigoBarras": "7591082000048",
+      "barcode": "7591082000048",
       "codigo_qr": "VIASA|SKU:VIV-F05-023",
       "nombre": "Galletas Soda Puig Paquete",
       "marca": "Puig",
@@ -9262,7 +9988,12 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Galletas Soda Puig"
+      "search_query": "Galletas Soda Puig",
+      "codigos_barras_alternativos": [
+        "7591082007153"
+      ],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-230",
@@ -9302,7 +10033,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Halls Mentol"
+      "search_query": "Halls Mentol",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-231",
@@ -9342,7 +10076,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Halls Cherry"
+      "search_query": "Halls Cherry",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-232",
@@ -9382,7 +10119,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Halls Extra Strong"
+      "search_query": "Halls Extra Strong",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-233",
@@ -9422,7 +10162,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Trident Gum"
+      "search_query": "Trident Gum",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-234",
@@ -9462,7 +10205,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Clorets"
+      "search_query": "Clorets",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-235",
@@ -9502,7 +10248,10 @@
       "icono": "🍫",
       "destino": "pos",
       "activo": true,
-      "search_query": "Bubbaloo"
+      "search_query": "Bubbaloo",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-236",
@@ -9542,7 +10291,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Huevos frescos"
+      "search_query": "Huevos frescos",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "QR_INTERNO",
+      "barcode_estado": "INTERNO_POS"
     },
     {
       "id": "VIV-237",
@@ -9582,7 +10334,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Carton huevos 15"
+      "search_query": "Carton huevos 15",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-238",
@@ -9622,7 +10377,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Carton de huevos 30"
+      "search_query": "Carton de huevos 30",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-239",
@@ -9662,7 +10420,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Queso blanco duro"
+      "search_query": "Queso blanco duro",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "QR_INTERNO",
+      "barcode_estado": "INTERNO_POS"
     },
     {
       "id": "VIV-240",
@@ -9702,7 +10463,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Queso semiduro"
+      "search_query": "Queso semiduro",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "QR_INTERNO",
+      "barcode_estado": "INTERNO_POS"
     },
     {
       "id": "VIV-241",
@@ -9742,7 +10506,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Queso de mano"
+      "search_query": "Queso de mano",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "QR_INTERNO",
+      "barcode_estado": "INTERNO_POS"
     },
     {
       "id": "VIV-242",
@@ -9782,7 +10549,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Queso guayanes"
+      "search_query": "Queso guayanes",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "QR_INTERNO",
+      "barcode_estado": "INTERNO_POS"
     },
     {
       "id": "VIV-243",
@@ -9822,7 +10592,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Queso amarillo Torondoy"
+      "search_query": "Queso amarillo Torondoy",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "QR_INTERNO",
+      "barcode_estado": "INTERNO_POS"
     },
     {
       "id": "VIV-244",
@@ -9862,7 +10635,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Queso crema Paisa"
+      "search_query": "Queso crema Paisa",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-245",
@@ -9902,7 +10678,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jamon de pierna Plumrose"
+      "search_query": "Jamon de pierna Plumrose",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "QR_INTERNO",
+      "barcode_estado": "INTERNO_POS"
     },
     {
       "id": "VIV-246",
@@ -9942,7 +10721,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jamon de espalda"
+      "search_query": "Jamon de espalda",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "QR_INTERNO",
+      "barcode_estado": "INTERNO_POS"
     },
     {
       "id": "VIV-247",
@@ -9982,7 +10764,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pechuga de pavo"
+      "search_query": "Pechuga de pavo",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "QR_INTERNO",
+      "barcode_estado": "INTERNO_POS"
     },
     {
       "id": "VIV-248",
@@ -10022,7 +10807,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mortadela bologna"
+      "search_query": "Mortadela bologna",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "QR_INTERNO",
+      "barcode_estado": "INTERNO_POS"
     },
     {
       "id": "VIV-249",
@@ -10062,7 +10850,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Salchichas Plumrose"
+      "search_query": "Salchichas Plumrose",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-250",
@@ -10102,7 +10893,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Oscar Mayer Wieners"
+      "search_query": "Oscar Mayer Wieners",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-251",
@@ -10142,7 +10936,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Tequenos bandeja"
+      "search_query": "Tequenos bandeja",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-252",
@@ -10182,7 +10979,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Masa facil pastelitos"
+      "search_query": "Masa facil pastelitos",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-253",
@@ -10222,7 +11022,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Yogurt Migurt"
+      "search_query": "Yogurt Migurt",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-254",
@@ -10262,7 +11065,10 @@
       "icono": "🧀",
       "destino": "pos",
       "activo": true,
-      "search_query": "Yogurt 1 litro"
+      "search_query": "Yogurt 1 litro",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-255",
@@ -10302,7 +11108,10 @@
       "icono": "🍦",
       "destino": "pos",
       "activo": true,
-      "search_query": "Paleta helado"
+      "search_query": "Paleta helado",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-256",
@@ -10342,7 +11151,10 @@
       "icono": "🍦",
       "destino": "pos",
       "activo": true,
-      "search_query": "Helado Magnum barra chocolate"
+      "search_query": "Helado Magnum barra chocolate",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-257",
@@ -10382,7 +11194,10 @@
       "icono": "🍦",
       "destino": "pos",
       "activo": true,
-      "search_query": "Helado cono barquilla"
+      "search_query": "Helado cono barquilla",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "QR_INTERNO",
+      "barcode_estado": "INTERNO_POS"
     },
     {
       "id": "VIV-258",
@@ -10422,7 +11237,10 @@
       "icono": "🍦",
       "destino": "pos",
       "activo": true,
-      "search_query": "Helado vasito vainilla chocolate"
+      "search_query": "Helado vasito vainilla chocolate",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-259",
@@ -10462,7 +11280,10 @@
       "icono": "🍦",
       "destino": "pos",
       "activo": true,
-      "search_query": "Helado vasito fresa"
+      "search_query": "Helado vasito fresa",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-260",
@@ -10502,7 +11323,10 @@
       "icono": "🍦",
       "destino": "pos",
       "activo": true,
-      "search_query": "Tina helado 1 litro"
+      "search_query": "Tina helado 1 litro",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-261",
@@ -10542,7 +11366,10 @@
       "icono": "🍦",
       "destino": "pos",
       "activo": true,
-      "search_query": "Tina helado familiar"
+      "search_query": "Tina helado familiar",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-262",
@@ -10582,7 +11409,10 @@
       "icono": "🍦",
       "destino": "pos",
       "activo": true,
-      "search_query": "Bolsa de hielo"
+      "search_query": "Bolsa de hielo",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-263",
@@ -10622,7 +11452,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Detergente Las Llaves"
+      "search_query": "Detergente Las Llaves",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-264",
@@ -10662,7 +11495,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Detergente Las Llaves 900g"
+      "search_query": "Detergente Las Llaves 900g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-265",
@@ -10702,7 +11538,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Detergente Las Llaves 2kg"
+      "search_query": "Detergente Las Llaves 2kg",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-266",
@@ -10742,7 +11581,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Detergente Ace"
+      "search_query": "Detergente Ace",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-267",
@@ -10782,7 +11624,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Detergente Ace 900g"
+      "search_query": "Detergente Ace 900g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-268",
@@ -10822,7 +11667,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Detergente Ariel"
+      "search_query": "Detergente Ariel",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-269",
@@ -10862,7 +11710,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Detergente Ariel 900g"
+      "search_query": "Detergente Ariel 900g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-270",
@@ -10902,7 +11753,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Detergente Rindex"
+      "search_query": "Detergente Rindex",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-271",
@@ -10942,7 +11796,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Detergente Bold"
+      "search_query": "Detergente Bold",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-272",
@@ -10982,7 +11839,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Suavitel 1L"
+      "search_query": "Suavitel 1L",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-273",
@@ -11022,7 +11882,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Downy suavizante"
+      "search_query": "Downy suavizante",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-274",
@@ -11062,7 +11925,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Detergente liquido Las Llaves"
+      "search_query": "Detergente liquido Las Llaves",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-275",
@@ -11102,7 +11968,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jabon Las Llaves azul"
+      "search_query": "Jabon Las Llaves azul",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-276",
@@ -11142,7 +12011,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jabon Las Llaves blanco"
+      "search_query": "Jabon Las Llaves blanco",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-277",
@@ -11182,7 +12054,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Axion crema lavaplatos"
+      "search_query": "Axion crema lavaplatos",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-278",
@@ -11222,15 +12097,18 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Axion crema 500g"
+      "search_query": "Axion crema 500g",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-279",
       "sku_interno": "VIV-F08-017",
       "sku": "VIV-F08-017",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7509546670591",
+      "codigoBarras": "7509546670591",
+      "barcode": "7509546670591",
       "codigo_qr": "VIASA|SKU:VIV-F08-017",
       "nombre": "Lavaplatos Líquido Axion / Brisol 500ml",
       "marca": "Axion",
@@ -11262,7 +12140,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Axion liquido lavaplatos"
+      "search_query": "Axion liquido lavaplatos",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-280",
@@ -11302,7 +12183,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Clorox 1L"
+      "search_query": "Clorox 1L",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-281",
@@ -11342,7 +12226,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Cloro Nevex 1L"
+      "search_query": "Cloro Nevex 1L",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-282",
@@ -11382,7 +12269,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Mistolin Lavanda"
+      "search_query": "Mistolin Lavanda",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-283",
@@ -11422,7 +12312,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Fabuloso limpiador"
+      "search_query": "Fabuloso limpiador",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-284",
@@ -11462,7 +12355,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Papel higienico Rosal"
+      "search_query": "Papel higienico Rosal",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-285",
@@ -11502,7 +12398,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Papel higienico Rosal 4 rollos"
+      "search_query": "Papel higienico Rosal 4 rollos",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-286",
@@ -11542,7 +12441,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Servilletas Rosal"
+      "search_query": "Servilletas Rosal",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-287",
@@ -11582,7 +12484,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Toalla cocina papel"
+      "search_query": "Toalla cocina papel",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-288",
@@ -11622,7 +12527,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Glade aerosol"
+      "search_query": "Glade aerosol",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-289",
@@ -11662,7 +12570,10 @@
       "icono": "🧴",
       "destino": "pos",
       "activo": true,
-      "search_query": "Raid insecticida aerosol"
+      "search_query": "Raid insecticida aerosol",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-290",
@@ -11702,7 +12613,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jabon Protex"
+      "search_query": "Jabon Protex",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-291",
@@ -11742,7 +12656,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jabon Palmolive"
+      "search_query": "Jabon Palmolive",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-292",
@@ -11782,7 +12699,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jabon Dove"
+      "search_query": "Jabon Dove",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-293",
@@ -11822,7 +12742,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Jabon de tocador Las Llaves"
+      "search_query": "Jabon de tocador Las Llaves",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-294",
@@ -11862,7 +12785,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Colgate Triple Accion 75ml"
+      "search_query": "Colgate Triple Accion 75ml",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-295",
@@ -11902,7 +12828,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Colgate Triple Accion 150ml"
+      "search_query": "Colgate Triple Accion 150ml",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-296",
@@ -11942,7 +12871,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Crema dental Alident"
+      "search_query": "Crema dental Alident",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-297",
@@ -11982,7 +12914,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Rexona Roll-on"
+      "search_query": "Rexona Roll-on",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-298",
@@ -12022,7 +12957,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Lady Speed Stick"
+      "search_query": "Lady Speed Stick",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-299",
@@ -12062,7 +13000,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Dove desodorante roll-on"
+      "search_query": "Dove desodorante roll-on",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-300",
@@ -12102,7 +13043,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Old Spice deodorant"
+      "search_query": "Old Spice deodorant",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-301",
@@ -12142,7 +13086,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Desodorante sobre"
+      "search_query": "Desodorante sobre",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-302",
@@ -12182,7 +13129,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pantene shampoo"
+      "search_query": "Pantene shampoo",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-303",
@@ -12222,7 +13172,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Pantene Pro-V 400ml"
+      "search_query": "Pantene Pro-V 400ml",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-304",
@@ -12262,7 +13215,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Head and Shoulders"
+      "search_query": "Head and Shoulders",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-305",
@@ -12302,15 +13258,18 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Head and Shoulders 375ml"
+      "search_query": "Head and Shoulders 375ml",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-306",
       "sku_interno": "VIV-F09-017",
       "sku": "VIV-F09-017",
-      "codigo_barras": "",
-      "codigoBarras": "",
-      "barcode": "",
+      "codigo_barras": "7506306237315",
+      "codigoBarras": "7506306237315",
+      "barcode": "7506306237315",
       "codigo_qr": "VIASA|SKU:VIV-F09-017",
       "nombre": "Champú Sedal Ceramidas Frasco 340ml",
       "marca": "Sedal",
@@ -12342,7 +13301,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Shampoo Sedal"
+      "search_query": "Shampoo Sedal",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "EAN13",
+      "barcode_estado": "VERIFICADO_FABRICA"
     },
     {
       "id": "VIV-307",
@@ -12382,7 +13344,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Nivea Body Lotion"
+      "search_query": "Nivea Body Lotion",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-308",
@@ -12422,7 +13387,10 @@
       "icono": "🧼",
       "destino": "pos",
       "activo": true,
-      "search_query": "Toallas sanitarias Nosotras"
+      "search_query": "Toallas sanitarias Nosotras",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     },
     {
       "id": "VIV-309",
@@ -12462,7 +13430,10 @@
       "icono": "🐾",
       "destino": "pos",
       "activo": true,
-      "search_query": "Don Kat alimento gatos"
+      "search_query": "Don Kat alimento gatos",
+      "codigos_barras_alternativos": [],
+      "barcode_formato": "CODE128",
+      "barcode_estado": "PENDIENTE_FISICO"
     }
   ]
 };

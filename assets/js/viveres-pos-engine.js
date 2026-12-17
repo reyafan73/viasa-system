@@ -31,6 +31,36 @@
         heladeria: 'Heladería'
     };
 
+    function validarGS1(code) {
+        const s = String(code || '').trim();
+        if (!/^(?:\d{8}|\d{12}|\d{13})$/.test(s)) return false;
+        const digits = s.split('').map(Number);
+        const check = digits.pop();
+        let sum = 0;
+        for (let i = 0; i < digits.length; i++) {
+            const posFromRight = digits.length - i;
+            sum += digits[i] * (posFromRight % 2 === 1 ? 3 : 1);
+        }
+        return ((10 - (sum % 10)) % 10) === check;
+    }
+
+    function detectarFormatoGS1(code) {
+        const s = String(code || '').trim();
+        if (/^\d{13}$/.test(s)) return 'EAN13';
+        if (/^\d{12}$/.test(s)) return 'UPCA';
+        if (/^\d{8}$/.test(s)) return 'EAN8';
+        return 'CODE128';
+    }
+
+    function esCodigoFicticio(code) {
+        const s = String(code || '').trim();
+        if (!s) return false;
+        if (/^759311631/i.test(s) || /^759123400/i.test(s) || /^7598000/i.test(s) || /^75910010020/i.test(s) || /^759\d{4}$/.test(s)) {
+            return true;
+        }
+        return !validarGS1(s);
+    }
+
     function resolverOrigenProducto(p) {
         if (!p) return 'panaderia';
         const o = String(p.origen || '').toLowerCase().trim();
@@ -40,15 +70,22 @@
         const fam = String(p.familia_id || '').toLowerCase();
         const nom = String(p.nombre || '').toLowerCase();
 
+        // Respetar selección manual explícita del usuario en cualquiera de las 6 secciones
         if (p.origen_manual === true && ['panaderia', 'cafetin', 'viveres', 'charcuteria', 'pasteleria', 'heladeria'].includes(o)) {
             return o;
         }
+
+        // 1. Charcutería (Quesos, jamones, embutidos, huevos, masas refrigeradas, yogurt)
         if (o === 'charcuteria' || cat === 'cat_charcuteria' || fam === 'fam_charcuteria_refrigerados' || sku.startsWith('VIV-F06-')) {
             return 'charcuteria';
         }
+
+        // 2. Heladería (Paletas, barras, conos, vasitos, tinas, hielo)
         if (o === 'heladeria' || cat === 'cat_heladeria' || fam === 'fam_heladeria_congelados' || sku.startsWith('VIV-F07-')) {
             return 'heladeria';
         }
+
+        // 3. Pastelería (Tortas, postres, galletería propia, catalinas)
         if (
             o === 'pasteleria' ||
             cat === 'cat_pasteleria' ||
@@ -59,6 +96,8 @@
         ) {
             return 'pasteleria';
         }
+
+        // 4. Cafetín
         if (
             o === 'cafetin' ||
             String(p.destino || '').toLowerCase() === 'cafetin' ||
@@ -68,12 +107,16 @@
         ) {
             return 'cafetin';
         }
+
+        // 5. Víveres y Abarrotes
         if (sku.startsWith('VIV-') || id.startsWith('VIV-') || Boolean(p.familia_id) || o === 'viveres') {
             return 'viveres';
         }
         if (cat === 'cat_viveres' && id !== 'PRD-013' && !p.produccionPropia) {
             return 'viveres';
         }
+
+        // 6. Panadería / Producción Propia
         return 'panaderia';
     }
 
@@ -160,6 +203,24 @@
                 if (p.imagen && String(p.imagen).startsWith('data:image/')) {
                     if (p.imagen_url) p.imagen = p.imagen_url;
                 }
+                // Purgar códigos ficticios / RIF / 7 dígitos en memoria e IndexedDB
+                const rawBc = String(p.codigo_barras || p.codigoBarras || p.barcode || '').trim();
+                if (rawBc && esCodigoFicticio(rawBc)) {
+                    p.codigo_barras = '';
+                    p.codigoBarras = '';
+                    p.barcode = '';
+                    healedExisting++;
+                }
+                if (Array.isArray(p.codigos_barras_alternativos)) {
+                    p.codigos_barras_alternativos = p.codigos_barras_alternativos.filter(c => c && !esCodigoFicticio(c));
+                } else {
+                    p.codigos_barras_alternativos = [];
+                }
+                const cleanBcNow = String(p.codigo_barras || p.codigoBarras || p.barcode || '').trim();
+                if (!cleanBcNow && !p.barcode_estado) {
+                    p.barcode_estado = (['panaderia', 'pasteleria', 'cafetin'].includes(p.origen) && p.id !== 'PRD-012') ? 'INTERNO_POS' : 'PENDIENTE_FISICO';
+                    p.barcode_formato = p.barcode_estado === 'INTERNO_POS' ? 'QR_INTERNO' : 'CODE128';
+                }
             });
 
             const bySku = new Map();
@@ -240,6 +301,41 @@
                         }
                     });
                     if (!cur.origen_manual && cur.origen !== sItem.origen) { cur.origen = sItem.origen; cur.categoria = sItem.categoria; mod = true; }
+                    // Sincronizar códigos de barras reales GS1 verificados (sin sobreescribir un código válido escaneado manualmente)
+                    const curMainBc = String(cur.codigo_barras || cur.codigoBarras || cur.barcode || '').trim();
+                    const seedMainBc = String(sItem.codigo_barras || '').trim();
+                    if (!curMainBc && seedMainBc && validarGS1(seedMainBc)) {
+                        cur.codigo_barras = seedMainBc;
+                        cur.codigoBarras = seedMainBc;
+                        cur.barcode = seedMainBc;
+                        cur.barcode_formato = sItem.barcode_formato || detectarFormatoGS1(seedMainBc);
+                        cur.barcode_estado = 'VERIFICADO_FABRICA';
+                        mod = true;
+                    }
+                    const seedAlts = Array.isArray(sItem.codigos_barras_alternativos) ? sItem.codigos_barras_alternativos : [];
+                    if (seedAlts.length > 0) {
+                        const existingAlts = new Set(Array.isArray(cur.codigos_barras_alternativos) ? cur.codigos_barras_alternativos : []);
+                        let altAdded = false;
+                        for (const ac of seedAlts) {
+                            if (ac && !existingAlts.has(ac) && ac !== (cur.codigo_barras || '')) {
+                                existingAlts.add(ac);
+                                altAdded = true;
+                            }
+                        }
+                        if (altAdded) {
+                            cur.codigos_barras_alternativos = Array.from(existingAlts);
+                            mod = true;
+                        }
+                    }
+                    if (!cur.barcode_estado && sItem.barcode_estado) {
+                        cur.barcode_estado = sItem.barcode_estado;
+                        cur.barcode_formato = sItem.barcode_formato || 'CODE128';
+                        mod = true;
+                    }
+                    if (sItem.barcode_url && cur.barcode_url !== sItem.barcode_url) {
+                        cur.barcode_url = sItem.barcode_url;
+                        mod = true;
+                    }
                     if (cur.media_storage !== 'cloud') { cur.media_storage = 'cloud'; mod = true; }
                     if (mod) updated++;
                 }

@@ -36,7 +36,7 @@
     <link rel="shortcut icon" type="image/png" href="assets/icons/favicon-32x32.png">
 
     <!-- Estilos Principales -->
-    <link rel="stylesheet" href="assets/css/main.css?v=4.28.0">
+    <link rel="stylesheet" href="assets/css/main.css?v=4.29.0">
 </head>
 <body>
 
@@ -6576,7 +6576,7 @@
 
     <script src="assets/js/storage-engine.js?v=4.23.0"></script>
     <script src="assets/js/viasa-media-storage-service.js?v=4.23.0"></script>
-    <script src="assets/js/database.js?v=4.23.0"></script>
+    <script src="assets/js/database.js?v=4.29.0"></script>
     <script src="assets/js/barcode-qr-engine.js"></script>
     <script src="assets/js/driver-fiscal-multi.js"></script>
     <!-- ============================================================== -->
@@ -7581,8 +7581,9 @@
                             <!-- Código de Barras y QR -->
                             <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #EFEAE0;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 6px;">
-                                    <label style="font-size: 12px; color: #0F2537; font-weight: 700;">
-                                        <i class="fa-solid fa-barcode"></i> Código de Barras (Opcional, permite múltiples vacíos):
+                                    <label style="font-size: 12px; color: #0F2537; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                        <span><i class="fa-solid fa-barcode"></i> Código de Barras (Opcional, permite múltiples vacíos):</span>
+                                        <span id="pos-prod-barcode-estado-badge" style="font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #F5F2EB; color: #5C4D44; border: 1px solid #D6CCB8;"></span>
                                     </label>
                                     <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                         <button type="button" onclick="ViasaApp.vincularCodigoBarrasModalPOS()" style="font-size: 0.74rem; padding: 5px 10px; border-radius: 6px; border: 1.5px solid #0F2537; background: #0F2537; color: #FFFFFF; font-weight: 700; cursor: pointer;">
@@ -7599,8 +7600,9 @@
                                 <div style="display: grid; grid-template-columns: 1.4fr 1.6fr; gap: 12px; align-items: center;">
                                     <div>
                                         <input type="text" id="pos-prod-barcode" class="pos-search-input" placeholder="Escanear código físico o dejar vacío" oninput="ViasaApp.actualizarPrevisualizacionCodigoFormularioPOS(this.value)" style="width: 100%; height: 40px; box-sizing: border-box; font-family: monospace; font-size: 0.95rem; font-weight: 800; color: #0F2537; background: #FDFBF7; border: 1.5px solid #0F2537; border-radius: 8px; padding: 0 10px;">
+                                        <input type="text" id="pos-prod-barcodes-alt" class="pos-search-input" placeholder="Códigos alternativos (separados por coma, ej. 719503030123)" style="width: 100%; height: 34px; box-sizing: border-box; margin-top: 6px; font-family: monospace; font-size: 0.82rem; font-weight: 700; color: #2C180E; background: #FFFFFF; border: 1px solid #C8B89E; border-radius: 7px; padding: 0 10px;">
                                         <span style="font-size: 0.72rem; color: #5C4D44; display: block; margin-top: 3px;">
-                                            Compatible con pistolas láser USB/Bluetooth, cámara y lectores QR.
+                                            Compatible con EAN-13, EAN-8, UPC-A, pistolas láser USB y lotes con códigos alternativos.
                                         </span>
                                     </div>
                                     <div id="pos-form-code-preview" style="background: #FFFFFF; padding: 6px 12px; border-radius: 8px; display: flex; align-items: center; justify-content: space-around; gap: 8px; min-height: 50px; border: 1px solid #D6CCB8;">
@@ -8357,14 +8359,14 @@
     <script src="assets/js/cloud-data-sync-engine.js?v=4.26.0"></script>
     <script src="assets/js/supabase-cloud.js"></script>
     <script src="assets/js/auth.js"></script>
-    <script src="data/viveres_nueva_viasa_seed.js?v=4.26.0"></script>
-    <script src="assets/js/viveres-pos-engine.js?v=4.26.0"></script>
+    <script src="data/viveres_nueva_viasa_seed.js?v=4.29.0"></script>
+    <script src="assets/js/viveres-pos-engine.js?v=4.29.0"></script>
     <script src="assets/js/vendor/jsqr.min.js?v=4.26.0"></script>
     <script src="assets/vendor/zxing/zxing-js.min.js?v=4.28.0"></script>
     <script src="assets/vendor/zxing/zxing-wasm-reader.iife.js?v=4.28.0"></script>
-    <script src="assets/js/pos-vision-engine.js?v=4.28.0"></script>
+    <script src="assets/js/pos-vision-engine.js?v=4.29.0"></script>
     <script src="assets/js/global-save-engine.js?v=4.23.0"></script>
-    <script src="assets/js/app.js?v=4.26.0"></script>
+    <script src="assets/js/app.js?v=4.29.0"></script>
     <script src="assets/js/provider-categories-engine.js?v=4.23.0"></script>
     <script src="assets/js/provider-payment-methods-engine.js?v=4.23.0"></script>
     <script src="assets/js/client-payment-methods-engine.js?v=4.23.0"></script>

@@ -11,7 +11,7 @@
  *  5. Control de Versiones -> skipWaiting + clientsClaim + NotificaciÃ³n Interactiva
  */
 
-const SW_VERSION = '4.28.0';
+const SW_VERSION = '4.29.0';
 const STATIC_CACHE = `viasa-static-v${SW_VERSION}`;
 const DYNAMIC_CACHE = `viasa-dynamic-v${SW_VERSION}`;
 const MEDIA_CACHE = `viasa-media-v${SW_VERSION}`;
@@ -44,10 +44,10 @@ const APP_SHELL_ASSETS = [
     './assets/js/productos-nueva-viasa-engine.js',
     './assets/js/productos-nueva-viasa-engine.js?v=4.23.0',
     './data/viveres_nueva_viasa_seed.js',
-    './data/viveres_nueva_viasa_seed.js?v=4.26.0',
+    './data/viveres_nueva_viasa_seed.js?v=4.29.0',
     './data/vision_index.json',
     './assets/js/viveres-pos-engine.js',
-    './assets/js/viveres-pos-engine.js?v=4.26.0',
+    './assets/js/viveres-pos-engine.js?v=4.29.0',
     './assets/js/vendor/jsqr.min.js',
     './assets/js/vendor/jsqr.min.js?v=4.26.0',
     './assets/vendor/zxing/zxing-js.min.js',
@@ -56,7 +56,7 @@ const APP_SHELL_ASSETS = [
     './assets/vendor/zxing/zxing-wasm-reader.iife.js?v=4.28.0',
     './assets/vendor/zxing/zxing_reader.wasm',
     './assets/js/pos-vision-engine.js',
-    './assets/js/pos-vision-engine.js?v=4.28.0',
+    './assets/js/pos-vision-engine.js?v=4.29.0',
     './assets/js/carnets-personal-engine.js?v=4.23.0',
     './assets/js/cloud-data-sync-engine.js',
     './assets/js/cloud-data-sync-engine.js?v=4.23.0',

@@ -4042,7 +4042,8 @@
                     String(p?.codigo_qr || '').toLowerCase().includes(q) ||
                     String(p?.sku || '').toLowerCase().includes(q) ||
                     String(p?.sku_interno || '').toLowerCase().includes(q) ||
-                    String(p?.codigoSKU || '').toLowerCase().includes(q)
+                    String(p?.codigoSKU || '').toLowerCase().includes(q) ||
+                    this._coincideCodigoProductoPOS(p, q)
                 );
             }
 
@@ -4720,6 +4721,49 @@
         // MÓDULO PUNTO DE VENTA: GESTIÓN RÁPIDA DE PRODUCTOS Y RUBROS (CATEGORÍAS)
         // ====================================================================
 
+        _resolverEstadoBadgeCodigoPOS(p, codigoVal = '') {
+            const estado = p?.barcode_estado || (String(codigoVal || '').trim() ? 'VERIFICADO_FABRICA' : ((['panaderia', 'pasteleria', 'cafetin'].includes(p?.origen) && p?.id !== 'PRD-012') ? 'INTERNO_POS' : 'PENDIENTE_FISICO'));
+            if (estado === 'VERIFICADO_FABRICA') {
+                return { text: '✓ Verificado Fábrica', bg: '#DCFCE7', color: '#15803D', border: '#86EFAC' };
+            }
+            if (estado === 'INTERNO_POS') {
+                return { text: '🏷️ Interno POS', bg: '#F5F2EB', color: '#2C180E', border: '#D6CCB8' };
+            }
+            return { text: '⏳ Pendiente Escaneo Físico', bg: '#FEF3C7', color: '#92400E', border: '#F59E0B' };
+        },
+
+        _aplicarBadgeEstadoCodigoModal(p, codigoVal = '') {
+            const badgeEl = document.getElementById('pos-prod-barcode-estado-badge');
+            if (!badgeEl) return;
+            const info = this._resolverEstadoBadgeCodigoPOS(p, codigoVal);
+            badgeEl.textContent = info.text;
+            badgeEl.style.background = info.bg;
+            badgeEl.style.color = info.color;
+            badgeEl.style.borderColor = info.border;
+        },
+
+        _coincideCodigoProductoPOS(p, rawQuery) {
+            if (window.ViasaPosVisionEngine && typeof window.ViasaPosVisionEngine.coincideCodigoProducto === 'function') {
+                return window.ViasaPosVisionEngine.coincideCodigoProducto(p, rawQuery);
+            }
+            if (!p || !rawQuery) return false;
+            const qCompact = String(rawQuery || '').trim().replace(/[\s-]+/g, '');
+            const qLow = String(rawQuery || '').trim().toLowerCase();
+            const isNum = /^\d+$/.test(qCompact);
+            const cleanDigits = isNum ? qCompact.replace(/^0+/, '') : '';
+            const pool = [p.codigoBarras, p.barcode, p.codigo_barras];
+            if (Array.isArray(p.codigos_barras_alternativos)) pool.push(...p.codigos_barras_alternativos);
+            for (const cRaw of pool) {
+                const c = String(cRaw || '').trim().replace(/[\s-]+/g, '');
+                if (!c) continue;
+                if (c === qCompact || c.toLowerCase() === qLow) return true;
+                if (isNum && /^\d+$/.test(c) && (c.length === 12 || c.length === 13) && (qCompact.length === 12 || qCompact.length === 13)) {
+                    if (c.replace(/^0+/, '') === cleanDigits) return true;
+                }
+            }
+            return false;
+        },
+
         abrirModalPOSAgregarProductoRubro(tab = 'producto', productoId = null, nuevoCodigo = null) {
             const modal = document.getElementById('modal-pos-agregar-producto-rubro');
             if (!modal) return;
@@ -4773,6 +4817,11 @@
 
                         const barcodeInput = document.getElementById('pos-prod-barcode');
                         if (barcodeInput) barcodeInput.value = codExistente;
+                        const altsInput = document.getElementById('pos-prod-barcodes-alt');
+                        if (altsInput) {
+                            altsInput.value = Array.isArray(p.codigos_barras_alternativos) ? p.codigos_barras_alternativos.join(', ') : '';
+                        }
+                        this._aplicarBadgeEstadoCodigoModal(p, codExistente);
                         this.actualizarPrevisualizacionCodigoFormularioPOS(codExistente || p.sku_interno || p.sku || '');
 
                         const elNom = document.getElementById('pos-prod-nombre');
@@ -4847,6 +4896,8 @@
                     if (elSku) elSku.value = isVivMode ? `VIV-NEW-${String(proximoNum).padStart(3, '0')}` : `PRD-${String(proximoNum).padStart(3, '0')}`;
                     
                     const barcodeInput = document.getElementById('pos-prod-barcode');
+                    const altsInput = document.getElementById('pos-prod-barcodes-alt');
+                    if (altsInput) altsInput.value = '';
                     let codeParaAsignar = '';
                     if (nuevoCodigo) {
                         codeParaAsignar = typeof nuevoCodigo === 'object' && nuevoCodigo !== null ? (nuevoCodigo.ean13 || nuevoCodigo.codigo || '') : String(nuevoCodigo);
@@ -4859,6 +4910,7 @@
                     } else {
                         if (barcodeInput) barcodeInput.value = '';
                     }
+                    this._aplicarBadgeEstadoCodigoModal({ origen: isVivMode ? 'viveres' : 'panaderia' }, codeParaAsignar);
                     this.actualizarPrevisualizacionCodigoFormularioPOS(codeParaAsignar || (elSku ? elSku.value : ''));
 
                     const elNom = document.getElementById('pos-prod-nombre');
@@ -5145,7 +5197,13 @@
 
             const editId = (document.getElementById('pos-prod-id')?.value || '').trim();
             const sku = (document.getElementById('pos-prod-sku')?.value || '').trim();
-            const barcodeVal = (document.getElementById('pos-prod-barcode')?.value || '').trim();
+            const barcodeVal = (document.getElementById('pos-prod-barcode')?.value || '').trim().replace(/[\s-]+/g, '');
+            const rawAlts = (document.getElementById('pos-prod-barcodes-alt')?.value || '').trim();
+            const altsList = Array.from(new Set(
+                rawAlts.split(/[,\n;]+/)
+                    .map(s => s.trim().replace(/[\s-]+/g, ''))
+                    .filter(c => c && c !== barcodeVal)
+            ));
             const nombre = (document.getElementById('pos-prod-nombre')?.value || '').trim();
             const categoria = document.getElementById('pos-prod-categoria')?.value || 'cat_viveres';
             const origenVal = document.getElementById('pos-prod-origen')?.value || (categoria === 'cat_viveres' ? 'viveres' : 'panaderia');
@@ -5208,6 +5266,15 @@
                 } catch (_) {}
             }
 
+            const isArtisanal = ['panaderia', 'pasteleria', 'cafetin'].includes(origenVal) && id !== 'PRD-012';
+            const isValidGs1Main = window.ViasaPosVisionEngine?.validarGS1 ? window.ViasaPosVisionEngine.validarGS1(barcodeVal) : /^(?:\d{8}|\d{12}|\d{13})$/.test(barcodeVal);
+            const barcodeFormato = barcodeVal
+                ? (window.ViasaPosVisionEngine?.detectarFormatoCodigo ? window.ViasaPosVisionEngine.detectarFormatoCodigo(barcodeVal) : 'EAN13')
+                : (isArtisanal ? 'QR_INTERNO' : 'CODE128');
+            const barcodeEstado = barcodeVal
+                ? (isValidGs1Main ? 'VERIFICADO_FABRICA' : 'INTERNO_POS')
+                : (isArtisanal ? 'INTERNO_POS' : 'PENDIENTE_FISICO');
+
             const prodObj = {
                 id: id,
                 sku: skuFinal,
@@ -5215,6 +5282,9 @@
                 codigoBarras: barcodeVal,
                 codigo_barras: barcodeVal,
                 barcode: barcodeVal,
+                codigos_barras_alternativos: altsList,
+                barcode_formato: barcodeFormato,
+                barcode_estado: barcodeEstado,
                 codigo_qr: `VIASA|SKU:${skuFinal}`,
                 nombre: nombre,
                 marca: marcaVal,
@@ -6168,27 +6238,18 @@
             }
 
             const qLower = query.toLowerCase();
-            const cleanDigits = query.replace(/^0+/, '');
 
             let found = this.productos.find(p => {
-                const b1 = (p.codigoBarras || '').trim();
-                const b2 = (p.barcode || '').trim();
-                const b3 = (p.codigo_barras || '').trim();
                 const s = (p.sku || '').trim().toLowerCase();
                 const si = (p.sku_interno || '').trim().toLowerCase();
                 const qr = (p.codigo_qr || '').trim().toLowerCase();
                 const pid = (p.id || '').trim().toLowerCase();
 
-                return (b1 && b1 === query) ||
-                       (b2 && b2 === query) ||
-                       (b3 && b3 === query) ||
-                       (s && s === qLower) ||
+                return (s && s === qLower) ||
                        (si && si === qLower) ||
                        (qr && qr === qLower) ||
                        pid === qLower ||
-                       (cleanDigits && b1 && b1.replace(/^0+/, '') === cleanDigits) ||
-                       (cleanDigits && b2 && b2.replace(/^0+/, '') === cleanDigits) ||
-                       (cleanDigits && b3 && b3.replace(/^0+/, '') === cleanDigits);
+                       this._coincideCodigoProductoPOS(p, query);
             });
 
             // Si no está en this.productos, buscar en motor de Productos Nueva Viasa

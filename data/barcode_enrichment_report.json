@@ -1,0 +1,326 @@
+{
+  "generadoEn": "2026-12-17T19:37:33.552Z",
+  "stats": {
+    "totalSeedSkus": 309,
+    "verificadoFabricaDiccionario": 17,
+    "verificadoFabricaApi": 30,
+    "verificadoFabricaTotal": 47,
+    "internoPos": 14,
+    "pendienteFisico": 248,
+    "codigosAlternativosTotal": 29,
+    "svgsRegenerados": 334,
+    "ficticiosPurgadosStores": 92,
+    "gs1InvalidsPostAudit": 0,
+    "duplicadosPostAudit": 0
+  },
+  "muestrasApiOpenFacts": [
+    {
+      "sku": "VIV-F01-004",
+      "nombre": "Margarina Nelly con Sal 250g",
+      "marca": "Nelly",
+      "presentacion": "250g",
+      "codigo": "75971816",
+      "formato": "EAN8",
+      "alternativos": []
+    },
+    {
+      "sku": "VIV-F01-039",
+      "nombre": "Salsa para Pasta / Napolitana Frasco Grande 680g",
+      "marca": "Barilla",
+      "presentacion": "Frasco 680g",
+      "codigo": "0706010112923",
+      "formato": "EAN13",
+      "alternativos": [
+        "0706010112961",
+        "0076808003031"
+      ]
+    },
+    {
+      "sku": "VIV-F01-043",
+      "nombre": "Mostaza Fritz Tradicional 250g",
+      "marca": "Fritz",
+      "presentacion": "250g",
+      "codigo": "7591902001224",
+      "formato": "EAN13",
+      "alternativos": []
+    },
+    {
+      "sku": "VIV-F01-052",
+      "nombre": "Salsa de Soya Iberia 150ml",
+      "marca": "Iberia",
+      "presentacion": "150ml",
+      "codigo": "7591221271117",
+      "formato": "EAN13",
+      "alternativos": []
+    },
+    {
+      "sku": "VIV-F01-053",
+      "nombre": "Salsa de Ajo Iberia 150ml",
+      "marca": "Iberia",
+      "presentacion": "150ml",
+      "codigo": "7591221271124",
+      "formato": "EAN13",
+      "alternativos": []
+    },
+    {
+      "sku": "VIV-F02-017",
+      "nombre": "Leche Condensada Nestlé La Lechera Lata 397g",
+      "marca": "Nestlé",
+      "presentacion": "397g Lata",
+      "codigo": "7506475104722",
+      "formato": "EAN13",
+      "alternativos": [
+        "7501058617873",
+        "7702024046554"
+      ]
+    },
+    {
+      "sku": "VIV-F02-022",
+      "nombre": "Achocolatado Nestlé Nesquik 400g",
+      "marca": "Nesquik",
+      "presentacion": "400g",
+      "codigo": "5900862520683",
+      "formato": "EAN13",
+      "alternativos": [
+        "7613039243329",
+        "7613038247021"
+      ]
+    },
+    {
+      "sku": "VIV-F02-028",
+      "nombre": "Cereal Kellogg's Zucaritas 300g",
+      "marca": "Kelloggs",
+      "presentacion": "300g",
+      "codigo": "7501008041031",
+      "formato": "EAN13",
+      "alternativos": [
+        "7501008042946"
+      ]
+    },
+    {
+      "sku": "VIV-F02-042",
+      "nombre": "Café Molido Flor de Arauca 200g",
+      "marca": "Flor de Arauca",
+      "presentacion": "200g",
+      "codigo": "7596540000455",
+      "formato": "EAN13",
+      "alternativos": []
+    },
+    {
+      "sku": "VIV-F02-048",
+      "nombre": "Azúcar Refinada Montalbán 1 Kg",
+      "marca": "Montalbán",
+      "presentacion": "1 Kg",
+      "codigo": "7591357020108",
+      "formato": "EAN13",
+      "alternativos": [
+        "7591357000261",
+        "7591357000353"
+      ]
+    },
+    {
+      "sku": "VIV-F03-011",
+      "nombre": "Harina de Trigo Blancaflor Leudante 1 Kg",
+      "marca": "Blancaflor",
+      "presentacion": "1 Kg",
+      "codigo": "7591123080022",
+      "formato": "EAN13",
+      "alternativos": [
+        "7790070507228",
+        "7792180134509",
+        "7790070506924"
+      ]
+    },
+    {
+      "sku": "VIV-F03-012",
+      "nombre": "Arroz Blanco Mary Tradicional 1 Kg",
+      "marca": "Mary",
+      "presentacion": "1 Kg",
+      "codigo": "7591473005362",
+      "formato": "EAN13",
+      "alternativos": []
+    },
+    {
+      "sku": "VIV-F03-013",
+      "nombre": "Arroz Blanco Mary Superior 1 Kg",
+      "marca": "Mary",
+      "presentacion": "1 Kg",
+      "codigo": "7591473005355",
+      "formato": "EAN13",
+      "alternativos": []
+    },
+    {
+      "sku": "VIV-F03-022",
+      "nombre": "Pasta Larga Mary Vermicelli 500g",
+      "marca": "Mary",
+      "presentacion": "500g",
+      "codigo": "7597417000424",
+      "formato": "EAN13",
+      "alternativos": []
+    },
+    {
+      "sku": "VIV-F03-032",
+      "nombre": "Aceite de Maíz Mazeite 1 L",
+      "marca": "Mazeite",
+      "presentacion": "1 Litro",
+      "codigo": "7591002000745",
+      "formato": "EAN13",
+      "alternativos": []
+    },
+    {
+      "sku": "VIV-F03-033",
+      "nombre": "Aceite Vegetal Vatel 1 L",
+      "marca": "Vatel",
+      "presentacion": "1 Litro",
+      "codigo": "7591049001903",
+      "formato": "EAN13",
+      "alternativos": []
+    },
+    {
+      "sku": "VIV-F04-016",
+      "nombre": "Refresco Pepsi Lata 355ml",
+      "marca": "Pepsi",
+      "presentacion": "355ml Lata",
+      "codigo": "0089646133099",
+      "formato": "EAN13",
+      "alternativos": []
+    },
+    {
+      "sku": "VIV-F04-017",
+      "nombre": "Refresco Pepsi PET 1.5 L",
+      "marca": "Pepsi",
+      "presentacion": "1.5 Litros",
+      "codigo": "5942204007681",
+      "formato": "EAN13",
+      "alternativos": [
+        "7791813828419",
+        "8600037998763",
+        "6507034311682"
+      ]
+    },
+    {
+      "sku": "VIV-F04-018",
+      "nombre": "Refresco Pepsi PET 2 L",
+      "marca": "Pepsi",
+      "presentacion": "2 Litros",
+      "codigo": "0677585001014",
+      "formato": "EAN13",
+      "alternativos": [
+        "7421600300247"
+      ]
+    },
+    {
+      "sku": "VIV-F04-020",
+      "nombre": "Refresco Frescolita Lata 355ml",
+      "marca": "Frescolita",
+      "presentacion": "355ml Lata",
+      "codigo": "0745314559355",
+      "formato": "EAN13",
+      "alternativos": []
+    },
+    {
+      "sku": "VIV-F04-046",
+      "nombre": "Bebida Hidratante Gatorade 500ml",
+      "marca": "Gatorade",
+      "presentacion": "500ml",
+      "codigo": "7501022016060",
+      "formato": "EAN13",
+      "alternativos": [
+        "8902080002320",
+        "7892840808174",
+        "8902080514045"
+      ]
+    },
+    {
+      "sku": "VIV-F04-048",
+      "nombre": "Bebida Energizante Red Bull 250ml",
+      "marca": "Red Bull",
+      "presentacion": "250ml Lata",
+      "codigo": "9002490220037",
+      "formato": "EAN13",
+      "alternativos": [
+        "9002490203658",
+        "9002490240875",
+        "9002490250270"
+      ]
+    },
+    {
+      "sku": "VIV-F04-049",
+      "nombre": "Bebida Energizante Monster Energy 473ml",
+      "marca": "Monster",
+      "presentacion": "473ml Lata",
+      "codigo": "0070847033929",
+      "formato": "EAN13",
+      "alternativos": [
+        "0708470220156",
+        "0708470220224",
+        "0708470222068"
+      ]
+    },
+    {
+      "sku": "VIV-F05-002",
+      "nombre": "Chocolate Savoy Cri Cri con Arroz Inflado 30g",
+      "marca": "Savoy",
+      "presentacion": "30g",
+      "codigo": "7591016851135",
+      "formato": "EAN13",
+      "alternativos": []
+    },
+    {
+      "sku": "VIV-F05-004",
+      "nombre": "Chocolate Savoy Carré Avellanas 100g",
+      "marca": "Savoy",
+      "presentacion": "100g",
+      "codigo": "7591016852101",
+      "formato": "EAN13",
+      "alternativos": []
+    },
+    {
+      "sku": "VIV-F05-019",
+      "nombre": "Galletas Club Social Original Paquete",
+      "marca": "Nabisco",
+      "presentacion": "26g Paquete",
+      "codigo": "7622201717537",
+      "formato": "EAN13",
+      "alternativos": []
+    },
+    {
+      "sku": "VIV-F05-022",
+      "nombre": "Galletas María Puig Tubo",
+      "marca": "Puig",
+      "presentacion": "170g Tubo",
+      "codigo": "7591082000291",
+      "formato": "EAN13",
+      "alternativos": []
+    },
+    {
+      "sku": "VIV-F05-023",
+      "nombre": "Galletas Soda Puig Paquete",
+      "marca": "Puig",
+      "presentacion": "Paquete",
+      "codigo": "7591082000048",
+      "formato": "EAN13",
+      "alternativos": [
+        "7591082007153"
+      ]
+    },
+    {
+      "sku": "VIV-F08-017",
+      "nombre": "Lavaplatos Líquido Axion / Brisol 500ml",
+      "marca": "Axion",
+      "presentacion": "500ml",
+      "codigo": "7509546670591",
+      "formato": "EAN13",
+      "alternativos": []
+    },
+    {
+      "sku": "VIV-F09-017",
+      "nombre": "Champú Sedal Ceramidas Frasco 340ml",
+      "marca": "Sedal",
+      "presentacion": "340ml Frasco",
+      "codigo": "7506306237315",
+      "formato": "EAN13",
+      "alternativos": []
+    }
+  ]
+}

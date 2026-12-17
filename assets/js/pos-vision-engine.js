@@ -1711,31 +1711,64 @@
             const q = this._normalizarCodigo(rawTrim);
             if (!q && !rawTrim) return null;
 
-            const qCompact = q.replace(/[\s-]+/g, '');
-            const rawCompact = rawTrim.replace(/[\s-]+/g, '');
-            const qLow = q.toLowerCase();
-            const rawLow = rawTrim.toLowerCase();
-            const cleanDigits = qCompact.replace(/^0+/, '');
+            return prods.find(p => this.coincideCodigoProducto(p, q) || (rawTrim !== q && this.coincideCodigoProducto(p, rawTrim))) || null;
+        },
 
-            return prods.find(p => {
-                if (!p) return false;
-                const b1 = String(p.codigoBarras || '').trim().replace(/[\s-]+/g, '');
-                const b2 = String(p.barcode || '').trim().replace(/[\s-]+/g, '');
-                const b3 = String(p.codigo_barras || '').trim().replace(/[\s-]+/g, '');
-                const s1 = String(p.sku || '').trim().toLowerCase();
-                const s2 = String(p.sku_interno || '').trim().toLowerCase();
-                const qr = String(p.codigo_qr || '').trim().toLowerCase();
-                const pid = String(p.id || '').trim().toLowerCase();
+        validarGS1(code) {
+            const s = String(code || '').trim();
+            if (!/^(?:\d{8}|\d{12}|\d{13})$/.test(s)) return false;
+            const digits = s.split('').map(Number);
+            const check = digits.pop();
+            let sum = 0;
+            for (let i = 0; i < digits.length; i++) {
+                const posFromRight = digits.length - i;
+                sum += digits[i] * (posFromRight % 2 === 1 ? 3 : 1);
+            }
+            return ((10 - (sum % 10)) % 10) === check;
+        },
 
-                return (b1 && (b1 === qCompact || b1 === rawCompact)) ||
-                       (b2 && (b2 === qCompact || b2 === rawCompact)) ||
-                       (b3 && (b3 === qCompact || b3 === rawCompact)) ||
-                       (s1 && (s1 === qLow || s1 === rawLow)) ||
-                       (s2 && (s2 === qLow || s2 === rawLow)) ||
-                       (qr && (qr === qLow || qr === rawLow)) ||
-                       (pid === qLow || pid === rawLow) ||
-                       (cleanDigits && ((b1 && b1.replace(/^0+/, '') === cleanDigits) || (b2 && b2.replace(/^0+/, '') === cleanDigits) || (b3 && b3.replace(/^0+/, '') === cleanDigits)));
-            }) || null;
+        detectarFormatoCodigo(code) {
+            const s = String(code || '').trim();
+            if (/^\d{13}$/.test(s)) return 'EAN13';
+            if (/^\d{12}$/.test(s)) return 'UPCA';
+            if (/^\d{8}$/.test(s)) return 'EAN8';
+            return 'CODE128';
+        },
+
+        coincideCodigoProducto(p, rawCode) {
+            if (!p || typeof p !== 'object') return false;
+            const raw = String(rawCode || '').trim();
+            if (!raw) return false;
+
+            const qCompact = raw.replace(/[\s-]+/g, '');
+            const qLow = raw.toLowerCase();
+            const isNumeric = /^\d+$/.test(qCompact);
+            const upcVariant = (isNumeric && qCompact.length === 12) ? `0${qCompact}` : '';
+            const eanToUpc = (isNumeric && qCompact.length === 13 && qCompact.startsWith('0')) ? qCompact.slice(1) : '';
+            const cleanDigits = isNumeric ? qCompact.replace(/^0+/, '') : '';
+
+            const s1 = String(p.sku || '').trim().toLowerCase();
+            const s2 = String(p.sku_interno || '').trim().toLowerCase();
+            const qr = String(p.codigo_qr || '').trim().toLowerCase();
+            const pid = String(p.id || '').trim().toLowerCase();
+            if (s1 === qLow || s2 === qLow || qr === qLow || pid === qLow) return true;
+
+            const codePool = [p.codigo_barras, p.codigoBarras, p.barcode];
+            if (Array.isArray(p.codigos_barras_alternativos)) {
+                codePool.push(...p.codigos_barras_alternativos);
+            }
+
+            for (const cand of codePool) {
+                const c = String(cand || '').trim().replace(/[\s-]+/g, '');
+                if (!c) continue;
+                if (c === qCompact || c.toLowerCase() === qLow) return true;
+                if (upcVariant && c === upcVariant) return true;
+                if (eanToUpc && c === eanToUpc) return true;
+                if (isNumeric && /^\d+$/.test(c) && (c.length === 12 || c.length === 13) && (qCompact.length === 12 || qCompact.length === 13)) {
+                    if (c.replace(/^0+/, '') === cleanDigits) return true;
+                }
+            }
+            return false;
         },
 
         procesarCodigoDetectado(rawCode, formatLabel = 'CB/QR') {
@@ -1829,37 +1862,88 @@
             const listEl = document.getElementById('viasa-sv-link-list');
             if (!listEl || !window.ViasaApp) return;
             const q = String(query || '').trim().toLowerCase();
-            const matches = (window.ViasaApp.productos || []).filter(p =>
+            const allProds = Array.isArray(window.ViasaApp.productos) ? window.ViasaApp.productos : [];
+            const filtered = allProds.filter(p =>
                 !q ||
                 String(p.nombre || '').toLowerCase().includes(q) ||
-                String(p.sku_interno || p.sku || '').toLowerCase().includes(q)
-            ).slice(0, 12);
+                String(p.sku_interno || p.sku || '').toLowerCase().includes(q) ||
+                String(p.marca || '').toLowerCase().includes(q)
+            );
+            // Priorizar SKUs marcados como PENDIENTE_FISICO o sin código de barras asignado
+            filtered.sort((a, b) => {
+                const rank = (p) => {
+                    if (p.barcode_estado === 'PENDIENTE_FISICO') return 0;
+                    const hasMain = Boolean(String(p.codigo_barras || p.codigoBarras || p.barcode || '').trim());
+                    if (!hasMain && p.barcode_estado !== 'INTERNO_POS') return 1;
+                    if (p.barcode_estado === 'INTERNO_POS') return 3;
+                    return 2;
+                };
+                return rank(a) - rank(b);
+            });
+            const matches = filtered.slice(0, 15);
 
-            listEl.innerHTML = matches.map(p => `
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 8px; background:#FFFFFF; border:1px solid #E5DFD3; border-radius:7px;">
-                    <div style="min-width:0; flex:1;">
-                        <div style="font-size:12px; font-weight:700; color:#111111; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(p.nombre)}</div>
-                        <div style="font-size:10.5px; color:#5C4D44;">${escHtml(p.sku_interno || p.sku || p.id)}</div>
+            listEl.innerHTML = matches.map(p => {
+                const isPending = p.barcode_estado === 'PENDIENTE_FISICO' || (!String(p.codigo_barras || p.codigoBarras || p.barcode || '').trim() && p.barcode_estado !== 'INTERNO_POS');
+                const badgeHtml = isPending
+                    ? `<span style="font-size:9.5px; font-weight:800; padding:1px 6px; border-radius:999px; background:#FEF3C7; color:#92400E;">Pendiente</span>`
+                    : (p.barcode_estado === 'INTERNO_POS'
+                        ? `<span style="font-size:9.5px; font-weight:800; padding:1px 6px; border-radius:999px; background:#F5F2EB; color:#5C4D44;">Interno</span>`
+                        : `<span style="font-size:9.5px; font-weight:800; padding:1px 6px; border-radius:999px; background:#DCFCE7; color:#15803D;">Verificado</span>`);
+                return `
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 8px; background:#FFFFFF; border:1px solid #E5DFD3; border-radius:7px;">
+                        <div style="min-width:0; flex:1;">
+                            <div style="font-size:12px; font-weight:700; color:#111111; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(p.nombre)}</div>
+                            <div style="font-size:10.5px; color:#5C4D44; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                <span>${escHtml(p.sku_interno || p.sku || p.id)}</span>
+                                ${badgeHtml}
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:4px; flex-shrink:0;">
+                            <button type="button" class="viasa-light-btn-pri" style="padding:4px 8px; font-size:10.5px;" onclick="ViasaPosVisionEngine.vincularCodigoASku('${escHtml(p.id)}', '${escHtml(code)}', 'principal')" title="Vincular como código principal">
+                                <i class="fa-solid fa-link"></i> Principal
+                            </button>
+                            <button type="button" class="viasa-light-btn-sec" style="padding:4px 8px; font-size:10.5px;" onclick="ViasaPosVisionEngine.vincularCodigoASku('${escHtml(p.id)}', '${escHtml(code)}', 'alternativo')" title="Agregar como código alternativo">
+                                + Alternativo
+                            </button>
+                        </div>
                     </div>
-                    <button type="button" class="viasa-light-btn-sec" style="padding:4px 9px; font-size:11px;" onclick="ViasaPosVisionEngine.vincularCodigoASku('${escHtml(p.id)}', '${escHtml(code)}')">
-                        Vincular
-                    </button>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         },
 
-        async vincularCodigoASku(prodId, code) {
+        async vincularCodigoASku(prodId, code, mode = 'principal') {
             const app = window.ViasaApp;
             const p = (app?.productos || []).find(x => x.id === prodId || x.sku_interno === prodId);
             if (!p) return false;
-            const cleanCode = String(code || '').trim();
-            p.codigo_barras = cleanCode;
-            p.codigoBarras = cleanCode;
-            p.barcode = cleanCode;
+            const cleanCode = String(code || '').trim().replace(/[\s-]+/g, '');
+            if (!cleanCode) return false;
+
+            const currentMain = String(p.codigo_barras || p.codigoBarras || p.barcode || '').trim();
+            const alts = Array.isArray(p.codigos_barras_alternativos) ? p.codigos_barras_alternativos.slice() : [];
+
+            if (mode === 'alternativo' && currentMain) {
+                if (cleanCode !== currentMain && !alts.includes(cleanCode)) {
+                    alts.push(cleanCode);
+                }
+                p.codigos_barras_alternativos = alts;
+                p.barcode_estado = this.validarGS1(currentMain) ? 'VERIFICADO_FABRICA' : (p.barcode_estado || 'INTERNO_POS');
+            } else {
+                if (currentMain && currentMain !== cleanCode && !alts.includes(currentMain)) {
+                    alts.push(currentMain);
+                }
+                p.codigo_barras = cleanCode;
+                p.codigoBarras = cleanCode;
+                p.barcode = cleanCode;
+                p.codigos_barras_alternativos = alts.filter(c => c !== cleanCode);
+                p.barcode_formato = this.detectarFormatoCodigo(cleanCode);
+                p.barcode_estado = this.validarGS1(cleanCode) ? 'VERIFICADO_FABRICA' : 'INTERNO_POS';
+            }
+
             if (window.ViasaStorage) await window.ViasaStorage.guardarRegistro('productos', p).catch(() => {});
             if (window.ViasaViveresEngine) await window.ViasaViveresEngine.persistirProductosGlobal({ syncCloud: true }).catch(() => {});
-            app.mostrarNotificacionToast?.(`🔗 Código "${cleanCode}" vinculado a ${p.nombre}`, 'success');
-            this.procesarCodigoDetectado(cleanCode, 'VINCULADO');
+            const msgAccion = mode === 'alternativo' && currentMain ? 'agregado como alternativo a' : 'vinculado como principal a';
+            app.mostrarNotificacionToast?.(`🔗 Código "${cleanCode}" ${msgAccion} ${p.nombre}`, 'success');
+            this.procesarCodigoDetectado(cleanCode, p.barcode_formato || 'VINCULADO');
             app.renderPOSProducts?.();
             return true;
         },
