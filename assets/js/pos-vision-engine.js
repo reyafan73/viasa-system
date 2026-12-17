@@ -13,6 +13,8 @@
 
     const INDEX_LS_KEY = 'viasa_visual_index_v1';
     const PREFERRED_CAM_LS_KEY = 'viasa_pos_preferred_cam_id';
+    const LOCAL_WASM_REL_PATH = 'assets/vendor/zxing/zxing_reader.wasm';
+    const ZXING_WASM_FORMATS = ['EAN13', 'EAN8', 'UPCA', 'UPCE', 'Code128', 'Code39', 'ITF', 'QRCode'];
 
     // Patrones Code128 (107 códigos: 0..106, suma de anchos = 11 módulos en 6 barras/espacios)
     const CODE128_WIDTHS = [
@@ -466,6 +468,17 @@
         _indexLoaded: false,
         _cloudVisionAvailable: false,
         _barcodeDetector: null,
+        _nativeDetectorChecked: false,
+        _zxingWasmReady: false,
+        _zxingWasmPromise: null,
+        _zxingJsReader: null,
+        _activeDecoderLabel: 'Inicializando...',
+        _decoderError: '',
+        _videoResLabel: '',
+        _scanBusy: false,
+        _scanFrames: 0,
+        _scanTick: 0,
+        _audioCtx: null,
         _cameraLevelUsed: '',
         _lastCameraError: null,
         _cameraStarting: false,
@@ -474,12 +487,140 @@
         init() {
             this.cargarIndice().catch(() => {});
             this._checkCloudVision();
+            this._initDecoders().catch(() => {});
             if (!this._unloadBound) {
                 this._unloadBound = true;
                 const stopOnExit = () => { try { this._detenerStreamSeguro(); } catch (_) {} };
                 window.addEventListener('beforeunload', stopOnExit);
                 window.addEventListener('pagehide', stopOnExit);
             }
+        },
+
+        _normalizarFormato(fmt) {
+            const raw = String(fmt || 'CB/QR').trim();
+            const key = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const MAP = {
+                EAN13: 'EAN-13',
+                EAN8: 'EAN-8',
+                UPCA: 'UPC-A',
+                UPCE: 'UPC-E',
+                CODE128: 'CODE-128',
+                CODE39: 'CODE-39',
+                ITF: 'ITF',
+                QRCODE: 'QR-CODE'
+            };
+            return MAP[key] || raw.toUpperCase();
+        },
+
+        _actualizarTelemetria(extraText = '') {
+            const bar = document.getElementById('viasa-sv-telemetry-bar');
+            if (!bar) return;
+            const motor = this._activeDecoderLabel || 'Offline';
+            const resPart = this._videoResLabel ? ` &bull; ${escHtml(this._videoResLabel)}` : '';
+            const scanPart = this._stream && this._mode === 'scanner'
+                ? ` &bull; Escaneando... (${this._scanFrames} fotogramas)`
+                : (this._stream ? ' &bull; Vista activa' : ' &bull; Modo archivo / pistola');
+            const errPart = this._decoderError ? ` &bull; <span style="color:#B45309;">${escHtml(this._decoderError)}</span>` : '';
+            const tail = extraText ? ` &bull; ${escHtml(extraText)}` : '';
+            bar.innerHTML = `<span class="viasa-sv-pulse-dot ${this._stream ? 'live' : ''}" aria-hidden="true"></span><span>Motor: <strong>${escHtml(motor)}</strong>${resPart}${scanPart}${tail}${errPart}</span>`;
+        },
+
+        async _initDecoders() {
+            if (this._zxingWasmPromise) return this._zxingWasmPromise;
+
+            this._zxingWasmPromise = (async () => {
+                this._decoderError = '';
+
+                // 1. Respaldo JS puro offline (@zxing/library UMD)
+                if (!this._zxingJsReader && window.ZXing && window.ZXing.MultiFormatReader) {
+                    try {
+                        const Z = window.ZXing;
+                        const hints = new Map();
+                        hints.set(Z.DecodeHintType.TRY_HARDER, true);
+                        if (Z.BarcodeFormat) {
+                            hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [
+                                Z.BarcodeFormat.EAN_13,
+                                Z.BarcodeFormat.EAN_8,
+                                Z.BarcodeFormat.UPC_A,
+                                Z.BarcodeFormat.UPC_E,
+                                Z.BarcodeFormat.CODE_128,
+                                Z.BarcodeFormat.CODE_39,
+                                Z.BarcodeFormat.ITF,
+                                Z.BarcodeFormat.QR_CODE
+                            ].filter(Boolean));
+                        }
+                        const reader = new Z.MultiFormatReader();
+                        reader.setHints(hints);
+                        this._zxingJsReader = reader;
+                    } catch (eJs) {
+                        console.warn('[ViasaPosVision] Aviso inicializando ZXing-JS:', eJs?.message || eJs);
+                    }
+                }
+
+                // 2. Motor prioritario industrial 100% offline: ZXing-WASM local
+                if (window.ZXingWASM && typeof window.ZXingWASM.prepareZXingModule === 'function') {
+                    try {
+                        const localWasmUrl = new URL(LOCAL_WASM_REL_PATH, window.location.href).href;
+                        let wasmBinary = null;
+                        try {
+                            const wasmRes = await fetch(localWasmUrl, { cache: 'force-cache', credentials: 'same-origin' });
+                            if (!wasmRes.ok) throw new Error(`HTTP ${wasmRes.status} cargando ${LOCAL_WASM_REL_PATH}`);
+                            wasmBinary = await wasmRes.arrayBuffer();
+                        } catch (fetchErr) {
+                            this._decoderError = `WASM local no disponible (${fetchErr?.message || 'fetch'})`;
+                        }
+
+                        const overrides = {
+                            locateFile: (file) => (String(file || '').endsWith('.wasm') ? localWasmUrl : file)
+                        };
+                        if (wasmBinary && wasmBinary.byteLength > 0) {
+                            overrides.wasmBinary = wasmBinary;
+                        }
+
+                        await window.ZXingWASM.prepareZXingModule({
+                            overrides,
+                            equalityFn: Object.is,
+                            fireImmediately: true
+                        });
+                        this._zxingWasmReady = true;
+                        this._activeDecoderLabel = 'ZXing-WASM Offline';
+                        this._actualizarTelemetria();
+                        return true;
+                    } catch (eWasm) {
+                        this._zxingWasmReady = false;
+                        this._decoderError = `ZXing-WASM fallback (${eWasm?.message || 'error WASM'})`;
+                        console.warn('[ViasaPosVision] Fallback desde ZXing-WASM:', eWasm);
+                    }
+                }
+
+                // 3. Validar BarcodeDetector nativo solo si soporta EAN-13 y QR reales
+                if (!this._nativeDetectorChecked) {
+                    this._nativeDetectorChecked = true;
+                    if (typeof window.BarcodeDetector === 'function' && typeof window.BarcodeDetector.getSupportedFormats === 'function') {
+                        try {
+                            const fmts = await window.BarcodeDetector.getSupportedFormats();
+                            if (Array.isArray(fmts) && fmts.includes('ean_13') && fmts.includes('qr_code')) {
+                                this._barcodeDetector = new window.BarcodeDetector({
+                                    formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code']
+                                });
+                            }
+                        } catch (_) {}
+                    }
+                    if (!this._barcodeDetector) this._barcodeDetector = false;
+                }
+
+                if (this._zxingJsReader) {
+                    this._activeDecoderLabel = 'ZXing-JS Offline';
+                } else if (this._barcodeDetector) {
+                    this._activeDecoderLabel = 'BarcodeDetector Nativo';
+                } else {
+                    this._activeDecoderLabel = 'jsQR + Scanline 1D';
+                }
+                this._actualizarTelemetria();
+                return Boolean(this._zxingWasmReady || this._zxingJsReader || this._barcodeDetector);
+            })();
+
+            return this._zxingWasmPromise;
         },
 
         async _checkCloudVision() {
@@ -626,6 +767,11 @@
                                 <i class="fa-solid fa-circle-notch fa-spin"></i> Iniciando lector...
                             </div>
 
+                            <div class="viasa-sv-telemetry-bar" id="viasa-sv-telemetry-bar">
+                                <span class="viasa-sv-pulse-dot" aria-hidden="true"></span>
+                                <span>Motor: <strong>Inicializando...</strong></span>
+                            </div>
+
                             <div id="viasa-sv-cam-retry-wrap" class="viasa-sv-cam-retry-box" style="display: none;">
                                 <div id="viasa-sv-cam-hint" style="font-size: 11.5px; color: #2C180E; line-height: 1.4;"></div>
                                 <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
@@ -652,6 +798,9 @@
                                     </button>
                                 </div>
                                 <div class="viasa-sv-cam-controls">
+                                    <button type="button" class="viasa-light-btn-pri" id="btn-sv-capture-barcode" onclick="ViasaPosVisionEngine.capturarYLeerCodigoAhora()" style="font-size: 12px;">
+                                        <i class="fa-solid fa-camera"></i> Capturar y Leer Ahora
+                                    </button>
                                     <label class="viasa-light-btn-sec" style="cursor: pointer; font-size: 12px;">
                                         <i class="fa-solid fa-upload"></i> Subir foto de código
                                         <input type="file" id="viasa-sv-barcode-file" accept="image/*" hidden onchange="ViasaPosVisionEngine._onFileScannerChange(this)">
@@ -712,6 +861,9 @@
         cerrar() {
             this._detenerLoop();
             this._detenerStreamSeguro();
+            this._videoResLabel = '';
+            this._scanFrames = 0;
+            this._actualizarTelemetria();
             const modal = document.getElementById('modal-pos-scanner-vision');
             if (modal) modal.classList.remove('active');
             const btnMain = document.getElementById('btn-pos-scanner');
@@ -949,6 +1101,14 @@
                 const devs = await navigator.mediaDevices.enumerateDevices().catch(() => []);
                 this._devices = devs.filter(d => d.kind === 'videoinput');
                 const activeTrack = stream.getVideoTracks()[0];
+                // Solicitar autofocus continuo si la webcam de la laptop lo soporta
+                try {
+                    const caps = activeTrack && typeof activeTrack.getCapabilities === 'function' ? activeTrack.getCapabilities() : null;
+                    if (caps && Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+                        await activeTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+                    }
+                } catch (_) {}
+
                 const trackSettings = activeTrack && typeof activeTrack.getSettings === 'function' ? activeTrack.getSettings() : {};
                 const activeTrackId = trackSettings.deviceId || targetDeviceId || '';
                 if (activeTrackId) {
@@ -967,6 +1127,8 @@
 
                 const resW = videoEl.videoWidth || trackSettings.width || 0;
                 const resH = videoEl.videoHeight || trackSettings.height || 0;
+                this._videoResLabel = (resW > 0 && resH > 0) ? `${resW}×${resH}` : 'Estándar';
+                this._scanFrames = 0;
                 const resLabel = (resW > 0 && resH > 0) ? ` (${resW}&times;${resH})` : '';
                 const camLabel = activeTrack?.label ? ` &bull; ${escHtml(activeTrack.label)}` : '';
 
@@ -974,9 +1136,13 @@
                     statusEl.innerHTML = `<i class="fa-solid fa-circle" style="color:#10B981;"></i> Cámara activa en vivo${resLabel}${camLabel} &bull; Listo para escanear`;
                 }
                 if (retryWrap) retryWrap.style.display = 'none';
+                await this._initDecoders().catch(() => {});
+                this._actualizarTelemetria();
                 if (this._mode === 'scanner') this._iniciarLoopScanner();
             } catch (err) {
                 this._lastCameraError = err || { name: 'UnknownError' };
+                this._videoResLabel = '';
+                this._actualizarTelemetria();
                 const errName = String(err?.name || 'Error');
                 if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
                     this._mostrarDiagnosticoCamara(
@@ -1019,20 +1185,265 @@
                 clearInterval(this._rafTimer);
                 this._rafTimer = null;
             }
+            this._scanBusy = false;
         },
 
-        _getBarcodeDetector() {
-            if (this._barcodeDetector !== null) return this._barcodeDetector;
-            if (typeof window.BarcodeDetector === 'function') {
-                try {
-                    this._barcodeDetector = new window.BarcodeDetector({
-                        formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code']
-                    });
-                    return this._barcodeDetector;
-                } catch (_) {}
+        _playBeepConfirmacion() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!this._audioCtx) this._audioCtx = new AudioCtx();
+                if (this._audioCtx.state === 'suspended') {
+                    this._audioCtx.resume().catch(() => {});
+                }
+                const now = this._audioCtx.currentTime;
+                const osc = this._audioCtx.createOscillator();
+                const gain = this._audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1280, now);
+                osc.frequency.exponentialRampToValueAtTime(1720, now + 0.08);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+                osc.connect(gain);
+                gain.connect(this._audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.10);
+            } catch (_) {}
+        },
+
+        _aplicarRealceGrises(canvas) {
+            const w = canvas.width;
+            const h = canvas.height;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const img = ctx.getImageData(0, 0, w, h);
+            const data = img.data;
+            const n = w * h;
+            const lum = new Uint8Array(n);
+            const hist = new Uint32Array(256);
+
+            for (let i = 0; i < n; i++) {
+                const p = i << 2;
+                const y = (data[p] * 77 + data[p + 1] * 150 + data[p + 2] * 29) >> 8;
+                lum[i] = y;
+                if ((i & 3) === 0) hist[y]++;
             }
-            this._barcodeDetector = false;
-            return false;
+
+            const sampleTotal = Math.max(1, Math.floor((n + 3) / 4));
+            const lowTarget = Math.floor(sampleTotal * 0.02);
+            const highTarget = Math.floor(sampleTotal * 0.98);
+            let acc = 0, pMin = 0, pMax = 255;
+            for (let v = 0; v < 256; v++) {
+                acc += hist[v];
+                if (acc >= lowTarget) { pMin = v; break; }
+            }
+            acc = 0;
+            for (let v = 255; v >= 0; v--) {
+                acc += hist[v];
+                if (acc >= sampleTotal - highTarget) { pMax = v; break; }
+            }
+            const span = Math.max(16, pMax - pMin);
+            const stretched = new Uint8Array(n);
+            for (let i = 0; i < n; i++) {
+                const v = Math.round(((lum[i] - pMin) * 255) / span);
+                stretched[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
+            }
+
+            // Nitidez 3x3 ligera (unsharp mask) para barras finas de EAN-13
+            for (let y = 0; y < h; y++) {
+                const ym = y > 0 ? y - 1 : 0;
+                const yp = y + 1 < h ? y + 1 : h - 1;
+                for (let x = 0; x < w; x++) {
+                    const xm = x > 0 ? x - 1 : 0;
+                    const xp = x + 1 < w ? x + 1 : w - 1;
+                    const idx = y * w + x;
+                    const c = stretched[idx];
+                    const nAvg = (
+                        stretched[ym * w + x] +
+                        stretched[yp * w + x] +
+                        stretched[y * w + xm] +
+                        stretched[y * w + xp]
+                    ) >> 2;
+                    const sharp = Math.round(c * 1.55 - nAvg * 0.55);
+                    const g = sharp < 0 ? 0 : (sharp > 255 ? 255 : sharp);
+                    const p = idx << 2;
+                    data[p] = g;
+                    data[p + 1] = g;
+                    data[p + 2] = g;
+                    data[p + 3] = 255;
+                }
+            }
+            ctx.putImageData(img, 0, 0);
+            return canvas;
+        },
+
+        _crearCanvasROI(srcCanvas, enhance = true) {
+            const w = srcCanvas.width;
+            const h = srcCanvas.height;
+            const sx = Math.floor(w * 0.125);
+            const sy = Math.floor(h * 0.25);
+            const sw = Math.max(24, Math.floor(w * 0.75));
+            const sh = Math.max(24, Math.floor(h * 0.50));
+            const out = document.createElement('canvas');
+            out.width = sw;
+            out.height = sh;
+            out.getContext('2d', { willReadFrequently: true }).drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+            return enhance ? this._aplicarRealceGrises(out) : out;
+        },
+
+        _crearCanvasRealzadoCompleto(srcCanvas) {
+            const out = document.createElement('canvas');
+            out.width = srcCanvas.width;
+            out.height = srcCanvas.height;
+            out.getContext('2d', { willReadFrequently: true }).drawImage(srcCanvas, 0, 0);
+            return this._aplicarRealceGrises(out);
+        },
+
+        _crearCanvasEspejo(srcCanvas) {
+            const out = document.createElement('canvas');
+            out.width = srcCanvas.width;
+            out.height = srcCanvas.height;
+            const ctx = out.getContext('2d', { willReadFrequently: true });
+            ctx.translate(out.width, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(srcCanvas, 0, 0);
+            return out;
+        },
+
+        _crearCanvasRotado(srcCanvas, deg = 90) {
+            const out = document.createElement('canvas');
+            const w = srcCanvas.width;
+            const h = srcCanvas.height;
+            const ctx = out.getContext('2d', { willReadFrequently: true });
+            if (deg === 90) {
+                out.width = h;
+                out.height = w;
+                ctx.translate(h, 0);
+                ctx.rotate(Math.PI / 2);
+            } else {
+                out.width = w;
+                out.height = h;
+            }
+            ctx.drawImage(srcCanvas, 0, 0);
+            return out;
+        },
+
+        _crearCanvasBinarizado(srcCanvas) {
+            const w = srcCanvas.width;
+            const h = srcCanvas.height;
+            const out = document.createElement('canvas');
+            out.width = w;
+            out.height = h;
+            const ctx = out.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(srcCanvas, 0, 0);
+            const img = ctx.getImageData(0, 0, w, h);
+            const data = img.data;
+            const stride = w + 1;
+            const integral = new Float64Array(stride * (h + 1));
+
+            for (let y = 0; y < h; y++) {
+                let rowSum = 0;
+                for (let x = 0; x < w; x++) {
+                    const p = (y * w + x) << 2;
+                    const lum = (data[p] * 77 + data[p + 1] * 150 + data[p + 2] * 29) >> 8;
+                    rowSum += lum;
+                    integral[(y + 1) * stride + (x + 1)] = integral[y * stride + (x + 1)] + rowSum;
+                }
+            }
+
+            const r = 7;
+            for (let y = 0; y < h; y++) {
+                const y0 = Math.max(0, y - r);
+                const y1 = Math.min(h - 1, y + r);
+                for (let x = 0; x < w; x++) {
+                    const x0 = Math.max(0, x - r);
+                    const x1 = Math.min(w - 1, x + r);
+                    const cnt = (x1 - x0 + 1) * (y1 - y0 + 1);
+                    const sum = integral[(y1 + 1) * stride + (x1 + 1)]
+                              - integral[y0 * stride + (x1 + 1)]
+                              - integral[(y1 + 1) * stride + x0]
+                              + integral[y0 * stride + x0];
+                    const mean = sum / cnt;
+                    const p = (y * w + x) << 2;
+                    const lum = (data[p] * 77 + data[p + 1] * 150 + data[p + 2] * 29) >> 8;
+                    const bin = lum < (mean * 0.92 - 4) ? 0 : 255;
+                    data[p] = bin;
+                    data[p + 1] = bin;
+                    data[p + 2] = bin;
+                    data[p + 3] = 255;
+                }
+            }
+            ctx.putImageData(img, 0, 0);
+            return out;
+        },
+
+        async _decodeWithZXingWasm(canvas, opts = {}) {
+            if (!this._zxingWasmReady || !window.ZXingWASM || typeof window.ZXingWASM.readBarcodes !== 'function') {
+                return null;
+            }
+            try {
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const results = await window.ZXingWASM.readBarcodes(imageData, {
+                    tryHarder: true,
+                    tryRotate: opts.tryRotate !== undefined ? Boolean(opts.tryRotate) : true,
+                    tryInvert: true,
+                    tryDownscale: true,
+                    tryDenoise: Boolean(opts.intensive),
+                    binarizer: opts.binarizer || 'LocalAverage',
+                    formats: ZXING_WASM_FORMATS,
+                    maxNumberOfSymbols: 3
+                });
+                if (Array.isArray(results) && results.length > 0) {
+                    const hit = results.find(r => r && r.text && r.isValid !== false) || results.find(r => r && r.text);
+                    if (hit && hit.text) {
+                        return {
+                            format: this._normalizarFormato(hit.format || hit.symbology || 'CB/QR'),
+                            rawValue: String(hit.text).trim(),
+                            engine: 'ZXing-WASM'
+                        };
+                    }
+                }
+            } catch (err) {
+                this._decoderError = `Error WASM: ${err?.message || err}`;
+            }
+            return null;
+        },
+
+        _decodeWithZXingJs(canvas) {
+            if (!this._zxingJsReader || !window.ZXing) return null;
+            const Z = window.ZXing;
+            if (!Z.HTMLCanvasElementLuminanceSource || !Z.BinaryBitmap) return null;
+            try {
+                const source = new Z.HTMLCanvasElementLuminanceSource(canvas);
+                const binarizers = [Z.HybridBinarizer, Z.GlobalHistogramBinarizer].filter(Boolean);
+                for (const BinarizerCtor of binarizers) {
+                    try {
+                        const bitmap = new Z.BinaryBitmap(new BinarizerCtor(source));
+                        const res = this._zxingJsReader.decodeWithState
+                            ? this._zxingJsReader.decodeWithState(bitmap)
+                            : this._zxingJsReader.decode(bitmap);
+                        if (res && typeof res.getText === 'function' && res.getText()) {
+                            let fmtName = 'CB/QR';
+                            try {
+                                const bf = res.getBarcodeFormat?.();
+                                if (bf !== undefined && Z.BarcodeFormat && Z.BarcodeFormat[bf]) {
+                                    fmtName = Z.BarcodeFormat[bf];
+                                }
+                            } catch (_) {}
+                            return {
+                                format: this._normalizarFormato(fmtName),
+                                rawValue: String(res.getText()).trim(),
+                                engine: 'ZXing-JS'
+                            };
+                        }
+                    } catch (_) {
+                        // NotFoundException normal cuando no hay código en el fotograma
+                    }
+                }
+            } catch (err) {
+                this._decoderError = `Error ZXing-JS: ${err?.message || err}`;
+            }
+            return null;
         },
 
         _iniciarLoopScanner() {
@@ -1041,26 +1452,64 @@
             const workCanvas = document.createElement('canvas');
 
             this._rafTimer = setInterval(async () => {
-                if (this._mode !== 'scanner' || !this._stream || !video || video.readyState < 2) return;
-                const vw = video.videoWidth || 640;
-                const vh = video.videoHeight || 480;
-                workCanvas.width = vw;
-                workCanvas.height = vh;
-                const ctx = workCanvas.getContext('2d', { willReadFrequently: true });
-                ctx.drawImage(video, 0, 0, vw, vh);
+                const modal = document.getElementById('modal-pos-scanner-vision');
+                if (this._scanBusy || !modal || !modal.classList.contains('active')) return;
+                if (this._mode !== 'scanner' || !this._stream || !video || video.readyState < 2 || video.videoWidth <= 0) return;
 
-                const detected = await this.decodificarCanvas(workCanvas);
-                if (detected && detected.rawValue) {
-                    const now = Date.now();
-                    if (detected.rawValue === this._lastDetected && (now - this._lastDetectedAt) < 1200) {
-                        return;
+                this._scanBusy = true;
+                try {
+                    await this._initDecoders();
+                    const vw = video.videoWidth;
+                    const vh = video.videoHeight;
+                    if (!this._videoResLabel) this._videoResLabel = `${vw}×${vh}`;
+
+                    workCanvas.width = vw;
+                    workCanvas.height = vh;
+                    const ctx = workCanvas.getContext('2d', { willReadFrequently: true });
+                    // Dibujo directo SIN espejo para preservar paridad exacta de barras EAN/UPC
+                    ctx.drawImage(video, 0, 0, vw, vh);
+
+                    this._scanFrames += 1;
+                    this._actualizarTelemetria();
+
+                    const passIdx = this._scanTick++ % 3;
+                    let detected = null;
+
+                    if (passIdx === 0) {
+                        // Pasada A: franja central ROI (75% x 50%) con escala de grises y contraste/nitidez
+                        const roiEnhanced = this._crearCanvasROI(workCanvas, true);
+                        detected = await this.decodificarCanvas(roiEnhanced);
+                    } else if (passIdx === 1) {
+                        // Pasada B: fotograma completo sin recortar (ideal QR o envase alejado)
+                        detected = await this.decodificarCanvas(workCanvas);
+                    } else {
+                        // Pasada A sin filtro -> Pasada C espejo horizontal por si el driver de webcam espeja
+                        const roiRaw = this._crearCanvasROI(workCanvas, false);
+                        detected = await this.decodificarCanvas(roiRaw);
+                        if (!detected) {
+                            const roiMirrored = this._crearCanvasEspejo(roiRaw);
+                            detected = await this.decodificarCanvas(roiMirrored);
+                        }
                     }
-                    this._lastDetected = detected.rawValue;
-                    this._lastDetectedAt = now;
-                    this._flashVerde();
-                    this.procesarCodigoDetectado(detected.rawValue, detected.format);
+
+                    if (detected && detected.rawValue) {
+                        const now = Date.now();
+                        if (detected.rawValue === this._lastDetected && (now - this._lastDetectedAt) < 2200) {
+                            return;
+                        }
+                        this._lastDetected = detected.rawValue;
+                        this._lastDetectedAt = now;
+                        this._flashVerde();
+                        this._playBeepConfirmacion();
+                        this.procesarCodigoDetectado(detected.rawValue, detected.format);
+                    }
+                } catch (loopErr) {
+                    this._decoderError = loopErr?.message || 'Error en escaneo';
+                    this._actualizarTelemetria();
+                } finally {
+                    this._scanBusy = false;
                 }
-            }, 90);
+            }, 210);
         },
 
         _flashVerde() {
@@ -1070,37 +1519,126 @@
             setTimeout(() => fl.classList.remove('on'), 260);
         },
 
-        async decodificarCanvas(canvas) {
+        async decodificarCanvas(canvas, opts = {}) {
             if (!canvas || canvas.width < 10 || canvas.height < 10) return null;
+            await this._initDecoders().catch(() => {});
 
-            // Motor 1: Chromium BarcodeDetector nativo
-            const detector = this._getBarcodeDetector();
-            if (detector) {
+            // Motor 1: ZXing-WASM Offline (C++ WebAssembly de nivel industrial)
+            const wasmHit = await this._decodeWithZXingWasm(canvas, opts);
+            if (wasmHit && wasmHit.rawValue) return wasmHit;
+
+            // Motor 2: @zxing/library JS puro Offline
+            const jsHit = this._decodeWithZXingJs(canvas);
+            if (jsHit && jsHit.rawValue) return jsHit;
+
+            // Motor 3: BarcodeDetector nativo solo si validó formatos reales
+            if (this._barcodeDetector) {
                 try {
-                    const hits = await detector.detect(canvas);
+                    const hits = await this._barcodeDetector.detect(canvas);
                     if (hits && hits.length > 0 && hits[0].rawValue) {
-                        return { format: hits[0].format || 'barcode', rawValue: String(hits[0].rawValue).trim() };
+                        return {
+                            format: this._normalizarFormato(hits[0].format || 'barcode'),
+                            rawValue: String(hits[0].rawValue).trim(),
+                            engine: 'BarcodeDetector'
+                        };
                     }
-                } catch (_) {}
+                } catch (_) {
+                    this._barcodeDetector = false;
+                }
             }
 
-            // Motor 2a: jsQR offline 2D
+            // Motor 4: jsQR offline 2D
             if (typeof window.jsQR === 'function') {
                 try {
                     const ctx = canvas.getContext('2d', { willReadFrequently: true });
                     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
                     const qr = window.jsQR(imgData.data, canvas.width, canvas.height, { inversionAttempts: 'attemptBoth' });
                     if (qr && qr.data) {
-                        return { format: 'qr_code', rawValue: String(qr.data).trim() };
+                        return { format: 'QR-CODE', rawValue: String(qr.data).trim(), engine: 'jsQR' };
                     }
                 } catch (_) {}
             }
 
-            // Motor 2b: Scanline 1D (Code128 / EAN-13)
+            // Motor 5: Scanline 1D ligero
             const res1D = decode1DFromCanvas(canvas);
-            if (res1D && res1D.rawValue) return res1D;
+            if (res1D && res1D.rawValue) {
+                return { format: this._normalizarFormato(res1D.format), rawValue: res1D.rawValue, engine: 'Scanline1D' };
+            }
 
             return null;
+        },
+
+        async decodificarCanvasIntensivo(canvas) {
+            if (!canvas || canvas.width < 10 || canvas.height < 10) return null;
+            await this._initDecoders().catch(() => {});
+
+            // 1. Fotograma completo sin filtro con denoise + tryRotate
+            let hit = await this.decodificarCanvas(canvas, { intensive: true, tryRotate: true });
+            if (hit) return hit;
+
+            // 2. Franja central ROI realzada (escala de grises + p2..p98 + nitidez)
+            const roiEnhanced = this._crearCanvasROI(canvas, true);
+            hit = await this.decodificarCanvas(roiEnhanced, { intensive: true, tryRotate: true });
+            if (hit) return hit;
+
+            // 3. Fotograma completo realzado
+            const fullEnhanced = this._crearCanvasRealzadoCompleto(canvas);
+            hit = await this.decodificarCanvas(fullEnhanced, { intensive: true, tryRotate: true });
+            if (hit) return hit;
+
+            // 4. Binarización adaptativa local sobre ROI (reflejos / poca luz)
+            const roiRaw = this._crearCanvasROI(canvas, false);
+            const roiBinarized = this._crearCanvasBinarizado(roiRaw);
+            hit = await this.decodificarCanvas(roiBinarized, { intensive: true, tryRotate: true });
+            if (hit) return hit;
+
+            // 5. Espejo horizontal (ROI y completo)
+            hit = await this.decodificarCanvas(this._crearCanvasEspejo(roiEnhanced), { intensive: true });
+            if (hit) return hit;
+            hit = await this.decodificarCanvas(this._crearCanvasEspejo(canvas), { intensive: true });
+            if (hit) return hit;
+
+            // 6. Rotación 90° completo
+            hit = await this.decodificarCanvas(this._crearCanvasRotado(canvas, 90), { intensive: true });
+            return hit;
+        },
+
+        async capturarYLeerCodigoAhora() {
+            const video = document.getElementById('viasa-sv-video');
+            if (!video || !this._stream || video.readyState < 2 || video.videoWidth <= 0) {
+                document.getElementById('viasa-sv-barcode-file')?.click();
+                return null;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d', { willReadFrequently: true }).drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            const pill = document.getElementById('viasa-sv-engine-pill');
+            if (pill) {
+                pill.textContent = 'Analizando...';
+                pill.style.background = '#E0F2FE';
+                pill.style.color = '#0369A1';
+            }
+
+            const res = await this.decodificarCanvasIntensivo(canvas);
+            if (res && res.rawValue) {
+                this._flashVerde();
+                this._playBeepConfirmacion();
+                const match = this.procesarCodigoDetectado(res.rawValue, res.format);
+                return { ok: true, ...res, product: match?.product || null };
+            }
+
+            const body = document.getElementById('viasa-sv-results-body');
+            if (pill) {
+                pill.textContent = 'Sin lectura';
+                pill.style.background = '#FEF3C7';
+                pill.style.color = '#B45309';
+            }
+            if (body) {
+                body.innerHTML = `<div class="viasa-sv-status-badge" style="background:#FEF3C7; color:#92400E;">No se pudo leer un código en este fotograma (${canvas.width}&times;${canvas.height}). Acerca el empaque a 12-18 cm del lente con buena iluminación o prueba en <strong>IA Visión</strong>.</div>`;
+            }
+            return { ok: false, rawValue: null };
         },
 
         _loadSourceToCanvas(srcOrFile) {
@@ -1138,15 +1676,16 @@
 
         async decodificarImagenUrl(srcOrFile) {
             const canvas = await this._loadSourceToCanvas(srcOrFile);
-            const res = await this.decodificarCanvas(canvas);
+            const res = await this.decodificarCanvasIntensivo(canvas);
             if (res && res.rawValue) {
                 this._flashVerde();
+                this._playBeepConfirmacion();
                 const match = this.procesarCodigoDetectado(res.rawValue, res.format);
                 return { ok: true, ...res, product: match?.product || null };
             }
             const body = document.getElementById('viasa-sv-results-body');
             if (body && this._mode === 'scanner') {
-                body.innerHTML = `<div class="viasa-sv-status-badge" style="background:#FEF3C7; color:#92400E;">No se detectó ningún código de barras o QR legible en esa imagen. Prueba en 👁️ IA Visión.</div>`;
+                body.innerHTML = `<div class="viasa-sv-status-badge" style="background:#FEF3C7; color:#92400E;">No se detectó ningún código de barras o QR legible en esa imagen. Prueba en IA Visión.</div>`;
             }
             return { ok: false, rawValue: null };
         },
@@ -1172,23 +1711,25 @@
             const q = this._normalizarCodigo(rawTrim);
             if (!q && !rawTrim) return null;
 
+            const qCompact = q.replace(/[\s-]+/g, '');
+            const rawCompact = rawTrim.replace(/[\s-]+/g, '');
             const qLow = q.toLowerCase();
             const rawLow = rawTrim.toLowerCase();
-            const cleanDigits = q.replace(/^0+/, '');
+            const cleanDigits = qCompact.replace(/^0+/, '');
 
             return prods.find(p => {
                 if (!p) return false;
-                const b1 = String(p.codigoBarras || '').trim();
-                const b2 = String(p.barcode || '').trim();
-                const b3 = String(p.codigo_barras || '').trim();
+                const b1 = String(p.codigoBarras || '').trim().replace(/[\s-]+/g, '');
+                const b2 = String(p.barcode || '').trim().replace(/[\s-]+/g, '');
+                const b3 = String(p.codigo_barras || '').trim().replace(/[\s-]+/g, '');
                 const s1 = String(p.sku || '').trim().toLowerCase();
                 const s2 = String(p.sku_interno || '').trim().toLowerCase();
                 const qr = String(p.codigo_qr || '').trim().toLowerCase();
                 const pid = String(p.id || '').trim().toLowerCase();
 
-                return (b1 && (b1 === q || b1 === rawTrim)) ||
-                       (b2 && (b2 === q || b2 === rawTrim)) ||
-                       (b3 && (b3 === q || b3 === rawTrim)) ||
+                return (b1 && (b1 === qCompact || b1 === rawCompact)) ||
+                       (b2 && (b2 === qCompact || b2 === rawCompact)) ||
+                       (b3 && (b3 === qCompact || b3 === rawCompact)) ||
                        (s1 && (s1 === qLow || s1 === rawLow)) ||
                        (s2 && (s2 === qLow || s2 === rawLow)) ||
                        (qr && (qr === qLow || qr === rawLow)) ||
@@ -1201,6 +1742,7 @@
             const code = String(rawCode || '').trim();
             if (!code) return { matched: false, product: null };
 
+            const fmt = this._normalizarFormato(formatLabel);
             const app = window.ViasaApp;
             const found = this.buscarProductoPorCodigo(code);
             const pill = document.getElementById('viasa-sv-engine-pill');
@@ -1219,7 +1761,7 @@
                 const enCarrito = cartItem ? cartItem.cantidad : 1;
 
                 if (pill) {
-                    pill.textContent = `✓ ${String(formatLabel).toUpperCase()}`;
+                    pill.textContent = `✓ ${fmt}`;
                     pill.style.background = '#DCFCE7';
                     pill.style.color = '#15803D';
                 }
@@ -1235,7 +1777,7 @@
                                     <span style="font-size:11px; color:#5C4D44; font-weight:700;">Stock: ${stock}</span>
                                 </div>
                                 <div style="font-size:14px; font-weight:800; color:#14110F; margin-top:4px;">${escHtml(found.nombre)}</div>
-                                <div style="font-size:11.5px; color:#0F2537; font-family:monospace;">Código: ${escHtml(code)}</div>
+                                <div style="font-size:11.5px; color:#0F2537; font-family:monospace; font-weight:700;">${escHtml(fmt)}: ${escHtml(code)}</div>
                                 <div style="display:flex; gap:12px; align-items:baseline; margin-top:4px;">
                                     <strong style="color:#2E8B57; font-size:15px;">$${fmtVE(pUsd)}</strong>
                                     <strong style="color:#111111; font-size:15px;">Bs. ${fmtVE(pBs)}</strong>
@@ -1250,10 +1792,10 @@
                 return { matched: true, product: found };
             }
 
-            // Código no asignado -> Vincular rápido a un SKU existente o crear producto nuevo
+            // Código leído SIEMPRE visible aunque no coincida con ningún SKU todavía
             if (window.ViasaAudio) window.ViasaAudio.playDualAlert?.() || window.ViasaAudio.playError?.();
             if (pill) {
-                pill.textContent = 'Sin asignar';
+                pill.textContent = `${fmt} Leído`;
                 pill.style.background = '#FEF3C7';
                 pill.style.color = '#B45309';
             }
@@ -1261,13 +1803,15 @@
                 body.innerHTML = `
                     <div style="background:#FFFBEB; border:1.5px solid #D4A037; border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:10px;">
                         <div style="font-size:12.5px; font-weight:800; color:#92400E;">
-                            <i class="fa-solid fa-circle-exclamation"></i> Código leído no asignado todavía:
+                            <i class="fa-solid fa-barcode"></i> Código leído (sin asignar en catálogo):
                         </div>
-                        <div style="font-family:monospace; font-size:14px; font-weight:900; color:#0F2537; background:#FFFFFF; padding:6px 10px; border-radius:6px; border:1px solid #E2D9C8;">
-                            ${escHtml(code)}
+                        <div style="font-family:monospace; font-size:15px; font-weight:900; color:#0F2537; background:#FFFFFF; padding:8px 10px; border-radius:6px; border:1px solid #E2D9C8; word-break:break-all;">
+                            ${escHtml(fmt)}: ${escHtml(code)}
                         </div>
                         <div style="display:flex; flex-direction:column; gap:6px;">
-                            <label style="font-size:11.5px; font-weight:800; color:#2C180E;">🔗 Vincular este código a un SKU existente:</label>
+                            <label style="font-size:11.5px; font-weight:800; color:#2C180E;">
+                                <i class="fa-solid fa-link"></i> Vincular a un SKU existente:
+                            </label>
                             <input type="text" id="viasa-sv-link-search" class="viasa-light-input" placeholder="Buscar SKU o producto para vincular..." style="height:34px; font-size:12px;" oninput="ViasaPosVisionEngine._filtrarListaVincular(this.value, '${escHtml(code)}')">
                             <div id="viasa-sv-link-list" style="max-height:135px; overflow-y:auto; display:flex; flex-direction:column; gap:4px;"></div>
                         </div>

@@ -27002,6 +27002,35 @@ button.btn-close-modal:hover,
     text-align: center;
 }
 
+.viasa-sv-telemetry-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #FDFBF7;
+    border: 1px solid #E5DFD3;
+    color: #0F2537;
+    font-size: 11.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    text-align: center;
+    line-height: 1.3;
+}
+
+.viasa-sv-pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #9CA3AF;
+    flex-shrink: 0;
+}
+
+.viasa-sv-pulse-dot.live {
+    background: #10B981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
 .viasa-sv-cam-controls {
     display: flex;
     flex-wrap: wrap;

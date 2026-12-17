@@ -5,7 +5,9 @@
   "description": "VIASA SYSTEM V1.5 (Edición Corporativa Multi-Sede) - Progressive Web App (PWA) de Gestión Administrativa, Producción, RRHH LOTTT, Carnets QR y Punto de Venta Multidivisa para Panadería y Pastelería Nueva Viasa, C.A.",
   "main": "index.html",
   "dependencies": {
-    "xlsx": "^0.18.5"
+    "@zxing/library": "^0.21.3",
+    "xlsx": "^0.18.5",
+    "zxing-wasm": "^3.1.9"
   },
   "engines": {
     "node": "26.x"
