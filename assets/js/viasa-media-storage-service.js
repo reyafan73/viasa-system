@@ -438,7 +438,18 @@
                 if (!res.ok || !ct.includes('application/json')) {
                     return { ok: false, status: res.status };
                 }
-                return await res.json();
+                const srvJson = await res.json();
+                if (srvJson && srvJson.ok && category === 'products' && window.ViasaPosVisionEngine) {
+                    if (srvJson.visionSignature && typeof window.ViasaPosVisionEngine.aplicarActualizacionRemota === 'function') {
+                        window.ViasaPosVisionEngine.aplicarActualizacionRemota({
+                            sku: srvJson.entityId || entityId,
+                            url: srvJson.url,
+                            signature: srvJson.visionSignature,
+                            updatedAt: srvJson.updatedAt
+                        });
+                    }
+                }
+                return srvJson;
             } catch (e) {
                 return { ok: false, error: e && e.message };
             }

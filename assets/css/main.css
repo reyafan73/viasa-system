@@ -23151,20 +23151,42 @@ button.btn-close-modal:hover,
     color: #FFFFFF !important;
 }
 
-/* 3. Grilla Inteligente Universal (3 columnas en escritorio, 2 <=1120px, 1 <=768px) */
+/* 3. Grilla Inteligente Universal Continua (3 columnas en escritorio, scroll 60 FPS) */
 #view-pos .pos-products-grid {
     flex: 1 1 auto !important;
     min-height: 0 !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
+    scrollbar-gutter: stable !important;
+    scrollbar-width: thin !important;
+    scrollbar-color: #C5B9A3 #F5F0E6 !important;
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     grid-auto-rows: max-content !important;
     gap: 14px !important;
-    padding: 2px 4px 12px 2px !important;
+    padding: 2px 6px 14px 2px !important;
     align-content: start !important;
     align-items: stretch !important;
     box-sizing: border-box !important;
+}
+
+#view-pos .pos-products-grid::-webkit-scrollbar {
+    width: 8px;
+}
+
+#view-pos .pos-products-grid::-webkit-scrollbar-track {
+    background: #F5F0E6;
+    border-radius: 999px;
+}
+
+#view-pos .pos-products-grid::-webkit-scrollbar-thumb {
+    background: #C5B9A3;
+    border-radius: 999px;
+    border: 2px solid #F5F0E6;
+}
+
+#view-pos .pos-products-grid::-webkit-scrollbar-thumb:hover {
+    background: #8C5A32;
 }
 
 #view-pos .pos-products-grid.view-list {
@@ -23209,6 +23231,9 @@ button.btn-close-modal:hover,
     cursor: pointer !important;
     position: relative !important;
     min-width: 0 !important;
+    content-visibility: auto !important;
+    contain-intrinsic-size: 244px 185px !important;
+    contain: layout style paint !important;
     transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease !important;
 }
 
@@ -26608,7 +26633,7 @@ button.btn-close-modal:hover,
 .pos-origin-quick-tools {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     flex-wrap: wrap;
 }
 
@@ -26616,17 +26641,18 @@ button.btn-close-modal:hover,
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    padding: 6px 12px;
+    gap: 5px;
+    padding: 5px 9px;
     border-radius: 8px;
     border: 1px solid #D6CCB8;
     background: #FFFFFF;
     color: #2C180E;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 700;
     cursor: pointer;
     transition: all 0.15s ease;
     text-align: center;
+    white-space: nowrap;
 }
 
 .pos-origin-btn:hover {
@@ -26777,42 +26803,237 @@ button.btn-close-modal:hover,
     display: block;
 }
 
-.pos-pagination-bar {
-    padding: 8px 10px;
-    background: #FDFBF7;
-    border: 1px solid #E5DFD3;
-    border-radius: 10px;
-}
-
-.pos-pag-inner {
+.pos-catalog-count-bar {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 14px;
-    flex-wrap: wrap;
+    padding: 5px 10px;
+    background: #FDFBF7;
+    border: 1px solid #E5DFD3;
+    border-radius: 9px;
+    flex-shrink: 0;
 }
 
-.pos-pag-btn {
-    padding: 6px 14px;
-    border-radius: 8px;
-    border: 1px solid #2C180E;
-    background: #FFFFFF;
-    color: #2C180E;
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-}
-
-.pos-pag-btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-}
-
-.pos-pag-info {
-    font-size: 12px;
+.pos-catalog-count-pill {
+    font-size: 11.5px;
     color: #0F2537;
     font-weight: 600;
     text-align: center;
+}
+
+/* Modal Unificado Lector CB/QR + IA Visión (Paleta Clara Corporativa VIASA) */
+.viasa-sv-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background: rgba(15, 37, 55, 0.65);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.viasa-sv-overlay.active {
+    display: flex;
+}
+
+.viasa-sv-card {
+    width: 100%;
+    max-width: 960px;
+    max-height: 92vh;
+    background: #FFFFFF;
+    border: 2px solid #D4A037;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    color: #111111;
+    box-shadow: 0 24px 60px rgba(15, 37, 55, 0.35);
+}
+
+.viasa-sv-header {
+    background: #F5F2EB;
+    border-bottom: 1.5px solid #E2D9C8;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.viasa-sv-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 10px;
+    background: #E9E2D4;
+    border: 1px solid #D6CCB8;
+}
+
+.viasa-sv-tab {
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: #2C180E;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.viasa-sv-tab.active {
+    background: #2C180E;
+    color: #FFFFFF;
+}
+
+.viasa-sv-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 16px;
+    padding: 16px;
+    background: #FDFBF7;
+    overflow-y: auto;
+}
+
+.viasa-sv-camera-panel,
+.viasa-sv-results-panel {
+    background: #FFFFFF;
+    border: 1px solid #E5DFD3;
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.viasa-sv-viewport {
+    position: relative;
+    width: 100%;
+    height: 250px;
+    background: #0F2537;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #C8B89E;
+}
+
+.viasa-sv-viewport video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.viasa-sv-reticle {
+    position: absolute;
+    inset: 22px 32px;
+    border: 2px dashed rgba(212, 160, 55, 0.85);
+    border-radius: 10px;
+    pointer-events: none;
+}
+
+.viasa-sv-laser {
+    position: absolute;
+    left: 36px;
+    right: 36px;
+    top: 50%;
+    height: 2px;
+    background: #10B981;
+    box-shadow: 0 0 10px #10B981;
+    pointer-events: none;
+    animation: viasaLaserSweep 2s ease-in-out infinite;
+}
+
+@keyframes viasaLaserSweep {
+    0%, 100% { transform: translateY(-60px); }
+    50% { transform: translateY(60px); }
+}
+
+.viasa-sv-flash {
+    position: absolute;
+    inset: 0;
+    background: rgba(16, 185, 129, 0.28);
+    border: 3px solid #10B981;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.viasa-sv-flash.on {
+    opacity: 1;
+}
+
+.viasa-sv-status-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: #F5F2EB;
+    color: #0F2537;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.viasa-sv-cam-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+}
+
+.viasa-sv-match-card {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+    padding: 10px;
+    background: #FDFBF7;
+    border: 1.5px solid #D6CCB8;
+    border-radius: 10px;
+}
+
+.viasa-sv-match-card.is-top {
+    border-color: #2E8B57;
+    background: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(46, 139, 87, 0.12);
+}
+
+.viasa-sv-match-img {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    background: #FFFFFF;
+    border: 1px solid #E6E2D8;
+    border-radius: 8px;
+    padding: 2px;
+}
+
+.viasa-sv-cand-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+@media (max-width: 860px) {
+    .viasa-sv-body {
+        grid-template-columns: 1fr;
+    }
+}
 }
 
 /* Modales claros corporativos (Ajuste Rápido de Precios / Excel / Víveres) */

@@ -1073,6 +1073,17 @@
             prod.customQrImage = prod.customQrImage || null;
 
             prod.stockInicial = Math.max(0, parseInt(prod.stockInicial, 10) || 0);
+            if (prod.stockInicial === 0 && Number(prod.stock_actual ?? prod.stock) > 0) {
+                prod.stockInicial = Math.max(0, parseInt(prod.stock_actual ?? prod.stock, 10) || 0);
+            }
+            if ((Number(prod.pvpUnitarioUsd) || 0) <= 0) {
+                const pFall = Number(prod.precio_sugerido_usd ?? prod.precioUSD ?? prod.precio_usd ?? prod.price) || 0;
+                if (pFall > 0) prod.pvpUnitarioUsd = pFall;
+            }
+            if ((Number(prod.costoUnitarioUsd) || 0) <= 0) {
+                const cFall = Number(prod.costo_usd ?? prod.costoUSD) || 0;
+                if (cFall > 0) prod.costoUnitarioUsd = cFall;
+            }
             if (prod.stockInicialMostrador === undefined || prod.stockInicialReserva === undefined) {
                 const m = parseFloat(prod.mostradorLocal) || 0;
                 const r = parseFloat(prod.reservaDespachoB2B) || 0;
@@ -1185,9 +1196,21 @@
                     if (idx >= 0) lista.splice(idx, 1);
                 } else {
                     const st = this.calcStock(p);
-                    const fotoVal = p.fotoUrl || p.imagen || p.foto || p.imageUrl || p.imagen_producto || p.foto_url || null;
+                    const prev = idx >= 0 ? lista[idx] : null;
+                    const fotoVal = p.fotoUrl || p.imagen || p.foto || p.imageUrl || p.imagen_producto || p.foto_url || (prev ? (prev.fotoUrl || prev.imagen) : null);
                     const barcodeVal = p.customBarcodeImage || p.barcodeImage || p.imagen_codigo_barras || p.customBarcodeImg || p.codigo_barras_img || p.barcode_img || null;
                     const qrVal = p.customQrImage || p.qrImage || p.imagen_qr || p.customQrImg || p.qr_img || null;
+                    const pvpResuelto = round2(p.pvpUnitarioUsd || p.precio_sugerido_usd || p.precioUSD || (prev ? (prev.precio_sugerido_usd || prev.precioUSD) : 0));
+                    const costoResuelto = round2(p.costoUnitarioUsd || p.costo_usd || p.costoUSD || (prev ? (prev.costo_usd || prev.costoUSD) : 0));
+                    const hasLotes = Array.isArray(p.lotesProduccion) && p.lotesProduccion.length > 0;
+                    const stockResuelto = (st.mostrador > 0 || hasLotes)
+                        ? Math.max(0, st.mostrador)
+                        : Math.max(0, Number(p.stock_actual ?? p.stock ?? p.stockInicialMostrador ?? (prev ? prev.stock : 0)) || 0);
+                    const origenResuelto = (p.origen && p.origen !== 'Productos Nueva Viasa')
+                        ? p.origen
+                        : (prev?.origen && prev.origen !== 'Productos Nueva Viasa'
+                            ? prev.origen
+                            : (window.ViasaViveresEngine ? window.ViasaViveresEngine.resolverOrigen(p) : 'panaderia'));
 
                     const itemPOS = {
                         id: p.id,
@@ -1224,17 +1247,20 @@
                         qrCode: p.qrCode || this.generarPayloadQR(p),
                         codigoQR: p.qrCode || this.generarPayloadQR(p),
                         categoria: p.categoria || 'Panadería Autóctona',
-                        precioUSD: round2(p.pvpUnitarioUsd),
-                        precioBs: round2(this.bs(p.pvpUnitarioUsd)),
-                        costoUSD: round2(p.costoUnitarioUsd),
-                        unidad: p.presentacion || 'UND',
-                        stock: Math.max(0, st.mostrador),
+                        precioUSD: pvpResuelto,
+                        precio_sugerido_usd: pvpResuelto,
+                        precioBs: round2(this.bs(pvpResuelto)),
+                        costoUSD: costoResuelto,
+                        costo_usd: costoResuelto,
+                        unidad: p.presentacion || p.unidad || 'UND',
+                        stock: stockResuelto,
+                        stock_actual: stockResuelto,
                         stockMinimo: p.stockMinimo || 10,
-                        exentoIVA: p.condicionFiscal === 'EXENTO',
+                        exentoIVA: p.exentoIVA !== undefined ? p.exentoIVA : (p.condicionFiscal === 'EXENTO'),
                         tipoCodigo: p.tipoCodigo || 'EAN13',
                         produccionPropia: true,
                         envasadoViasa: true,
-                        origen: 'Productos Nueva Viasa'
+                        origen: origenResuelto
                     };
                     if (idx >= 0) {
                         Object.assign(lista[idx], itemPOS);

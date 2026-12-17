@@ -14,9 +14,11 @@ Modos:
 """
 import io
 import json
+import math
 import os
 import sys
 import textwrap
+from datetime import datetime, timezone
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 FAMILY_STYLES = {
@@ -306,9 +308,188 @@ def cmd_fallback_card(arg: str):
     print(json.dumps({'ok': True, 'count': len(results), 'results': results}))
 
 
+def compute_vision_signature_from_pil(raw: Image.Image) -> dict:
+    clean = strip_exif_and_convert(raw)
+    if clean.mode == 'RGBA':
+        bg = Image.new('RGB', clean.size, (255, 255, 255))
+        bg.paste(clean, mask=clean.split()[3])
+        clean = bg
+    elif clean.mode != 'RGB':
+        clean = clean.convert('RGB')
+
+    im64 = clean.resize((64, 64), Image.Resampling.BILINEAR)
+    px = list(im64.getdata())
+
+    q_bins = [[0.0] * 19 for _ in range(4)]
+    g_hue = [0.0] * 12
+    g_rgb = [0.0, 0.0, 0.0]
+    g_rgb_sq = [0.0, 0.0, 0.0]
+
+    total_px = 4096.0
+    q_px = 1024.0
+
+    for idx, (r, g, b) in enumerate(px):
+        y = idx // 64
+        x = idx % 64
+        q = (0 if y < 32 else 2) + (0 if x < 32 else 1)
+
+        rf = r / 255.0
+        gf = g / 255.0
+        bf = b / 255.0
+
+        mx = max(rf, gf, bf)
+        mn = min(rf, gf, bf)
+        df = mx - mn
+        sat = 0.0 if mx == 0.0 else (df / mx)
+        val = mx
+        if df == 0.0:
+            hue = 0.0
+        elif mx == rf:
+            hue = (((gf - bf) / df) % 6.0) / 6.0
+        elif mx == gf:
+            hue = (((bf - rf) / df) + 2.0) / 6.0
+        else:
+            hue = (((rf - gf) / df) + 4.0) / 6.0
+
+        hb = min(7, max(0, int(hue * 8.0)))
+        sb = min(3, max(0, int(sat * 4.0)))
+        vb = min(3, max(0, int(val * 4.0)))
+        qb = q_bins[q]
+        qb[hb] += 1.0
+        qb[8 + sb] += 1.0
+        qb[12 + vb] += 1.0
+        qb[16] += rf
+        qb[17] += gf
+        qb[18] += bf
+
+        ghb = min(11, max(0, int(hue * 12.0)))
+        g_hue[ghb] += 1.0
+        g_rgb[0] += rf
+        g_rgb[1] += gf
+        g_rgb[2] += bf
+        g_rgb_sq[0] += rf * rf
+        g_rgb_sq[1] += gf * gf
+        g_rgb_sq[2] += bf * bf
+
+    quads = []
+    for qb in q_bins:
+        quads.extend([round(v / q_px, 4) for v in qb])
+
+    global_vec = [round(v / total_px, 4) for v in g_hue]
+    for c in range(3):
+        mean_c = g_rgb[c] / total_px
+        var_c = max(0.0, (g_rgb_sq[c] / total_px) - (mean_c * mean_c))
+        global_vec.append(round(mean_c, 4))
+        global_vec.append(round(math.sqrt(var_c), 4))
+
+    # Luminancia exacta sobre im64 para box-dHash 100% determinista (identico a JS canvas)
+    luma64 = [(r * 0.299 + g * 0.587 + b * 0.114) for (r, g, b) in px]
+
+    def box_mean_luma(x0: int, y0: int, x1: int, y1: int) -> float:
+        s = 0.0
+        cnt = 0
+        for yy in range(y0, y1):
+            row = yy * 64
+            for xx in range(x0, x1):
+                s += luma64[row + xx]
+                cnt += 1
+        return s / cnt if cnt else 0.0
+
+    # Horizontal dHash (9x8 bloques en im64)
+    grid_h = [[box_mean_luma((xx * 64) // 9, yy * 8, ((xx + 1) * 64) // 9, (yy + 1) * 8) for xx in range(9)] for yy in range(8)]
+    bits_h = 0
+    for yy in range(8):
+        for xx in range(8):
+            bits_h = (bits_h << 1) | (1 if grid_h[yy][xx] > grid_h[yy][xx + 1] else 0)
+
+    # Vertical dHash (8x9 bloques en im64)
+    grid_v = [[box_mean_luma(xx * 8, (yy * 64) // 9, (xx + 1) * 8, ((yy + 1) * 64) // 9) for xx in range(8)] for yy in range(9)]
+    bits_v = 0
+    for yy in range(8):
+        for xx in range(8):
+            bits_v = (bits_v << 1) | (1 if grid_v[yy][xx] > grid_v[yy + 1][xx] else 0)
+
+    # Center dHash (9x8 bloques dentro de [12..52) x [12..52))
+    grid_c = [[box_mean_luma(12 + (xx * 40) // 9, 12 + yy * 5, 12 + ((xx + 1) * 40) // 9, 12 + (yy + 1) * 5) for xx in range(9)] for yy in range(8)]
+    bits_c = 0
+    for yy in range(8):
+        for xx in range(8):
+            bits_c = (bits_c << 1) | (1 if grid_c[yy][xx] > grid_c[yy][xx + 1] else 0)
+
+    # Grilla RGB 3x3 del nucleo central [10..54) (27 floats)
+    center_rgb = []
+    for cy in range(3):
+        y0 = 10 + (cy * 44) // 3
+        y1 = 10 + ((cy + 1) * 44) // 3
+        for cx in range(3):
+            x0 = 10 + (cx * 44) // 3
+            x1 = 10 + ((cx + 1) * 44) // 3
+            sr = sg = sb = 0.0
+            cnt = 0
+            for yy in range(y0, y1):
+                row = yy * 64
+                for xx in range(x0, x1):
+                    pr, pg, pb = px[row + xx]
+                    sr += pr / 255.0
+                    sg += pg / 255.0
+                    sb += pb / 255.0
+                    cnt += 1
+            center_rgb.extend([round(sr / cnt, 4), round(sg / cnt, 4), round(sb / cnt, 4)])
+
+    return {
+        'v': 2,
+        'quads': quads,
+        'global': global_vec,
+        'centerRgb': center_rgb,
+        'dhashH': f'{bits_h:016x}',
+        'dhashV': f'{bits_v:016x}',
+        'dhashC': f'{bits_c:016x}'
+    }
+
+
+def cmd_vision_sig(img_path: str):
+    with Image.open(img_path) as raw:
+        sig = compute_vision_signature_from_pil(raw)
+    print(json.dumps({'ok': True, 'path': img_path, 'sig': sig}))
+
+
+def cmd_vision_index_dir(products_dir: str, out_json_path: str):
+    os.makedirs(os.path.dirname(os.path.abspath(out_json_path)), exist_ok=True)
+    entries = {}
+    if os.path.isdir(products_dir):
+        files = sorted(f for f in os.listdir(products_dir) if f.lower().endswith(('.webp', '.png', '.jpg', '.jpeg')))
+        for fname in files:
+            fpath = os.path.join(products_dir, fname)
+            sku = os.path.splitext(fname)[0]
+            try:
+                with Image.open(fpath) as raw:
+                    sig = compute_vision_signature_from_pil(raw)
+                st = os.stat(fpath)
+                entries[sku] = {
+                    'sku': sku,
+                    'url': f'/media/products/{fname}',
+                    'bytes': st.st_size,
+                    'updatedAt': datetime.fromtimestamp(st.st_mtime, tz=timezone.utc).isoformat(),
+                    'sig': sig
+                }
+            except Exception as err:
+                print(f'Warn vision-index skip {fname}: {err}', file=sys.stderr)
+    payload = {
+        'version': 1,
+        'updatedAt': datetime.now(timezone.utc).isoformat(),
+        'count': len(entries),
+        'entries': entries
+    }
+    tmp = f'{out_json_path}.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(payload, f, separators=(',', ':'))
+    os.replace(tmp, out_json_path)
+    print(json.dumps({'ok': True, 'count': len(entries), 'out_path': out_json_path}))
+
+
 if __name__ == '__main__':
     if len(sys.argv) < 3:
-        print('Uso: optimize_media.py <optimize|fallback-card> ...', file=sys.stderr)
+        print('Uso: optimize_media.py <optimize|fallback-card|vision-sig|vision-index-dir> ...', file=sys.stderr)
         sys.exit(1)
     mode = sys.argv[1]
     if mode == 'optimize':
@@ -320,6 +501,13 @@ if __name__ == '__main__':
         cmd_optimize(in_p, out_p, max_d, max_k, qual)
     elif mode == 'fallback-card':
         cmd_fallback_card(sys.argv[2])
+    elif mode == 'vision-sig':
+        cmd_vision_sig(sys.argv[2])
+    elif mode == 'vision-index-dir':
+        if len(sys.argv) < 4:
+            print('Uso: optimize_media.py vision-index-dir <products_dir> <out_json_path>', file=sys.stderr)
+            sys.exit(1)
+        cmd_vision_index_dir(sys.argv[2], sys.argv[3])
     else:
         print(f'Modo desconocido: {mode}', file=sys.stderr)
         sys.exit(1)

@@ -445,6 +445,14 @@ const catalog = RAW_ITEMS.map((row, index) => {
     const costo_usd = r2(precio_sugerido_usd * (1 - (margen_pct / 100)));
     const exentoIVA = condicion_iva === 'EXENTO_0';
     const condicionFiscal = condicion_iva === 'EXENTO_0' ? 'EXENTO' : (condicion_iva === 'REDUCIDO_8' ? 'REDUCIDO_8' : 'GRAVABLE_16');
+    let origenComercial = 'viveres';
+    if (familia_id === 'fam_charcuteria_refrigerados') {
+        origenComercial = 'charcuteria';
+    } else if (familia_id === 'fam_heladeria_congelados') {
+        origenComercial = 'heladeria';
+    } else if (/^Catalinas\b/i.test(String(nombre || ''))) {
+        origenComercial = 'pasteleria';
+    }
 
     return {
         id,
@@ -461,8 +469,8 @@ const catalog = RAW_ITEMS.map((row, index) => {
         familia_id,
         familia: fam.nombre,
         familia_icono: fam.icono,
-        categoria: 'cat_viveres',
-        origen: 'viveres',
+        categoria: origenComercial === 'charcuteria' ? 'cat_charcuteria' : (origenComercial === 'heladeria' ? 'cat_heladeria' : (origenComercial === 'pasteleria' ? 'cat_pasteleria' : 'cat_viveres')),
+        origen: origenComercial,
         costo_usd,
         costoUSD: costo_usd,
         margen_pct,

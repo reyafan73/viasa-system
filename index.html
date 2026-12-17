@@ -36,7 +36,7 @@
     <link rel="shortcut icon" type="image/png" href="assets/icons/favicon-32x32.png">
 
     <!-- Estilos Principales -->
-    <link rel="stylesheet" href="assets/css/main.css?v=4.25.0">
+    <link rel="stylesheet" href="assets/css/main.css?v=4.26.0">
 </head>
 <body>
 
@@ -693,12 +693,12 @@
                                 <input type="text" class="pos-search-field" id="pos-search" placeholder="Buscar por nombre, código o escanear... [F2]" autocomplete="off" oninput="ViasaApp.filtrarPorBusqueda(this.value)" onkeydown="ViasaApp.handleBarcodeInput(event)">
                                 <button type="button" class="pos-search-clear-btn" id="pos-search-clear" onclick="ViasaApp.limpiarBusquedaPOS()" title="Limpiar búsqueda [Esc]" aria-label="Limpiar búsqueda" hidden>&times;</button>
                                 <div class="pos-search-inline-actions">
-                                    <button type="button" class="pos-inline-tool-btn" id="btn-pos-scanner" onclick="ViasaApp.abrirLectorCamaraPOS()" title="Escáner Láser Hardware Listo • Clic para Lector Cámara Barras / QR [F4]">
+                                    <button type="button" class="pos-inline-tool-btn" id="btn-pos-scanner" onclick="ViasaApp.abrirLectorCamaraPOS()" title="Escáner Láser Hardware Listo • Lector Cámara CB/QR [F4]">
                                         <span class="pos-live-dot" aria-hidden="true"></span>
-                                        <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
-                                        <span>Lector / QR</span>
+                                        <i class="fa-solid fa-barcode" aria-hidden="true"></i>
+                                        <span>Lector CB/QR</span>
                                     </button>
-                                    <button type="button" class="pos-inline-tool-btn" id="btn-pos-vision" onclick="ViasaApp.abrirReconocimientoVisual()" title="Reconocimiento Visual IA de Panes y Dulces con Cámara">
+                                    <button type="button" class="pos-inline-tool-btn" id="btn-pos-vision" onclick="ViasaApp.abrirReconocimientoVisual()" title="IA Visión concatenada con Lector CB/QR y catálogo visual de productos">
                                         <i class="fa-solid fa-eye" aria-hidden="true"></i>
                                         <span>IA Visión</span>
                                     </button>
@@ -750,7 +750,7 @@
                         <div class="pos-products-grid" id="pos-products-grid">
                             <!-- Inyectado dinámicamente -->
                         </div>
-                        <div class="pos-pagination-bar" id="pos-pagination-bar" hidden></div>
+                        <div class="pos-catalog-count-bar" id="pos-catalog-count-bar"></div>
                     </div>
 
                     <!-- Panel Derecho: Mostrador Editorial, Ventas en Espera y Cobro -->
@@ -7552,11 +7552,14 @@
 
                             <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1.5fr; gap: 10px; margin-top: 10px;">
                                 <div>
-                                    <label style="font-size: 12px; color: #0F2537; font-weight: 700; display: block; margin-bottom: 5px;">Origen:</label>
+                                    <label style="font-size: 12px; color: #0F2537; font-weight: 700; display: block; margin-bottom: 5px;">Sección / Origen:</label>
                                     <select id="pos-prod-origen" style="width: 100%; height: 40px; box-sizing: border-box; background: #FFFFFF; border: 1.5px solid #C8B89E; color: #111111; font-weight: 700; border-radius: 8px; padding: 0 10px;">
                                         <option value="viveres">Víveres y Abarrotes</option>
-                                        <option value="panaderia">Panadería / Producción Propia</option>
+                                        <option value="panaderia">Panadería</option>
                                         <option value="cafetin">Cafetín</option>
+                                        <option value="charcuteria">Charcutería</option>
+                                        <option value="pasteleria">Pastelería</option>
+                                        <option value="heladeria">Heladería</option>
                                     </select>
                                 </div>
                                 <div>
@@ -8351,13 +8354,15 @@
     <script src="assets/js/carnets-personal-engine.js?v=4.23.0"></script>
     <script src="assets/js/agenda-operaciones-engine.js?v=4.23.0"></script>
     <script src="assets/js/kpi-financiero-engine.js?v=4.23.0"></script>
-    <script src="assets/js/cloud-data-sync-engine.js?v=4.23.0"></script>
+    <script src="assets/js/cloud-data-sync-engine.js?v=4.26.0"></script>
     <script src="assets/js/supabase-cloud.js"></script>
     <script src="assets/js/auth.js"></script>
-    <script src="data/viveres_nueva_viasa_seed.js?v=4.24.0"></script>
-    <script src="assets/js/viveres-pos-engine.js?v=4.24.0"></script>
+    <script src="data/viveres_nueva_viasa_seed.js?v=4.26.0"></script>
+    <script src="assets/js/viveres-pos-engine.js?v=4.26.0"></script>
+    <script src="assets/js/vendor/jsqr.min.js?v=4.26.0"></script>
+    <script src="assets/js/pos-vision-engine.js?v=4.26.0"></script>
     <script src="assets/js/global-save-engine.js?v=4.23.0"></script>
-    <script src="assets/js/app.js?v=4.25.0"></script>
+    <script src="assets/js/app.js?v=4.26.0"></script>
     <script src="assets/js/provider-categories-engine.js?v=4.23.0"></script>
     <script src="assets/js/provider-payment-methods-engine.js?v=4.23.0"></script>
     <script src="assets/js/client-payment-methods-engine.js?v=4.23.0"></script>

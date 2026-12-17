@@ -594,8 +594,9 @@
                 }).catch((err) => console.warn('[VIASA PWA] Nota de registro SW:', err));
 
                 let refreshing = false;
+                const hadSwControllerAtBoot = Boolean(navigator.serviceWorker.controller);
                 navigator.serviceWorker.addEventListener('controllerchange', () => {
-                    if (refreshing) return;
+                    if (!hadSwControllerAtBoot || refreshing) return;
                     refreshing = true;
                     window.location.reload();
                 });
@@ -3939,6 +3940,25 @@
             return `<button type="button" class="pos-card-add-circle" onclick="event.stopPropagation(); ViasaApp.agregarAlCarrito('${safeId}')" title="Agregar ${safeName}" aria-label="Agregar ${safeName}">+</button>`;
         },
 
+        _resolverPrecioUSDPOS(p) {
+            if (!p || typeof p !== 'object') return 0;
+            const candidates = [
+                p.precio_sugerido_usd,
+                p.precioUSD,
+                p.precio_usd,
+                p.pvp_usd,
+                p.pvpUnitarioUsd,
+                p.price_usd,
+                p.price
+            ];
+            for (const c of candidates) {
+                if (c === undefined || c === null || c === '') continue;
+                const n = Number(String(c).replace(',', '.'));
+                if (Number.isFinite(n) && n > 0) return n;
+            }
+            return 0;
+        },
+
         _formatNumeroVE(val) {
             const num = Number(val) || 0;
             const fixed = Math.abs(num).toFixed(2);
@@ -4027,8 +4047,9 @@
             }
 
             if (lista.length === 0) {
-                if (window.ViasaViveresEngine?.renderPaginationBar) {
-                    window.ViasaViveresEngine.renderPaginationBar(0, 1, this.posPageSize || 36);
+                if (window.ViasaViveresEngine?.renderCatalogCountBar) {
+                    const label = window.ViasaViveresEngine.getOriginLabel ? window.ViasaViveresEngine.getOriginLabel(originFilter) : originFilter;
+                    window.ViasaViveresEngine.renderCatalogCountBar(0, (this.productos || []).length, label);
                 }
                 grid.innerHTML = `
                     <div class="pos-grid-empty">
@@ -4039,15 +4060,9 @@
                 return;
             }
 
-            const totalFiltrados = lista.length;
-            const pageSize = Number(this.posPageSize) || 36;
-            const totalPages = Math.max(1, Math.ceil(totalFiltrados / pageSize));
-            if ((Number(this.posPage) || 1) > totalPages) this.posPage = totalPages;
-            const curPage = Math.max(1, Number(this.posPage) || 1);
-            const pagedLista = lista.slice((curPage - 1) * pageSize, curPage * pageSize);
-
-            if (window.ViasaViveresEngine?.renderPaginationBar) {
-                window.ViasaViveresEngine.renderPaginationBar(totalFiltrados, curPage, pageSize);
+            if (window.ViasaViveresEngine?.renderCatalogCountBar) {
+                const label = window.ViasaViveresEngine.getOriginLabel ? window.ViasaViveresEngine.getOriginLabel(originFilter) : originFilter;
+                window.ViasaViveresEngine.renderCatalogCountBar(lista.length, (this.productos || []).length, label);
             }
 
             const puedeGestionar = this.puedeGestionarCatalogoPOS();
@@ -4055,11 +4070,11 @@
             const tasa = Number(this.tasaBCV) || 36.85;
             const G = window.ViasaFormGuard || { titleFallback: (a, ...b) => a || b.find(Boolean) || 'Sin nombre (Completar datos)' };
 
-            grid.innerHTML = pagedLista.map(p => {
+            grid.innerHTML = lista.map(p => {
                 const safeId = this._escapeHtmlPOS(p.id);
                 const prodNombre = G.titleFallback(p?.nombre, p?.sku_interno || p?.sku, p?.codigoBarras || p?.barcode);
                 const safeNom = this._escapeHtmlPOS(prodNombre);
-                const precioUSD = Number(p.precio_sugerido_usd ?? p.precioUSD) || 0;
+                const precioUSD = this._resolverPrecioUSDPOS(p);
                 const precioUSDFmt = this._formatNumeroVE(precioUSD);
                 const precioBsFmt = this._formatNumeroVE(precioUSD * tasa);
                 const isExento = p.exentoIVA || p.condicion_iva === 'EXENTO_0';
@@ -4768,7 +4783,7 @@
                         if (inpPres) inpPres.value = p.presentacion || '';
                         if (selFamViv) selFamViv.value = p.familia_id || '';
                         
-                        const precioBase = Number(p.precio_sugerido_usd ?? p.precioUSD) || 0;
+                        const precioBase = this._resolverPrecioUSDPOS(p);
                         const costo = p.costo_usd !== undefined ? Number(p.costo_usd) : (p.costoUSD !== undefined ? Number(p.costoUSD) : (precioBase * 0.7));
                         const elCosto = document.getElementById('pos-prod-costo');
                         if (elCosto) elCosto.value = costo ? costo.toFixed(2) : '';
@@ -4850,7 +4865,10 @@
                     if (elNom) elNom.value = '';
                     if (inpMarca) inpMarca.value = '';
                     if (inpPres) inpPres.value = '';
-                    if (selOrigen) selOrigen.value = isVivMode ? 'viveres' : (this.origenPOSActivo === 'cafetin' ? 'cafetin' : 'panaderia');
+                    if (selOrigen) {
+                        const allowedOrigins = ['panaderia', 'cafetin', 'viveres', 'charcuteria', 'pasteleria', 'heladeria'];
+                        selOrigen.value = allowedOrigins.includes(this.origenPOSActivo) ? this.origenPOSActivo : (isVivMode ? 'viveres' : 'panaderia');
+                    }
                     if (selFamViv) selFamViv.value = (this.familiaViveresActiva && this.familiaViveresActiva !== 'todas') ? this.familiaViveresActiva : '';
                     
                     if (selCat) {
@@ -5206,6 +5224,7 @@
                 familia_icono: famObj ? famObj.icono : '',
                 categoria: categoria,
                 origen: origenVal,
+                origen_manual: true,
                 costoUSD: costoUSD,
                 costo_usd: costoUSD,
                 margen_pct: margenPct,
@@ -5242,6 +5261,9 @@
 
             // 1. Guardar en Storage permanente y memoria
             await window.ViasaStorage.guardarRegistro('productos', prodObj);
+            if (window.ViasaPosVisionEngine && finalImgUrl) {
+                window.ViasaPosVisionEngine.reindexarProductoEnServidor(skuFinal, finalImgUrl).catch(() => {});
+            }
 
             // 1b. Guardar sincrónicamente y sincronizar con Almacén
             if (window.ViasaViveresEngine) {
@@ -5777,7 +5799,7 @@
                 existing.cantidad += qty;
                 totalCantidad = existing.cantidad;
             } else {
-                const pPrecio = Number(prod.precio_sugerido_usd ?? prod.precioUSD) || 0;
+                const pPrecio = this._resolverPrecioUSDPOS(prod);
                 const pExento = Boolean(prod.exentoIVA || prod.condicion_iva === 'EXENTO_0');
                 const pAlicuota = pExento ? 0 : (prod.condicion_iva === 'REDUCIDO_8' ? 8 : (Number(this.ivaPorcentaje) || 16));
                 this.cart.push({
@@ -6442,52 +6464,18 @@
         },
 
         abrirLectorCamaraPOS() {
+            if (window.ViasaPosVisionEngine && typeof window.ViasaPosVisionEngine.abrir === 'function') {
+                window.ViasaPosVisionEngine.abrir('scanner');
+                return;
+            }
             const modal = document.getElementById('modal-pos-lector-camara');
             if (modal) modal.classList.add('active');
-
-            // Poblar selector de simulación rápida con productos activos
-            const sel = document.getElementById('pos-cam-sim-producto-select');
-            if (sel) {
-                sel.innerHTML = this.productos.map(p => `
-                    <option value="${p.codigoBarras || p.barcode || p.id}">
-                        ${p.nombre} &bull; ${p.codigoBarras || p.barcode} ($${(p.precioUSD || 0).toFixed(2)})
-                    </option>
-                `).join('');
-            }
-
-            // Inicializar video cámara WebRTC
-            const video = document.getElementById('pos-camera-video-stream');
-            const errBox = document.getElementById('pos-camera-error-msg');
-            if (errBox) errBox.style.display = 'none';
-
-            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-                navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-                    .then(stream => {
-                        this._posCameraStream = stream;
-                        if (video) {
-                            video.srcObject = stream;
-                            video.play().catch(() => {});
-                        }
-                        this._iniciarDeteccionOpticaCamara();
-                    })
-                    .catch(err => {
-                        console.warn('Cámara no accesible o permiso denegado:', err);
-                        if (errBox) {
-                            errBox.style.display = 'block';
-                            errBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Cámara no disponible o permiso denegado. Puede usar el <strong>Simulador Rápido</strong> de abajo o su lector láser USB.';
-                        }
-                    });
-            } else {
-                if (errBox) {
-                    errBox.style.display = 'block';
-                    errBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Navegador no soporta captura de video WebRTC. Use el simulador de mostrador o pistola USB.';
-                }
-            }
-
-            if (window.ViasaAudio) window.ViasaAudio.playClick();
         },
 
         cerrarLectorCamaraPOS() {
+            if (window.ViasaPosVisionEngine && typeof window.ViasaPosVisionEngine.cerrar === 'function') {
+                window.ViasaPosVisionEngine.cerrar();
+            }
             if (this._posCameraInterval) {
                 clearInterval(this._posCameraInterval);
                 this._posCameraInterval = null;
@@ -23695,6 +23683,10 @@
         // INNOVACIÓN 2: RECONOCIMIENTO VISUAL IA PARA POS (CÁMARA / RED LOCAL)
         // ==============================================================
         abrirReconocimientoVisual() {
+            if (window.ViasaPosVisionEngine && typeof window.ViasaPosVisionEngine.abrir === 'function') {
+                window.ViasaPosVisionEngine.abrir('vision');
+                return;
+            }
             const modal = document.getElementById('modal-pos-vision-ai');
             if (!modal) return;
             modal.classList.add('active');
@@ -23703,6 +23695,9 @@
         },
 
         cerrarReconocimientoVisual() {
+            if (window.ViasaPosVisionEngine && typeof window.ViasaPosVisionEngine.cerrar === 'function') {
+                window.ViasaPosVisionEngine.cerrar();
+            }
             const modal = document.getElementById('modal-pos-vision-ai');
             if (modal) modal.classList.remove('active');
             this.detenerCamaraVision();

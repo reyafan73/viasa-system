@@ -353,7 +353,7 @@
                     console.log(`[VIASA Storage] ${key} guardado exitosamente tras depurar Base64 pesado.`);
                     return true;
                 } catch (e2) {
-                    console.error(`[VIASA Storage] No se pudo guardar ${key} en LocalStorage ni tras purga:`, e2);
+                    console.warn(`[VIASA Storage] LocalStorage lleno para ${key}; persistiendo en IndexedDB/Nube:`, e2?.name || e2);
                     return false;
                 }
             }

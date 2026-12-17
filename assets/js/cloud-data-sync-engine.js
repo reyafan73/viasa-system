@@ -334,6 +334,13 @@
                 return;
             }
 
+            if (data.type === 'VISUAL_INDEX_UPDATE') {
+                if (window.ViasaPosVisionEngine && typeof window.ViasaPosVisionEngine.aplicarActualizacionRemota === 'function') {
+                    window.ViasaPosVisionEngine.aplicarActualizacionRemota(data);
+                }
+                return;
+            }
+
             if (data.type === 'BACKUP_SYNCED') {
                 this.lastCloudBackupISO = data.syncedAtUTC || new Date().toISOString();
                 try { localStorage.setItem(LAST_BACKUP_ISO_KEY, this.lastCloudBackupISO); } catch (_) {}

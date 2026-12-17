@@ -21,17 +21,59 @@
             .replace(/'/g, '&#39;');
     }
 
+    const ORIGIN_LABELS = {
+        todos: 'Todos',
+        panaderia: 'Panadería',
+        cafetin: 'Cafetín',
+        viveres: 'Víveres y Abarrotes',
+        charcuteria: 'Charcutería',
+        pasteleria: 'Pastelería',
+        heladeria: 'Heladería'
+    };
+
     function resolverOrigenProducto(p) {
         if (!p) return 'panaderia';
-        const o = String(p.origen || '').toLowerCase();
-        const cat = String(p.categoria || '').toLowerCase();
+        const o = String(p.origen || '').toLowerCase().trim();
+        const cat = String(p.categoria || '').toLowerCase().trim();
         const sku = String(p.sku_interno || p.sku || '').toUpperCase();
         const id = String(p.id || '').toUpperCase();
-        if (sku.startsWith('VIV-') || id.startsWith('VIV-') || Boolean(p.familia_id) || o === 'viveres') return 'viveres';
-        if (o === 'panaderia' || o === 'cafetin') return o;
-        if (p.produccionPropia || p.rindeReceta) return 'panaderia';
-        if (cat === 'cat_viveres') return 'viveres';
-        if (String(p.destino || '').toLowerCase() === 'cafetin' || cat === 'cat_cafeteria') return 'cafetin';
+        const fam = String(p.familia_id || '').toLowerCase();
+        const nom = String(p.nombre || '').toLowerCase();
+
+        if (p.origen_manual === true && ['panaderia', 'cafetin', 'viveres', 'charcuteria', 'pasteleria', 'heladeria'].includes(o)) {
+            return o;
+        }
+        if (o === 'charcuteria' || cat === 'cat_charcuteria' || fam === 'fam_charcuteria_refrigerados' || sku.startsWith('VIV-F06-')) {
+            return 'charcuteria';
+        }
+        if (o === 'heladeria' || cat === 'cat_heladeria' || fam === 'fam_heladeria_congelados' || sku.startsWith('VIV-F07-')) {
+            return 'heladeria';
+        }
+        if (
+            o === 'pasteleria' ||
+            cat === 'cat_pasteleria' ||
+            cat === 'pastelería exclusiva' ||
+            cat === 'pasteleria exclusiva' ||
+            id === 'PRD-008' || id === 'PRD-009' || id === 'PRD-015' || id === 'PRD-016' ||
+            /^catalinas\b/i.test(nom)
+        ) {
+            return 'pasteleria';
+        }
+        if (
+            o === 'cafetin' ||
+            String(p.destino || '').toLowerCase() === 'cafetin' ||
+            cat === 'cat_cafeteria' ||
+            cat === 'bocados y cafetín' ||
+            cat === 'bocados y cafetin'
+        ) {
+            return 'cafetin';
+        }
+        if (sku.startsWith('VIV-') || id.startsWith('VIV-') || Boolean(p.familia_id) || o === 'viveres') {
+            return 'viveres';
+        }
+        if (cat === 'cat_viveres' && id !== 'PRD-013' && !p.produccionPropia) {
+            return 'viveres';
+        }
         return 'panaderia';
     }
 
@@ -65,24 +107,57 @@
                 window.ViasaApp.productos = [];
             }
 
-            // Asegurar categoría cat_viveres activa
-            if (Array.isArray(window.ViasaApp.categorias) && !window.ViasaApp.categorias.some(c => c.id === 'cat_viveres')) {
-                window.ViasaApp.categorias.push({
-                    id: 'cat_viveres',
-                    nombre: 'Víveres y Despensa',
-                    icono: 'fa-basket-shopping',
-                    color: '#10b981',
-                    activo: true
+            // Asegurar categorías base activas
+            if (Array.isArray(window.ViasaApp.categorias)) {
+                const ensureCats = [
+                    { id: 'cat_viveres', nombre: 'Víveres y Despensa', icono: 'fa-basket-shopping', color: '#10b981', activo: true },
+                    { id: 'cat_charcuteria', nombre: 'Charcutería y Lácteos', icono: 'fa-cheese', color: '#b45309', activo: true },
+                    { id: 'cat_heladeria', nombre: 'Heladería y Congelados', icono: 'fa-ice-cream', color: '#0284c7', activo: true }
+                ];
+                ensureCats.forEach(ec => {
+                    if (!window.ViasaApp.categorias.some(c => c.id === ec.id)) {
+                        window.ViasaApp.categorias.push(ec);
+                    }
                 });
             }
 
-            // Normalizar origen en productos existentes
+            // Normalizar origen en productos existentes y sanear precios en 0 contaminados por PNV
+            const seedBySkuCheck = new Map(seedList.map(s => [String(s.sku_interno || '').trim().toUpperCase(), s]));
+            const seedByIdCheck = new Map(seedList.map(s => [String(s.id || '').trim().toUpperCase(), s]));
+            let healedExisting = 0;
+
             window.ViasaApp.productos.forEach((p) => {
                 if (!p) return;
+                const sMatch = seedBySkuCheck.get(String(p.sku_interno || p.sku || '').trim().toUpperCase())
+                    || seedByIdCheck.get(String(p.id || '').trim().toUpperCase());
+                if (sMatch) {
+                    const pCur = Number(p.precio_sugerido_usd ?? p.precioUSD ?? p.precio_usd ?? p.pvp_usd ?? p.price_usd ?? p.price ?? 0) || 0;
+                    if (pCur <= 0 && sMatch.precio_sugerido_usd > 0) {
+                        p.precio_sugerido_usd = sMatch.precio_sugerido_usd;
+                        p.precioUSD = sMatch.precioUSD;
+                        p.precioBs = r2(sMatch.precio_sugerido_usd * (Number(window.ViasaApp.tasaBCV) || 36.85));
+                        healedExisting++;
+                    }
+                    const cCur = Number(p.costo_usd ?? p.costoUSD ?? 0) || 0;
+                    if (cCur <= 0 && sMatch.costo_usd > 0) {
+                        p.costo_usd = sMatch.costo_usd;
+                        p.costoUSD = sMatch.costoUSD;
+                    }
+                    if (p.produccionPropia && p.origen === 'Productos Nueva Viasa') {
+                        delete p.produccionPropia;
+                        delete p.envasadoViasa;
+                        if ((Number(p.stock) || 0) <= 0 && sMatch.stock_actual > 0) {
+                            p.stock = sMatch.stock_actual;
+                            p.stock_actual = sMatch.stock_actual;
+                        }
+                        p.categoria = sMatch.categoria;
+                        p.origen = sMatch.origen;
+                        healedExisting++;
+                    }
+                }
                 p.origen = resolverOrigenProducto(p);
                 if (!p.sku_interno && p.sku) p.sku_interno = p.sku;
                 if (p.imagen && String(p.imagen).startsWith('data:image/')) {
-                    // Evitar base64 pesado si existe URL de servidor
                     if (p.imagen_url) p.imagen = p.imagen_url;
                 }
             });
@@ -126,6 +201,16 @@
                     // Enriquecimiento no destructivo: preserva precio, stock, barcode e imagen editados
                     const cur = window.ViasaApp.productos[existingIdx];
                     let mod = false;
+                    const resolvedSeedPrice = Number(sItem.precio_sugerido_usd ?? sItem.precioUSD) || 0;
+                    const curPrice = Number(cur.precio_sugerido_usd ?? cur.precioUSD ?? cur.precio_usd ?? 0) || 0;
+                    if (curPrice <= 0 && resolvedSeedPrice > 0) {
+                        cur.precio_sugerido_usd = resolvedSeedPrice;
+                        cur.precioUSD = resolvedSeedPrice;
+                        cur.precioBs = r2(resolvedSeedPrice * tasa);
+                        cur.costo_usd = Number(cur.costo_usd || sItem.costo_usd) || 0;
+                        cur.costoUSD = cur.costo_usd;
+                        mod = true;
+                    }
                     const patchFields = {
                         sku_interno: sItem.sku_interno,
                         codigo_qr: cur.codigo_qr || sItem.codigo_qr,
@@ -134,7 +219,8 @@
                         familia_id: cur.familia_id || sItem.familia_id,
                         familia: cur.familia || sItem.familia,
                         familia_icono: cur.familia_icono || sItem.familia_icono,
-                        origen: 'viveres',
+                        origen: cur.origen_manual ? cur.origen : sItem.origen,
+                        categoria: cur.origen_manual ? cur.categoria : sItem.categoria,
                         condicion_iva: cur.condicion_iva || sItem.condicion_iva,
                         barcode_url: cur.barcode_url || sItem.barcode_url,
                         qr_url: cur.qr_url || sItem.qr_url,
@@ -153,7 +239,7 @@
                             mod = true;
                         }
                     });
-                    if (cur.origen !== 'viveres') { cur.origen = 'viveres'; mod = true; }
+                    if (!cur.origen_manual && cur.origen !== sItem.origen) { cur.origen = sItem.origen; cur.categoria = sItem.categoria; mod = true; }
                     if (cur.media_storage !== 'cloud') { cur.media_storage = 'cloud'; mod = true; }
                     if (mod) updated++;
                 }
@@ -162,8 +248,8 @@
             // Sincronizar con Almacén e Inventarios (Pestaña 2: Víveres)
             this.sincronizarConAlmacen({ forceReset });
 
-            if (added > 0 || updated > 0 || forceReset) {
-                await this.persistirProductosGlobal({ syncCloud: forceReset || added > 0 });
+            if (added > 0 || updated > 0 || healedExisting > 0 || forceReset) {
+                await this.persistirProductosGlobal({ syncCloud: forceReset || added > 0 || healedExisting > 0 });
             }
 
             this._syncDone = true;
@@ -191,7 +277,10 @@
                 if (s) bySku.set(s, idx);
             });
 
-            const viveresProds = (window.ViasaApp?.productos || []).filter(p => resolverOrigenProducto(p) === 'viveres');
+            const viveresProds = (window.ViasaApp?.productos || []).filter(p => {
+                const org = resolverOrigenProducto(p);
+                return org === 'viveres' || org === 'charcuteria' || org === 'heladeria' || String(p.sku_interno || p.sku || '').toUpperCase().startsWith('VIV-');
+            });
             let changed = false;
 
             for (const p of viveresProds) {
@@ -280,51 +369,61 @@
         },
 
         // =====================================================================
-        // BARRAS DE ORIGEN, 10 FAMILIAS Y PAGINACIÓN EN POS
+        // BARRAS DE 7 PESTAÑAS COMERCIALES, FAMILIAS Y CONTEO CONTINUO
         // =====================================================================
+        getOriginLabel(originKey) {
+            return ORIGIN_LABELS[String(originKey || 'todos').toLowerCase()] || 'Todos';
+        },
+
         renderPOSOriginAndFamilies(app) {
             const originEl = document.getElementById('pos-origin-tabs');
             const famEl = document.getElementById('pos-viveres-families-bar');
             const prods = Array.isArray(app?.productos) ? app.productos : [];
 
-            const cntTodos = prods.length;
-            let cntPan = 0;
-            let cntCaf = 0;
-            let cntViv = 0;
+            const counts = {
+                todos: prods.length,
+                panaderia: 0,
+                cafetin: 0,
+                viveres: 0,
+                charcuteria: 0,
+                pasteleria: 0,
+                heladeria: 0
+            };
             const famCounts = {};
 
             prods.forEach((p) => {
                 const org = resolverOrigenProducto(p);
-                if (org === 'viveres') {
-                    cntViv++;
-                    if (p.familia_id) famCounts[p.familia_id] = (famCounts[p.familia_id] || 0) + 1;
-                } else if (org === 'cafetin') {
-                    cntCaf++;
+                if (counts[org] !== undefined) {
+                    counts[org]++;
                 } else {
-                    cntPan++;
+                    counts.panaderia++;
+                }
+                if (org === 'viveres' && p.familia_id) {
+                    famCounts[p.familia_id] = (famCounts[p.familia_id] || 0) + 1;
                 }
             });
 
             const activeOrigin = app.origenPOSActivo || 'todos';
+            const tabs = [
+                { key: 'todos', icon: '', label: 'Todos', count: counts.todos },
+                { key: 'panaderia', icon: '🥖', label: 'Panadería', count: counts.panaderia },
+                { key: 'cafetin', icon: '☕', label: 'Cafetín', count: counts.cafetin },
+                { key: 'viveres', icon: '🛒', label: 'Víveres y Abarrotes', count: counts.viveres },
+                { key: 'charcuteria', icon: '🧀', label: 'Charcutería', count: counts.charcuteria },
+                { key: 'pasteleria', icon: '🍰', label: 'Pastelería', count: counts.pasteleria },
+                { key: 'heladeria', icon: '🍨', label: 'Heladería', count: counts.heladeria }
+            ];
+
             if (originEl) {
                 originEl.innerHTML = `
-                    <div class="pos-origin-pills-group" role="tablist" aria-label="Origen del catálogo">
-                        <button type="button" class="pos-origin-btn ${activeOrigin === 'todos' ? 'active' : ''}" data-origin="todos" onclick="ViasaApp.filtrarOrigenPOS('todos')">
-                            <span>Todos</span>
-                            <span class="pos-origin-count">${cntTodos}</span>
-                        </button>
-                        <button type="button" class="pos-origin-btn ${activeOrigin === 'panaderia' ? 'active' : ''}" data-origin="panaderia" onclick="ViasaApp.filtrarOrigenPOS('panaderia')">
-                            <span>🥖 Panadería / Producción Propia</span>
-                            <span class="pos-origin-count">${cntPan}</span>
-                        </button>
-                        <button type="button" class="pos-origin-btn ${activeOrigin === 'cafetin' ? 'active' : ''}" data-origin="cafetin" onclick="ViasaApp.filtrarOrigenPOS('cafetin')">
-                            <span>☕ Cafetín</span>
-                            <span class="pos-origin-count">${cntCaf}</span>
-                        </button>
-                        <button type="button" class="pos-origin-btn ${activeOrigin === 'viveres' ? 'active' : ''}" data-origin="viveres" onclick="ViasaApp.filtrarOrigenPOS('viveres')">
-                            <span>🛒 Víveres y Abarrotes</span>
-                            <span class="pos-origin-count">${cntViv}</span>
-                        </button>
+                    <div class="pos-origin-pills-group" role="tablist" aria-label="Secciones comerciales del catálogo">
+                        ${tabs.map(t => `
+                            <button type="button" class="pos-origin-btn ${activeOrigin === t.key ? 'active' : ''}" data-origin="${t.key}" onclick="ViasaApp.filtrarOrigenPOS('${t.key}')">
+                                ${t.icon ? `<span class="pos-origin-ico" aria-hidden="true">${t.icon}</span>` : ''}
+                                <span class="pos-origin-lbl">${t.label}</span>
+                                <span class="pos-origin-count">${t.count}</span>
+                            </button>
+                        `).join('')}
                     </div>
                     <div class="pos-origin-quick-tools">
                         <button type="button" class="pos-viveres-tool-btn" onclick="ViasaViveresEngine.abrirModalAjustePreciosViveres()" title="Tabla editable masiva de costos, márgenes y precios USD/Bs">
@@ -347,12 +446,12 @@
                 } else {
                     famEl.hidden = false;
                     const activeFam = app.familiaViveresActiva || 'todas';
-                    const familias = this.getFamilias();
+                    const familias = this.getFamilias().filter(f => (famCounts[f.id] || 0) > 0);
                     famEl.innerHTML = `
                         <div class="pos-viveres-families-scroll">
                             <button type="button" class="pos-fam-pill ${activeFam === 'todas' ? 'active' : ''}" data-fam="todas" onclick="ViasaApp.filtrarFamiliaViveresPOS('todas')">
                                 <span>Todas las Familias</span>
-                                <span class="pos-fam-count">${cntViv}</span>
+                                <span class="pos-fam-count">${counts.viveres}</span>
                             </button>
                             ${familias.map(f => {
                                 const c = famCounts[f.id] || 0;
@@ -369,31 +468,16 @@
             }
         },
 
-        renderPaginationBar(totalItems, curPage, pageSize) {
-            const bar = document.getElementById('pos-pagination-bar');
+        renderCatalogCountBar(totalFiltrados, totalCatalogo, activeLabel) {
+            const bar = document.getElementById('pos-catalog-count-bar');
             if (!bar) return;
-            const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-            if (totalItems <= pageSize) {
-                bar.hidden = true;
-                bar.innerHTML = '';
-                return;
-            }
-            bar.hidden = false;
-            const start = ((curPage - 1) * pageSize) + 1;
-            const end = Math.min(totalItems, curPage * pageSize);
-            bar.innerHTML = `
-                <div class="pos-pag-inner">
-                    <button type="button" class="pos-pag-btn" ${curPage <= 1 ? 'disabled' : ''} onclick="ViasaApp.cambiarPaginaPOS(${curPage - 1})">
-                        &lsaquo; Anterior
-                    </button>
-                    <span class="pos-pag-info">
-                        Mostrando <strong>${start}–${end}</strong> de <strong>${totalItems}</strong> productos &bull; Página <strong>${curPage}</strong> de <strong>${totalPages}</strong>
-                    </span>
-                    <button type="button" class="pos-pag-btn" ${curPage >= totalPages ? 'disabled' : ''} onclick="ViasaApp.cambiarPaginaPOS(${curPage + 1})">
-                        Siguiente &rsaquo;
-                    </button>
-                </div>
-            `;
+            const total = Number(totalCatalogo) || 0;
+            const mostrados = Number(totalFiltrados) || 0;
+            const suffix = activeLabel && activeLabel !== 'Todos' ? ` &bull; ${escHtml(activeLabel)}` : '';
+            const countText = (mostrados === total || total === 0)
+                ? `Mostrando <strong>${mostrados}</strong> productos${suffix}`
+                : `Mostrando <strong>${mostrados}</strong> de <strong>${total}</strong> productos${suffix}`;
+            bar.innerHTML = `<span class="pos-catalog-count-pill">${countText}</span>`;
         },
 
         confirmarSincronizacionBase() {

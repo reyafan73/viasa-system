@@ -22,9 +22,11 @@ const { execFile } = require('child_process');
 
 const ROOT_DIR = __dirname;
 const MEDIA_ROOT_DIR = path.join(ROOT_DIR, 'media');
-const DATA_DIR = path.join(ROOT_DIR, 'Data');
-const MEDIA_BUCKET_DIR = path.join(DATA_DIR, 'media_bucket');
+const DATA_DIR = fs.existsSync(path.join(ROOT_DIR, 'data')) ? path.join(ROOT_DIR, 'data') : path.join(ROOT_DIR, 'Data');
+const MEDIA_BUCKET_DIR = path.join(ROOT_DIR, 'Data', 'media_bucket');
 const MANIFEST_FILE = path.join(MEDIA_BUCKET_DIR, 'media_manifest.json');
+const VISION_INDEX_FILE = path.join(DATA_DIR, 'vision_index.json');
+const VISION_INDEX_BUCKET_FILE = path.join(MEDIA_BUCKET_DIR, 'vision_index.json');
 const OPTIMIZER_SCRIPT = path.join(ROOT_DIR, 'scripts', 'optimize_media.py');
 const PYTHON_CMD = process.env.VIASA_PYTHON_BIN || 'python';
 
@@ -298,6 +300,66 @@ function emitirEventoMediaSync(payload) {
             cloudSyncHub.broadcast(payload);
         }
     } catch (_) {}
+}
+
+function leerVisionIndex() {
+    for (const candidate of [VISION_INDEX_FILE, VISION_INDEX_BUCKET_FILE]) {
+        try {
+            if (fs.existsSync(candidate)) {
+                const parsed = JSON.parse(fs.readFileSync(candidate, 'utf8'));
+                if (parsed && typeof parsed.entries === 'object') return parsed;
+            }
+        } catch (_) {}
+    }
+    return { version: 1, updatedAt: new Date().toISOString(), count: 0, entries: {} };
+}
+
+function escribirVisionIndex(indexObj) {
+    const out = {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        count: Object.keys(indexObj.entries || {}).length,
+        entries: indexObj.entries || {}
+    };
+    const raw = JSON.stringify(out);
+    for (const target of (fs.existsSync(MEDIA_BUCKET_DIR) ? [VISION_INDEX_FILE, VISION_INDEX_BUCKET_FILE] : [VISION_INDEX_FILE])) {
+        try {
+            fs.mkdirSync(path.dirname(target), { recursive: true });
+            fs.writeFileSync(`${target}.tmp`, raw, 'utf8');
+            fs.renameSync(`${target}.tmp`, target);
+        } catch (_) {}
+    }
+    return out;
+}
+
+function calcularFirmaVisualPython(imgPath) {
+    return new Promise((resolve, reject) => {
+        if (!fs.existsSync(OPTIMIZER_SCRIPT) || !fs.existsSync(imgPath)) {
+            return resolve(null);
+        }
+        execFile(PYTHON_CMD, [OPTIMIZER_SCRIPT, 'vision-sig', imgPath], { timeout: 12000 }, (err, stdout) => {
+            if (err) return reject(err);
+            try {
+                const parsed = JSON.parse(String(stdout || '').trim());
+                resolve(parsed && parsed.sig ? parsed.sig : null);
+            } catch (e) {
+                reject(e);
+            }
+        });
+    });
+}
+
+function reindexarTodoVisionPython() {
+    return new Promise((resolve, reject) => {
+        const productsDir = path.join(MEDIA_ROOT_DIR, 'products');
+        if (!fs.existsSync(OPTIMIZER_SCRIPT)) return reject(new Error('No existe optimize_media.py'));
+        execFile(PYTHON_CMD, [OPTIMIZER_SCRIPT, 'vision-index-dir', productsDir, VISION_INDEX_FILE], { timeout: 30000 }, (err) => {
+            if (err) return reject(err);
+            const idx = leerVisionIndex();
+            escribirVisionIndex(idx);
+            resolve(idx);
+        });
+    });
 }
 
 /**
@@ -607,6 +669,31 @@ async function handleMediaRequest(req, res, cleanUrl) {
                 updatedAt
             });
 
+            let visionSignature = null;
+            if (catCfg.folder === 'products') {
+                try {
+                    visionSignature = await calcularFirmaVisualPython(mediaPath);
+                    if (visionSignature) {
+                        const vIdx = leerVisionIndex();
+                        vIdx.entries[safeId] = {
+                            sku: safeId,
+                            url: relUrl,
+                            bytes: buffer.length,
+                            updatedAt,
+                            sig: visionSignature
+                        };
+                        escribirVisionIndex(vIdx);
+                        emitirEventoMediaSync({
+                            type: 'VISUAL_INDEX_UPDATE',
+                            sku: safeId,
+                            url: relUrl,
+                            signature: visionSignature,
+                            updatedAt
+                        });
+                    }
+                } catch (_) {}
+            }
+
             sendJson(res, 200, {
                 ok: true,
                 success: true,
@@ -621,11 +708,80 @@ async function handleMediaRequest(req, res, cleanUrl) {
                 bytes: buffer.length,
                 sha256,
                 updatedAt,
+                visionSignature,
                 storageLabel: 'Imagen en Servidor Cloud • PANADERÍA NUEVA VIASA, C.A.'
             });
         } catch (err) {
             sendJson(res, 400, { ok: false, success: false, error: err.message });
         }
+        return true;
+    }
+
+    // 1b. Índice Visual Sincronizado (IA Visión): GET /api/v1/vision/index
+    if (cleanUrl === '/api/v1/vision/index' && req.method === 'GET') {
+        try {
+            let vIdx = leerVisionIndex();
+            if (!vIdx.entries || Object.keys(vIdx.entries).length === 0) {
+                vIdx = await reindexarTodoVisionPython().catch(() => vIdx);
+            }
+            sendJson(res, 200, {
+                ok: true,
+                version: vIdx.version || 1,
+                updatedAt: vIdx.updatedAt,
+                count: Object.keys(vIdx.entries || {}).length,
+                entries: vIdx.entries || {}
+            });
+        } catch (err) {
+            sendJson(res, 500, { ok: false, error: err.message });
+        }
+        return true;
+    }
+
+    // 1c. Reindexación puntual o global de firmas visuales: POST /api/v1/vision/reindex
+    if (cleanUrl === '/api/v1/vision/reindex' && req.method === 'POST') {
+        try {
+            const body = await readJsonBody(req, 1024 * 1024);
+            const sku = body && (body.sku || body.entityId) ? String(body.sku || body.entityId).replace(/[^A-Za-z0-9._-]/g, '_') : '';
+            if (sku) {
+                const imgPath = path.join(resolverDirectorioMedia('products'), `${sku}.webp`);
+                if (!fs.existsSync(imgPath)) {
+                    sendJson(res, 404, { ok: false, error: `No existe /media/products/${sku}.webp` });
+                    return true;
+                }
+                const sig = await calcularFirmaVisualPython(imgPath);
+                const updatedAt = new Date().toISOString();
+                const relUrl = `/media/products/${sku}.webp`;
+                const vIdx = leerVisionIndex();
+                vIdx.entries[sku] = {
+                    sku,
+                    url: relUrl,
+                    bytes: fs.statSync(imgPath).size,
+                    updatedAt,
+                    sig
+                };
+                escribirVisionIndex(vIdx);
+                emitirEventoMediaSync({ type: 'VISUAL_INDEX_UPDATE', sku, url: relUrl, signature: sig, updatedAt });
+                sendJson(res, 200, { ok: true, sku, url: relUrl, signature: sig, updatedAt });
+                return true;
+            }
+            const fullIdx = await reindexarTodoVisionPython();
+            emitirEventoMediaSync({ type: 'VISUAL_INDEX_UPDATE', full: true, count: fullIdx.count, updatedAt: fullIdx.updatedAt });
+            sendJson(res, 200, { ok: true, count: fullIdx.count, updatedAt: fullIdx.updatedAt });
+        } catch (err) {
+            sendJson(res, 500, { ok: false, error: err.message });
+        }
+        return true;
+    }
+
+    // 1d. Enriquecimiento opcional Cloud Vision API si existe clave configurada en .env
+    if (cleanUrl === '/api/v1/vision/analyze-cloud' && req.method === 'POST') {
+        const hasGemini = Boolean((process.env.GEMINI_API_KEY || '').trim());
+        const hasOpenAi = Boolean((process.env.OPENAI_API_KEY || '').trim());
+        if (!hasGemini && !hasOpenAi) {
+            sendJson(res, 200, { ok: true, available: false, provider: 'offline-local-viasa' });
+            return true;
+        }
+        sendJson(res, 200, { ok: true, available: true, provider: hasGemini ? 'gemini' : 'openai' });
         return true;
     }
 
@@ -672,6 +828,20 @@ async function handleMediaRequest(req, res, cleanUrl) {
                 resolvedPath = mediaPath;
             } catch (_) {
                 resolvedPath = cachePath;
+            }
+        }
+
+        if (!resolvedPath && folder === 'products') {
+            const prefixMatch = String(filename || '').match(/^((?:VIV|PNV|PRD)-[A-Z0-9-]+?)_[^/]+\.(?:webp|png|jpg|jpeg)$/i);
+            if (prefixMatch) {
+                const baseFilename = `${prefixMatch[1]}.webp`;
+                const baseMediaPath = path.join(resolverDirectorioMedia('products'), baseFilename);
+                const baseBucketPath = path.join(resolverDirectorioBucket('products'), baseFilename);
+                if (fs.existsSync(baseMediaPath)) {
+                    resolvedPath = baseMediaPath;
+                } else if (fs.existsSync(baseBucketPath)) {
+                    resolvedPath = baseBucketPath;
+                }
             }
         }
 
