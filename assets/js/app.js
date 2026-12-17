@@ -23710,11 +23710,29 @@
 
             try {
                 if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-                    const stream = await navigator.mediaDevices.getUserMedia({
-                        video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } }
-                    });
+                    const intentos = [
+                        { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+                        { video: { facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
+                        { video: true, audio: false }
+                    ];
+                    let stream = null;
+                    let lastErr = null;
+                    for (const c of intentos) {
+                        try {
+                            stream = await navigator.mediaDevices.getUserMedia(c);
+                            if (stream) break;
+                        } catch (e) {
+                            lastErr = e;
+                            if (e?.name === 'NotAllowedError' || e?.name === 'PermissionDeniedError' || e?.name === 'SecurityError') break;
+                        }
+                    }
+                    if (!stream) throw lastErr || new Error('Sin cámara');
                     this.videoStreamAI = stream;
+                    videoEl.muted = true;
+                    videoEl.playsInline = true;
+                    videoEl.autoplay = true;
                     videoEl.srcObject = stream;
+                    await videoEl.play().catch(() => {});
                     if (statusEl) {
                         statusEl.innerHTML = '<i class="fa-solid fa-circle" style="color: #10b981;"></i> Cámara en Vivo Activa &bull; Apunta al producto';
                     }

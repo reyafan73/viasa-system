@@ -12,6 +12,7 @@
     'use strict';
 
     const INDEX_LS_KEY = 'viasa_visual_index_v1';
+    const PREFERRED_CAM_LS_KEY = 'viasa_pos_preferred_cam_id';
 
     // Patrones Code128 (107 códigos: 0..106, suma de anchos = 11 módulos en 6 barras/espacios)
     const CODE128_WIDTHS = [
@@ -465,10 +466,20 @@
         _indexLoaded: false,
         _cloudVisionAvailable: false,
         _barcodeDetector: null,
+        _cameraLevelUsed: '',
+        _lastCameraError: null,
+        _cameraStarting: false,
+        _unloadBound: false,
 
         init() {
             this.cargarIndice().catch(() => {});
             this._checkCloudVision();
+            if (!this._unloadBound) {
+                this._unloadBound = true;
+                const stopOnExit = () => { try { this._detenerStreamSeguro(); } catch (_) {} };
+                window.addEventListener('beforeunload', stopOnExit);
+                window.addEventListener('pagehide', stopOnExit);
+            }
         },
 
         async _checkCloudVision() {
@@ -615,9 +626,21 @@
                                 <i class="fa-solid fa-circle-notch fa-spin"></i> Iniciando lector...
                             </div>
 
+                            <div id="viasa-sv-cam-retry-wrap" class="viasa-sv-cam-retry-box" style="display: none;">
+                                <div id="viasa-sv-cam-hint" style="font-size: 11.5px; color: #2C180E; line-height: 1.4;"></div>
+                                <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+                                    <button type="button" class="viasa-light-btn-pri" id="btn-sv-retry-camera" onclick="ViasaPosVisionEngine.reintentarCamara()">
+                                        <i class="fa-solid fa-video"></i> Activar / Reintentar Cámara
+                                    </button>
+                                </div>
+                            </div>
+
                             <div id="viasa-sv-camera-select-wrap" style="display: none; gap: 6px; align-items: center;">
                                 <label style="font-size: 11.5px; font-weight: 800; color: #2C180E;">Cámara:</label>
                                 <select id="viasa-sv-camera-select" class="viasa-light-select" style="flex: 1; height: 34px; font-size: 12px;" onchange="ViasaPosVisionEngine._cambiarCamara(this.value)"></select>
+                                <button type="button" class="viasa-light-btn-sec" title="Recargar cámara" onclick="ViasaPosVisionEngine.reintentarCamara()" style="height: 34px; padding: 0 10px;">
+                                    <i class="fa-solid fa-rotate"></i>
+                                </button>
                             </div>
 
                             <!-- Input Pistola Láser HID / Código Manual -->
@@ -688,16 +711,124 @@
 
         cerrar() {
             this._detenerLoop();
-            if (this._stream) {
-                this._stream.getTracks().forEach(t => t.stop());
-                this._stream = null;
-            }
-            const video = document.getElementById('viasa-sv-video');
-            if (video) video.srcObject = null;
+            this._detenerStreamSeguro();
             const modal = document.getElementById('modal-pos-scanner-vision');
             if (modal) modal.classList.remove('active');
             const btnMain = document.getElementById('btn-pos-scanner');
             if (btnMain) btnMain.classList.remove('is-scanning');
+        },
+
+        _detenerStreamSeguro() {
+            const hadStream = Boolean(this._stream);
+            if (this._stream) {
+                try {
+                    this._stream.getTracks().forEach(t => {
+                        try { t.stop(); } catch (_) {}
+                    });
+                } catch (_) {}
+                this._stream = null;
+            }
+            const video = document.getElementById('viasa-sv-video');
+            if (video) {
+                try { video.pause(); } catch (_) {}
+                video.srcObject = null;
+            }
+            return hadStream;
+        },
+
+        reintentarCamara() {
+            const errName = this._lastCameraError ? String(this._lastCameraError.name || '') : '';
+            if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError' || errName === 'OverconstrainedError') {
+                this._deviceId = '';
+                try { localStorage.removeItem(PREFERRED_CAM_LS_KEY); } catch (_) {}
+                return this._iniciarCamara('__RESET__');
+            }
+            return this._iniciarCamara(this._deviceId || '');
+        },
+
+        async _solicitarStreamProgresivo(preferredDeviceId = '') {
+            const attempts = [];
+            if (preferredDeviceId) {
+                attempts.push({
+                    label: 'Dispositivo seleccionado (HD)',
+                    constraints: { video: { deviceId: { exact: preferredDeviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }
+                });
+                attempts.push({
+                    label: 'Dispositivo seleccionado (Estándar)',
+                    constraints: { video: { deviceId: { ideal: preferredDeviceId } }, audio: false }
+                });
+            }
+            // Nivel 1: Trasera / HD ideal sin restricciones estrictas
+            attempts.push({
+                label: 'Nivel 1 (HD Ideal)',
+                constraints: { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }
+            });
+            // Nivel 2: Laptop / Webcam frontal integrada
+            attempts.push({
+                label: 'Nivel 2 (Laptop / Frontal)',
+                constraints: { video: { facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }
+            });
+            // Nivel 3: Universal sin restricciones
+            attempts.push({
+                label: 'Nivel 3 (Universal)',
+                constraints: { video: true, audio: false }
+            });
+
+            let lastErr = null;
+            let blockedByPermission = false;
+
+            for (const attempt of attempts) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia(attempt.constraints);
+                    if (stream) {
+                        return { stream, level: attempt.label };
+                    }
+                } catch (err) {
+                    lastErr = err;
+                    const errName = String(err?.name || '');
+                    console.warn(`[ViasaPosVision] Fallo ${attempt.label}:`, errName, err?.message || '');
+                    if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError' || errName === 'SecurityError') {
+                        blockedByPermission = true;
+                        break;
+                    }
+                }
+            }
+
+            // Nivel 4: Fallback por enumeración explícita de dispositivos videoinput
+            if (!blockedByPermission && typeof navigator.mediaDevices.enumerateDevices === 'function') {
+                const devs = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+                const videoInputs = devs.filter(d => d.kind === 'videoinput' && d.deviceId);
+                for (let idx = 0; idx < videoInputs.length; idx++) {
+                    const cam = videoInputs[idx];
+                    if (cam.deviceId === preferredDeviceId) continue;
+                    try {
+                        const stream = await navigator.mediaDevices.getUserMedia({
+                            video: { deviceId: { ideal: cam.deviceId } },
+                            audio: false
+                        });
+                        if (stream) {
+                            return { stream, level: `Nivel 4 (Cámara #${idx + 1})` };
+                        }
+                    } catch (err) {
+                        lastErr = err;
+                        const errName = String(err?.name || '');
+                        if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError' || errName === 'SecurityError') {
+                            break;
+                        }
+                    }
+                }
+            }
+
+            throw lastErr || new Error('No se pudo inicializar ninguna cámara web');
+        },
+
+        _mostrarDiagnosticoCamara(tituloHtml, hintHtml = '') {
+            const statusEl = document.getElementById('viasa-sv-cam-status');
+            const retryWrap = document.getElementById('viasa-sv-cam-retry-wrap');
+            const hintEl = document.getElementById('viasa-sv-cam-hint');
+            if (statusEl) statusEl.innerHTML = tituloHtml;
+            if (hintEl) hintEl.innerHTML = hintHtml || '';
+            if (retryWrap) retryWrap.style.display = 'flex';
         },
 
         cambiarModo(mode) {
@@ -729,51 +860,152 @@
         },
 
         async _iniciarCamara(deviceId = '') {
-            const statusEl = document.getElementById('viasa-sv-cam-status');
-            const videoEl = document.getElementById('viasa-sv-video');
-            if (!videoEl) return;
+            if (this._cameraStarting) return;
+            this._cameraStarting = true;
 
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                if (statusEl) {
-                    statusEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="color:#B45309;"></i> Navegador sin WebRTC: utiliza pistola láser USB o sube una foto.';
-                }
+            const statusEl = document.getElementById('viasa-sv-cam-status');
+            const retryWrap = document.getElementById('viasa-sv-cam-retry-wrap');
+            const videoEl = document.getElementById('viasa-sv-video');
+            if (!videoEl) {
+                this._cameraStarting = false;
                 return;
             }
 
             try {
-                if (this._stream) {
-                    this._stream.getTracks().forEach(t => t.stop());
-                    this._stream = null;
+                if (retryWrap) retryWrap.style.display = 'none';
+                if (statusEl) {
+                    statusEl.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Conectando con cámara de la laptop...';
                 }
-                const videoConstraint = deviceId
-                    ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
-                    : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } };
 
-                const stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
+                const isLoopback = ['localhost', '127.0.0.1', '[::1]'].includes(String(window.location.hostname || '').toLowerCase());
+                if (!window.isSecureContext && !isLoopback) {
+                    this._lastCameraError = { name: 'SecurityError', message: 'Contexto no seguro' };
+                    this._mostrarDiagnosticoCamara(
+                        '<i class="fa-solid fa-lock" style="color:#B45309;"></i> Contexto no seguro: la cámara requiere <strong>http://localhost:3005</strong> o <strong>HTTPS</strong>.',
+                        'No abras el sistema como archivo local (<code>file://</code>) ni IP sin HTTPS. Inicia con el lanzador oficial o usa <strong>Subir foto</strong>.'
+                    );
+                    return;
+                }
+
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    this._lastCameraError = { name: 'NotSupportedError', message: 'WebRTC mediaDevices no disponible' };
+                    this._mostrarDiagnosticoCamara(
+                        '<i class="fa-solid fa-triangle-exclamation" style="color:#B45309;"></i> Navegador sin soporte WebRTC para cámara.',
+                        'Utiliza Google Chrome o Microsoft Edge actualizado, pistola láser USB o sube una fotografía.'
+                    );
+                    return;
+                }
+
+                let permState = 'unknown';
+                try {
+                    if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+                        const permStatus = await navigator.permissions.query({ name: 'camera' });
+                        permState = permStatus?.state || 'unknown';
+                    }
+                } catch (_) {}
+
+                const hadStream = this._detenerStreamSeguro();
+                if (hadStream) {
+                    await new Promise(r => setTimeout(r, 80));
+                }
+
+                let targetDeviceId = '';
+                if (deviceId === '__RESET__') {
+                    targetDeviceId = '';
+                } else if (deviceId) {
+                    targetDeviceId = deviceId;
+                } else {
+                    targetDeviceId = this._deviceId || '';
+                    if (!targetDeviceId) {
+                        try { targetDeviceId = localStorage.getItem(PREFERRED_CAM_LS_KEY) || ''; } catch (_) {}
+                    }
+                }
+
+                const { stream, level } = await this._solicitarStreamProgresivo(targetDeviceId);
                 this._stream = stream;
+                this._cameraLevelUsed = level;
+                this._lastCameraError = null;
+
+                videoEl.muted = true;
+                videoEl.playsInline = true;
+                videoEl.autoplay = true;
+                videoEl.setAttribute('playsinline', '');
+                videoEl.setAttribute('muted', '');
                 videoEl.srcObject = stream;
+
+                await new Promise((resolve) => {
+                    if (videoEl.readyState >= 1) return resolve();
+                    let settled = false;
+                    const finish = () => {
+                        if (settled) return;
+                        settled = true;
+                        resolve();
+                    };
+                    videoEl.addEventListener('loadedmetadata', finish, { once: true });
+                    setTimeout(finish, 1500);
+                });
                 await videoEl.play().catch(() => {});
 
                 const devs = await navigator.mediaDevices.enumerateDevices().catch(() => []);
                 this._devices = devs.filter(d => d.kind === 'videoinput');
+                const activeTrack = stream.getVideoTracks()[0];
+                const trackSettings = activeTrack && typeof activeTrack.getSettings === 'function' ? activeTrack.getSettings() : {};
+                const activeTrackId = trackSettings.deviceId || targetDeviceId || '';
+                if (activeTrackId) {
+                    this._deviceId = activeTrackId;
+                    try { localStorage.setItem(PREFERRED_CAM_LS_KEY, activeTrackId); } catch (_) {}
+                }
+
                 const wrap = document.getElementById('viasa-sv-camera-select-wrap');
                 const sel = document.getElementById('viasa-sv-camera-select');
-                if (wrap && sel && this._devices.length > 0) {
-                    const activeTrackId = stream.getVideoTracks()[0]?.getSettings?.().deviceId || deviceId;
+                if (wrap && sel && this._devices.length >= 1) {
                     sel.innerHTML = this._devices.map((d, idx) =>
                         `<option value="${escHtml(d.deviceId)}" ${d.deviceId === activeTrackId ? 'selected' : ''}>${escHtml(d.label || `Cámara ${idx + 1}`)}</option>`
                     ).join('');
-                    wrap.style.display = this._devices.length > 1 ? 'flex' : 'none';
+                    wrap.style.display = 'flex';
                 }
 
+                const resW = videoEl.videoWidth || trackSettings.width || 0;
+                const resH = videoEl.videoHeight || trackSettings.height || 0;
+                const resLabel = (resW > 0 && resH > 0) ? ` (${resW}&times;${resH})` : '';
+                const camLabel = activeTrack?.label ? ` &bull; ${escHtml(activeTrack.label)}` : '';
+
                 if (statusEl) {
-                    statusEl.innerHTML = '<i class="fa-solid fa-circle" style="color:#10B981;"></i> Cámara activa en vivo &bull; Listo para escanear';
+                    statusEl.innerHTML = `<i class="fa-solid fa-circle" style="color:#10B981;"></i> Cámara activa en vivo${resLabel}${camLabel} &bull; Listo para escanear`;
                 }
+                if (retryWrap) retryWrap.style.display = 'none';
                 if (this._mode === 'scanner') this._iniciarLoopScanner();
             } catch (err) {
-                if (statusEl) {
-                    statusEl.innerHTML = '<i class="fa-solid fa-camera-slash" style="color:#B45309;"></i> Sin cámara conectada o permiso denegado &bull; Usa <strong>Subir foto</strong> o pistola USB.';
+                this._lastCameraError = err || { name: 'UnknownError' };
+                const errName = String(err?.name || 'Error');
+                if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+                    this._mostrarDiagnosticoCamara(
+                        '<i class="fa-solid fa-ban" style="color:#B91C1C;"></i> Permiso de cámara bloqueado por Chrome/Edge o Windows.',
+                        'En Chrome/Edge pulsa <strong>⋮ &rarr; Información / Configuración del sitio &rarr; Cámara: Permitir</strong> y verifica en Windows 10 (<em>Configuración &rarr; Privacidad &rarr; Cámara &rarr; Permitir acceso a aplicaciones</em>).'
+                    );
+                } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
+                    this._mostrarDiagnosticoCamara(
+                        '<i class="fa-solid fa-video-slash" style="color:#B45309;"></i> Cámara ocupada por otra aplicación en Windows.',
+                        'Cierra Cámara de Windows, Zoom, Meet, Teams u otra pestaña que esté usando la webcam y pulsa <strong>Activar / Reintentar Cámara</strong>.'
+                    );
+                } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
+                    this._mostrarDiagnosticoCamara(
+                        '<i class="fa-solid fa-camera-slash" style="color:#B45309;"></i> No se detectó cámara física disponible en este equipo.',
+                        'Verifica si la laptop tiene interruptor físico o tecla <strong>Fn + Cámara</strong> desactivada, o utiliza <strong>Subir foto</strong> / pistola USB.'
+                    );
+                } else if (errName === 'SecurityError') {
+                    this._mostrarDiagnosticoCamara(
+                        '<i class="fa-solid fa-lock" style="color:#B45309;"></i> Origen sin permiso seguro para cámara.',
+                        'Abre VIASA System desde <code>http://localhost:3005</code> o <code>https://</code> y vuelve a intentar.'
+                    );
+                } else {
+                    this._mostrarDiagnosticoCamara(
+                        `<i class="fa-solid fa-camera-slash" style="color:#B45309;"></i> No se pudo iniciar la cámara (${escHtml(errName)}).`,
+                        'Pulsa <strong>Activar / Reintentar Cámara</strong> o utiliza <strong>Subir foto</strong> / pistola láser USB.'
+                    );
                 }
+            } finally {
+                this._cameraStarting = false;
             }
         },
 

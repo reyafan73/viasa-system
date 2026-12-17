@@ -26975,15 +26975,30 @@ button.btn-close-modal:hover,
 
 .viasa-sv-status-badge {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    padding: 7px 10px;
+    gap: 5px;
+    padding: 8px 12px;
     border-radius: 8px;
     background: #F5F2EB;
     color: #0F2537;
     font-size: 12px;
     font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
+}
+
+.viasa-sv-cam-retry-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #FDFBF7;
+    border: 1px solid #E5DFD3;
+    color: #2C180E;
     text-align: center;
 }
 
