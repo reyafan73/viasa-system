@@ -11,7 +11,7 @@
  *  5. Control de Versiones -> skipWaiting + clientsClaim + NotificaciÃ³n Interactiva
  */
 
-const SW_VERSION = '4.24.0';
+const SW_VERSION = '4.25.0';
 const STATIC_CACHE = `viasa-static-v${SW_VERSION}`;
 const DYNAMIC_CACHE = `viasa-dynamic-v${SW_VERSION}`;
 const MEDIA_CACHE = `viasa-media-v${SW_VERSION}`;

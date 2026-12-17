@@ -23151,15 +23151,16 @@ button.btn-close-modal:hover,
     color: #FFFFFF !important;
 }
 
-/* 3. Grilla Inteligente (3 cols en 1366x768, 4 cols >=1680px, 2 cols <=1120px) */
+/* 3. Grilla Inteligente Universal (3 columnas en escritorio, 2 <=1120px, 1 <=768px) */
 #view-pos .pos-products-grid {
     flex: 1 1 auto !important;
     min-height: 0 !important;
     overflow-y: auto !important;
+    overflow-x: hidden !important;
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     grid-auto-rows: max-content !important;
-    gap: 12px !important;
+    gap: 14px !important;
     padding: 2px 4px 12px 2px !important;
     align-content: start !important;
     align-items: stretch !important;
@@ -23177,7 +23178,7 @@ button.btn-close-modal:hover,
     padding: 44px 20px !important;
     color: #6E5D52 !important;
     background: #FFFFFF !important;
-    border: 1px solid #E6DDD0 !important;
+    border: 1px solid #E6E2D8 !important;
     border-radius: 14px !important;
 }
 
@@ -23188,21 +23189,22 @@ button.btn-close-modal:hover,
     color: #6E5D52 !important;
 }
 
-/* Tarjeta Boutique Exclusiva */
+/* Tarjeta Horizontal Universal de 2 Columnas con Línea Divisoria Vertical */
 #view-pos .pos-product-card {
     background: #FFFFFF !important;
     background-color: #FFFFFF !important;
-    border: 1px solid #E6DDD0 !important;
+    border: 1px solid #E6E2D8 !important;
     border-radius: 14px !important;
-    box-shadow: 0 2px 8px rgba(30, 19, 13, 0.04) !important;
-    padding: 8px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: flex-start !important;
-    gap: 8px !important;
-    height: auto !important;
-    min-height: auto !important;
-    max-height: none !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04) !important;
+    padding: 10px 12px !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 46%) 1px minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    height: 185px !important;
+    min-height: 175px !important;
+    max-height: 195px !important;
+    overflow: hidden !important;
     box-sizing: border-box !important;
     cursor: pointer !important;
     position: relative !important;
@@ -23211,36 +23213,137 @@ button.btn-close-modal:hover,
 }
 
 #view-pos .pos-product-card:hover {
-    border-color: #3B2316 !important;
+    border-color: #D4A037 !important;
     transform: translateY(-2px) !important;
-    box-shadow: 0 8px 20px rgba(30, 19, 13, 0.08) !important;
+    box-shadow: 0 6px 18px rgba(44, 24, 14, 0.09) !important;
 }
 
 #view-pos .pos-product-card.in-cart {
-    border: 1.5px solid #1E130D !important;
-    box-shadow: 0 4px 14px rgba(30, 19, 13, 0.09) !important;
+    border: 1.5px solid #2C180E !important;
+    box-shadow: 0 4px 14px rgba(44, 24, 14, 0.1) !important;
 }
 
-#view-pos .pos-card-media-box {
-    position: relative !important;
-    width: 100% !important;
-    height: 92px !important;
-    border-radius: 10px !important;
-    background: #F7F3EC !important;
-    overflow: hidden !important;
+/* Columna Izquierda: Fila de Indicadores + Fotografía Completa (object-fit: contain) */
+#view-pos .pos-card-col-left {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+}
+
+#view-pos .pos-card-status-row {
+    min-height: 24px !important;
+    height: 24px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 4px !important;
+    margin-bottom: 6px !important;
+    flex-shrink: 0 !important;
+    min-width: 0 !important;
+}
+
+#view-pos .pos-card-tax-pill {
+    background: #F3EFE6 !important;
+    color: #2C180E !important;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    padding: 2px 6px !important;
+    border-radius: 999px !important;
+    border: 1px solid #E6E0D3 !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+}
+
+#view-pos .pos-card-edit-btn {
+    width: 22px !important;
+    height: 22px !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    background: #F3EFE6 !important;
+    border: 1px solid #E4DDD0 !important;
+    color: #1C120C !important;
+    font-size: 10px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    flex-shrink: 0 !important;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease !important;
+}
+
+#view-pos .pos-card-edit-btn:hover {
+    background: #2C180E !important;
+    border-color: #2C180E !important;
+    color: #FFFFFF !important;
+}
+
+#view-pos .pos-card-stock-pill {
+    border-radius: 999px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    display: inline-flex !important;
+    align-items: baseline !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    font-variant-numeric: tabular-nums !important;
+    max-width: 100% !important;
+}
+
+#view-pos .pos-card-stock-pill.stock-agotado {
+    background: #EFE8D8 !important;
+    color: #2C180E !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    padding: 2px 8px !important;
+    border: 1px solid #E0D7C5 !important;
+}
+
+#view-pos .pos-card-stock-pill.stock-optimo {
+    background: #F3EFE6 !important;
+    color: #2C180E !important;
+    padding: 2px 7px !important;
+    border: 1px solid #E4DDD0 !important;
+}
+
+#view-pos .pos-card-stock-pill.stock-optimo strong {
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    color: #14110F !important;
+    line-height: 1 !important;
+}
+
+#view-pos .pos-card-stock-pill.stock-optimo span {
+    font-size: 10px !important;
+    font-weight: 600 !important;
+    color: #2C180E !important;
+    line-height: 1 !important;
+}
+
+#view-pos .pos-card-photo-wrap {
+    flex: 1 1 auto !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    flex-shrink: 0 !important;
+    background: #FFFFFF !important;
+    padding: 2px !important;
+    overflow: hidden !important;
+    min-height: 0 !important;
+    position: relative !important;
 }
 
 #view-pos .pos-card-thumb-img {
     width: 100% !important;
-    height: 100% !important;
-    object-fit: cover !important;
+    height: 125px !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+    object-position: center !important;
     border: none !important;
     border-radius: 0 !important;
-    background: transparent !important;
+    background: #FFFFFF !important;
     display: block !important;
 }
 
@@ -23250,27 +23353,94 @@ button.btn-close-modal:hover,
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    font-size: 30px !important;
-    background: #F7F3EC !important;
-    color: #3B2316 !important;
+    font-size: 36px !important;
+    background: #FDFBF7 !important;
+    color: #2C180E !important;
+    border-radius: 8px !important;
     border: none !important;
 }
 
-#view-pos .pos-media-top-left {
-    position: absolute !important;
-    top: 6px !important;
-    left: 6px !important;
-    z-index: 2 !important;
+/* Separador Vertical Central */
+#view-pos .pos-card-divider {
+    width: 1px !important;
+    background-color: #C9C4B8 !important;
+    margin: 4px 0 !important;
+    align-self: stretch !important;
+    flex-shrink: 0 !important;
 }
 
-#view-pos .pos-media-top-right {
-    position: absolute !important;
-    top: 6px !important;
-    right: 6px !important;
-    z-index: 2 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 4px !important;
+/* Columna Derecha: Nombre Centrado + Precios Alto Contraste + Botón + */
+#view-pos .pos-card-col-right {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    padding: 4px 2px 2px 2px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+}
+
+#view-pos .pos-card-product-title {
+    margin: 0 !important;
+    text-align: center !important;
+    color: #14110F !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    line-height: 1.25 !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 3 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+    min-height: 0 !important;
+    word-break: break-word !important;
+}
+
+#view-pos .pos-card-bottom-group {
+    margin-top: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+}
+
+#view-pos .pos-card-price-values {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+    text-align: right !important;
+    width: 100% !important;
+    line-height: 1.18 !important;
+    margin-bottom: 2px !important;
+    min-width: 0 !important;
+}
+
+#view-pos .pos-card-price-usd {
+    color: #2E8B57 !important;
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    line-height: 1.15 !important;
+    font-variant-numeric: tabular-nums !important;
+    white-space: nowrap !important;
+}
+
+#view-pos .pos-card-price-usd.is-solo {
+    font-size: 18px !important;
+    font-weight: 800 !important;
+}
+
+#view-pos .pos-card-price-bs {
+    color: #111111 !important;
+    font-size: 17px !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+    font-variant-numeric: tabular-nums !important;
+    white-space: nowrap !important;
+    margin-top: 1px !important;
+}
+
+#view-pos .pos-card-price-bs.is-solo {
+    font-size: 18px !important;
+    font-weight: 800 !important;
 }
 
 #view-pos .pos-tax-tag {
@@ -23278,10 +23448,9 @@ button.btn-close-modal:hover,
     font-weight: 700 !important;
     padding: 2px 6px !important;
     border-radius: 999px !important;
-    background: rgba(255, 255, 255, 0.92) !important;
-    color: #111111 !important;
-    border: 1px solid rgba(30, 19, 13, 0.14) !important;
-    backdrop-filter: blur(4px) !important;
+    background: #F3EFE6 !important;
+    color: #2C180E !important;
+    border: 1px solid #E4DDD0 !important;
     line-height: 1.2 !important;
 }
 
@@ -23295,15 +23464,15 @@ button.btn-close-modal:hover,
 }
 
 #view-pos .pos-card-stock-indicator.stock-optimo {
-    background: #EAF5EE !important;
-    color: #1E6B45 !important;
-    border: 1px solid rgba(30, 107, 69, 0.22) !important;
+    background: #F3EFE6 !important;
+    color: #2C180E !important;
+    border: 1px solid #E4DDD0 !important;
 }
 
 #view-pos .pos-card-stock-indicator.stock-agotado {
-    background: #FBECEC !important;
-    color: #9B2C2C !important;
-    border: 1px solid rgba(155, 44, 44, 0.24) !important;
+    background: #EFE8D8 !important;
+    color: #2C180E !important;
+    border: 1px solid #E0D7C5 !important;
 }
 
 #view-pos .pos-card-cart-qty-badge {
@@ -23321,27 +23490,27 @@ button.btn-close-modal:hover,
 /* Cinta flotante Gestionar (solo visible cuando ⚙ Gestionar está activo) */
 #view-pos .pos-card-admin-float {
     position: absolute !important;
-    right: 6px !important;
-    bottom: 6px !important;
+    right: 4px !important;
+    bottom: 4px !important;
     z-index: 3 !important;
     display: inline-flex !important;
     align-items: center !important;
     gap: 4px !important;
     padding: 3px !important;
     border-radius: 8px !important;
-    background: rgba(255, 255, 255, 0.94) !important;
+    background: rgba(255, 255, 255, 0.96) !important;
     border: 1px solid #DDD2C2 !important;
     box-shadow: 0 2px 8px rgba(30, 19, 13, 0.12) !important;
 }
 
 #view-pos .pos-card-mgmt-btn {
-    width: 24px !important;
-    height: 24px !important;
+    width: 22px !important;
+    height: 22px !important;
     border-radius: 6px !important;
     border: 1px solid #E6DDD0 !important;
     background: #F7F3EB !important;
     color: #1E130D !important;
-    font-size: 11px !important;
+    font-size: 10px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -23360,85 +23529,23 @@ button.btn-close-modal:hover,
     border-color: #9B2C2C !important;
 }
 
-#view-pos .pos-card-body {
-    flex: 1 1 auto !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 3px !important;
-    padding: 0 3px 2px 3px !important;
-    min-width: 0 !important;
-}
-
-#view-pos .pos-card-sku-line {
-    font-size: 10.5px !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.04em !important;
-    color: #6E5D52 !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-}
-
-#view-pos .pos-card-product-title {
-    margin: 0 !important;
-    color: #111111 !important;
-    font-size: 13.5px !important;
-    font-weight: 700 !important;
-    line-height: 1.25 !important;
-    display: -webkit-box !important;
-    -webkit-line-clamp: 2 !important;
-    -webkit-box-orient: vertical !important;
-    overflow: hidden !important;
-    min-height: 33px !important;
-}
-
-#view-pos .pos-card-footer {
-    margin-top: auto !important;
-    padding-top: 6px !important;
-    display: flex !important;
-    align-items: flex-end !important;
-    justify-content: space-between !important;
-    gap: 6px !important;
-}
-
-#view-pos .pos-card-price-values {
-    display: flex !important;
-    flex-direction: column !important;
-    line-height: 1.15 !important;
-    min-width: 0 !important;
-}
-
-#view-pos .pos-card-price-main {
-    color: #1E130D !important;
-    font-size: 15.5px !important;
-    font-weight: 800 !important;
-    font-variant-numeric: tabular-nums !important;
-}
-
-#view-pos .pos-card-price-sec {
-    color: #6E5D52 !important;
-    font-size: 11.5px !important;
-    font-weight: 600 !important;
-    font-variant-numeric: tabular-nums !important;
-    margin-top: 1px !important;
-}
-
 /* Sincronización Viva: Botón + circular / Stepper inline */
 #view-pos .pos-card-qty-slot {
     flex-shrink: 0 !important;
     display: inline-flex !important;
     align-items: center !important;
+    align-self: flex-end !important;
 }
 
 #view-pos .pos-card-add-circle {
-    width: 28px !important;
-    height: 28px !important;
+    width: 32px !important;
+    height: 32px !important;
     border-radius: 50% !important;
-    border: 1px solid #DDD2C2 !important;
-    background: #EDE5D8 !important;
-    color: #1E130D !important;
-    font-size: 16px !important;
-    font-weight: 700 !important;
+    border: 1px solid #DED9CE !important;
+    background: #ECE9E2 !important;
+    color: #111111 !important;
+    font-size: 20px !important;
+    font-weight: 800 !important;
     line-height: 1 !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -23450,20 +23557,20 @@ button.btn-close-modal:hover,
 #view-pos .pos-product-card:hover .pos-card-add-circle,
 #view-pos .pos-product-row:hover .pos-card-add-circle,
 #view-pos .pos-card-add-circle:hover {
-    background: #1E130D !important;
+    background: #D4A037 !important;
     color: #FFFFFF !important;
-    border-color: #1E130D !important;
+    border-color: #D4A037 !important;
 }
 
 #view-pos .pos-inline-stepper {
-    height: 28px !important;
+    height: 30px !important;
     border-radius: 999px !important;
-    background: #F2ECE1 !important;
-    border: 1px solid #3B2316 !important;
+    background: #F5F2EB !important;
+    border: 1px solid #D4A037 !important;
     display: inline-flex !important;
     align-items: center !important;
-    padding: 0 2px !important;
-    gap: 3px !important;
+    padding: 0 3px !important;
+    gap: 4px !important;
 }
 
 #view-pos .pos-step-btn {
@@ -23472,7 +23579,7 @@ button.btn-close-modal:hover,
     border-radius: 50% !important;
     border: none !important;
     background: #FFFFFF !important;
-    color: #1E130D !important;
+    color: #111111 !important;
     font-size: 13px !important;
     font-weight: 800 !important;
     line-height: 1 !important;
@@ -23484,7 +23591,7 @@ button.btn-close-modal:hover,
 }
 
 #view-pos .pos-step-btn:hover {
-    background: #1E130D !important;
+    background: #D4A037 !important;
     color: #FFFFFF !important;
 }
 
@@ -23504,7 +23611,7 @@ button.btn-close-modal:hover,
     padding: 0 10px !important;
     border-radius: 11px !important;
     background: #FFFFFF !important;
-    border: 1px solid #E6DDD0 !important;
+    border: 1px solid #E6E2D8 !important;
     display: flex !important;
     align-items: center !important;
     gap: 10px !important;
@@ -23514,12 +23621,12 @@ button.btn-close-modal:hover,
 }
 
 #view-pos .pos-product-row:hover {
-    border-color: #3B2316 !important;
-    background: #FAF7F1 !important;
+    border-color: #D4A037 !important;
+    background: #FDFBF7 !important;
 }
 
 #view-pos .pos-product-row.in-cart {
-    border: 1.5px solid #1E130D !important;
+    border: 1.5px solid #2C180E !important;
 }
 
 #view-pos .pos-row-thumb {
@@ -23527,11 +23634,18 @@ button.btn-close-modal:hover,
     height: 36px !important;
     border-radius: 8px !important;
     overflow: hidden !important;
-    background: #F7F3EC !important;
+    background: #FFFFFF !important;
+    border: 1px solid #EFEAE0 !important;
     flex-shrink: 0 !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
+}
+
+#view-pos .pos-row-thumb .pos-card-thumb-img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
 }
 
 #view-pos .pos-row-thumb .pos-card-thumb-fallback {
@@ -23578,8 +23692,13 @@ button.btn-close-modal:hover,
     flex-direction: column !important;
     align-items: flex-end !important;
     line-height: 1.15 !important;
-    min-width: 78px !important;
+    min-width: 88px !important;
     flex-shrink: 0 !important;
+}
+
+#view-pos .pos-product-row .pos-card-price-usd,
+#view-pos .pos-product-row .pos-card-price-bs {
+    font-size: 12.5px !important;
 }
 
 /* 4. Mostrador de Facturación ("Recibo Editorial") */
@@ -24095,13 +24214,62 @@ button.btn-close-modal:hover,
     cursor: not-allowed !important;
 }
 
-/* Responsive Densidad Inteligente */
+/* Responsive Densidad Inteligente (3 cols en escritorio estándar 1366x768+, 2 cols <=1120px, 1 col <=768px) */
+@media (max-width: 1440px) {
+    #view-pos .pos-layout {
+        grid-template-columns: minmax(0, 1fr) 316px !important;
+        gap: 12px !important;
+    }
+    #view-pos .pos-products-grid:not(.view-list) {
+        gap: 12px !important;
+    }
+    #view-pos .pos-product-card {
+        padding: 9px 10px !important;
+        gap: 8px !important;
+    }
+    #view-pos .pos-card-status-row {
+        gap: 3px !important;
+    }
+    #view-pos .pos-card-tax-pill {
+        font-size: 10px !important;
+        padding: 2px 5px !important;
+    }
+    #view-pos .pos-card-edit-btn {
+        width: 20px !important;
+        height: 20px !important;
+        font-size: 9.5px !important;
+    }
+    #view-pos .pos-card-stock-pill.stock-agotado {
+        font-size: 10px !important;
+        padding: 2px 6px !important;
+    }
+    #view-pos .pos-card-stock-pill.stock-optimo {
+        padding: 2px 6px !important;
+    }
+    #view-pos .pos-card-stock-pill.stock-optimo strong {
+        font-size: 12px !important;
+    }
+    #view-pos .pos-card-stock-pill.stock-optimo span {
+        font-size: 9.5px !important;
+    }
+    #view-pos .pos-card-product-title {
+        font-size: 12.2px !important;
+        line-height: 1.2 !important;
+    }
+    #view-pos .pos-card-price-usd {
+        font-size: 14.5px !important;
+    }
+    #view-pos .pos-card-price-bs {
+        font-size: 15.5px !important;
+    }
+}
+
 @media (min-width: 1680px) {
     #view-pos .pos-layout {
         grid-template-columns: minmax(0, 1fr) 348px !important;
     }
     #view-pos .pos-products-grid:not(.view-list) {
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         gap: 14px !important;
     }
 }

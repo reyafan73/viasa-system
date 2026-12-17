@@ -32,6 +32,15 @@
             .replace(/"/g, '&quot;');
     }
 
+    function esProductoExternoNoPNV(p) {
+        if (!p) return false;
+        const org = String(p.origen || '').toLowerCase();
+        const cat = String(p.categoria || '').toLowerCase();
+        const sku = String(p.sku_interno || p.sku || '').toUpperCase();
+        const id = String(p.id || '').toUpperCase();
+        return org === 'viveres' || org === 'cafetin' || cat === 'cat_viveres' || cat === 'cat_cafeteria' || sku.startsWith('VIV-') || id.startsWith('VIV-') || Boolean(p.familia_id);
+    }
+
     // Generador de Ilustración Gastronómica SVG de Alta Resolución (100% Offline-first)
     function makeFoodArtDataUrl(title, subtitle, bg1, bg2, accent, emojiIcon) {
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
@@ -874,6 +883,7 @@
             if (prodsCargados && prodsCargados.length > 0) {
                 let migroMedia = false;
                 this.productos = prodsCargados.map(rawP => {
+                    if (esProductoExternoNoPNV(rawP)) return rawP;
                     const p = this.normalizar(rawP);
                     const f = String(p.fotoUrl || p.imagen || p.foto || '');
                     const esInvalidoOPlaceholder = !f || f.startsWith('data:image/svg+xml') || f.startsWith('VIASA_System_Data') || /^[A-Za-z]:[\\/]/.test(f) || /\\(Temp|AppData)\\/i.test(f);
@@ -896,7 +906,7 @@
                 this.guardar();
             }
 
-            this.productos.forEach(p => this.sincronizarContabilidad(p));
+            this.productos.forEach(p => { if (!esProductoExternoNoPNV(p)) this.sincronizarContabilidad(p); });
             this.sincronizarTodosConPOS();
             this.initialized = true;
 
@@ -1165,6 +1175,7 @@
         // --------------------------------------------------------------------
         sincronizarConPOS(p, eliminar = false) {
             if (typeof window === 'undefined' || !window.ViasaApp) return;
+            if (!eliminar && esProductoExternoNoPNV(p)) return;
             try {
                 if (!Array.isArray(window.ViasaApp.productos)) window.ViasaApp.productos = [];
                 const lista = window.ViasaApp.productos;
@@ -1243,7 +1254,9 @@
         },
 
         sincronizarTodosConPOS() {
-            (this.productos || []).forEach(p => this.sincronizarConPOS(p, p.activo === false));
+            (this.productos || []).forEach(p => {
+                if (p && !esProductoExternoNoPNV(p)) this.sincronizarConPOS(p, p.activo === false);
+            });
         },
 
         buscarProducto(query) {

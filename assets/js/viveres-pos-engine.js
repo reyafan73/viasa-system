@@ -24,11 +24,13 @@
     function resolverOrigenProducto(p) {
         if (!p) return 'panaderia';
         const o = String(p.origen || '').toLowerCase();
-        if (o === 'viveres' || o === 'panaderia' || o === 'cafetin') return o;
-        if (p.produccionPropia || p.rindeReceta) return 'panaderia';
         const cat = String(p.categoria || '').toLowerCase();
         const sku = String(p.sku_interno || p.sku || '').toUpperCase();
-        if (cat === 'cat_viveres' || sku.startsWith('VIV-')) return 'viveres';
+        const id = String(p.id || '').toUpperCase();
+        if (sku.startsWith('VIV-') || id.startsWith('VIV-') || Boolean(p.familia_id) || o === 'viveres') return 'viveres';
+        if (o === 'panaderia' || o === 'cafetin') return o;
+        if (p.produccionPropia || p.rindeReceta) return 'panaderia';
+        if (cat === 'cat_viveres') return 'viveres';
         if (String(p.destino || '').toLowerCase() === 'cafetin' || cat === 'cat_cafeteria') return 'cafetin';
         return 'panaderia';
     }

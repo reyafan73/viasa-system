@@ -3939,6 +3939,31 @@
             return `<button type="button" class="pos-card-add-circle" onclick="event.stopPropagation(); ViasaApp.agregarAlCarrito('${safeId}')" title="Agregar ${safeName}" aria-label="Agregar ${safeName}">+</button>`;
         },
 
+        _formatNumeroVE(val) {
+            const num = Number(val) || 0;
+            const fixed = Math.abs(num).toFixed(2);
+            const [intPart, decPart] = fixed.split('.');
+            const intFmt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            return `${num < 0 ? '-' : ''}${intFmt},${decPart}`;
+        },
+
+        _normalizarUnidadStockPOS(unidadRaw) {
+            const raw = String(unidadRaw || '').trim();
+            if (!raw) return 'Unds';
+            const lower = raw.toLowerCase();
+            if (/^(unidad|unidades|und|unds|unid|u|pz|pza|piezas?)$/i.test(lower)) return 'Unds';
+            if (/paq/i.test(lower)) return 'Paq';
+            if (/kg|kilo/i.test(lower)) return 'Kg';
+            if (/gr|gram/i.test(lower)) return 'Gr';
+            if (/lit|lts/i.test(lower)) return 'Lts';
+            if (/bolsa/i.test(lower)) return 'Bolsa';
+            if (/band/i.test(lower)) return 'Band';
+            if (/caja/i.test(lower)) return 'Caja';
+            if (/doc/i.test(lower)) return 'Doc';
+            if (raw.length > 5 || /\d/.test(raw)) return 'Unds';
+            return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+        },
+
         renderPOSProducts() {
             const grid = document.getElementById('pos-products-grid');
             if (!grid) return;
@@ -4035,16 +4060,20 @@
                 const prodNombre = G.titleFallback(p?.nombre, p?.sku_interno || p?.sku, p?.codigoBarras || p?.barcode);
                 const safeNom = this._escapeHtmlPOS(prodNombre);
                 const precioUSD = Number(p.precio_sugerido_usd ?? p.precioUSD) || 0;
-                const precioBs = (precioUSD * tasa).toFixed(2);
+                const precioUSDFmt = this._formatNumeroVE(precioUSD);
+                const precioBsFmt = this._formatNumeroVE(precioUSD * tasa);
                 const isExento = p.exentoIVA || p.condicion_iva === 'EXENTO_0';
                 const taxPill = isExento
                     ? `<span class="pos-tax-tag exento" title="Exento de IVA SENIAT">(E)</span>`
                     : `<span class="pos-tax-tag iva" title="${p.condicion_iva === 'REDUCIDO_8' ? 'Alícuota Reducida 8% SENIAT' : 'Gravado con 16% IVA SENIAT'}">(${p.condicion_iva === 'REDUCIDO_8' ? '8%' : 'G'})</span>`;
+                const taxPillCard = isExento
+                    ? `<span class="pos-card-tax-pill is-exento" title="Exento de IVA SENIAT">(E)</span>`
+                    : `<span class="pos-card-tax-pill is-gravado" title="${p.condicion_iva === 'REDUCIDO_8' ? 'Alícuota Reducida 8% SENIAT' : 'Gravado con 16% IVA SENIAT'}">(${p.condicion_iva === 'REDUCIDO_8' ? '8%' : 'G'})</span>`;
 
                 const skuRaw = p.sku_interno || p.sku || p.codigoSKU || (p.id ? `PNV-${String(p.id).toUpperCase().slice(0, 8)}` : 'Por completar');
                 const skuDisplay = this._escapeHtmlPOS(skuRaw);
                 const barcodeVal = String(p.codigo_barras || p.codigoBarras || p.barcode || '').trim();
-                const qrSrc = p.qr_url || (String(skuRaw).startsWith('VIV-') ? `/media/qrcodes/${skuRaw}.svg` : '');
+                const cardTooltip = this._escapeHtmlPOS(`${prodNombre} • SKU: ${skuRaw}${barcodeVal ? ' • Barras: ' + barcodeVal : ''}`);
 
                 const rawImg = p.imagen_url || p.imagen || p.fotoUrl || p.foto || p.imageUrl || p.imagen_producto || p.foto_url;
                 let resolvedImg = window.ViasaImageResolver
@@ -4060,16 +4089,6 @@
                     ? `<img src="${this._escapeHtmlPOS(resolvedImg)}" alt="${safeNom}" loading="lazy" decoding="async" class="pos-card-thumb-img" onerror="this.onerror=null; this.parentElement.querySelectorAll('img').forEach(im=>im.remove()); this.parentElement.insertAdjacentHTML('afterbegin','<div class=\\'pos-card-thumb-fallback\\'>${iconoFallback}</div>');">`
                     : `<div class="pos-card-thumb-fallback">${iconoFallback}</div>`;
 
-                const cloudBadgeHtml = (hasImg && (String(resolvedImg).includes('/media/') || String(resolvedImg).includes('supabase')))
-                    ? `<span class="pos-card-cloud-badge" title="Almacenado en Motor Cloud WebP"><i class="fa-solid fa-cloud" aria-hidden="true"></i></span>`
-                    : '';
-
-                const qrMiniBtn = `
-                    <button type="button" class="pos-card-qr-mini" onclick="event.stopPropagation(); ViasaApp.abrirModalEtiquetaProducto('${safeId}')" title="Ver QR / Código de Barras de ${safeNom}" aria-label="Ver QR y código de barras">
-                        ${qrSrc ? `<img src="${this._escapeHtmlPOS(qrSrc)}" alt="QR" loading="lazy" onerror="this.outerHTML='<i class=\\'fa-solid fa-qrcode\\'></i>'">` : `<i class="fa-solid fa-qrcode" aria-hidden="true"></i>`}
-                    </button>
-                `;
-
                 const cartItem = this.cart.find(c => c.id === p.id);
                 const cartQty = cartItem ? cartItem.cantidad : 0;
                 const cartBadgeHtml = cartQty > 0
@@ -4081,32 +4100,27 @@
                 const stockClass = isAgotado ? 'stock-agotado' : 'stock-optimo';
 
                 let presentacionTexto = String(p.presentacion || p.presentacion_peso || p.peso || '').trim();
-                let unidadRaw = String(p.unidad || 'UND').trim();
-                let unidadCorta = unidadRaw;
-                if (unidadRaw.length > 5 || /\d/.test(unidadRaw)) {
-                    if (!presentacionTexto) presentacionTexto = unidadRaw;
-                    if (/paq/i.test(unidadRaw)) unidadCorta = 'PAQ';
-                    else if (/bolsa/i.test(unidadRaw)) unidadCorta = 'BOLSA';
-                    else if (/bandeja/i.test(unidadRaw)) unidadCorta = 'BAND';
-                    else if (/kg|kilo/i.test(unidadRaw)) unidadCorta = 'KG';
-                    else if (/gr|gram/i.test(unidadRaw)) unidadCorta = 'GR';
-                    else if (/lit|lts/i.test(unidadRaw)) unidadCorta = 'LTS';
-                    else unidadCorta = 'UND';
-                } else if (unidadCorta.length > 6) {
-                    unidadCorta = unidadCorta.slice(0, 4).toUpperCase();
+                const unidadRaw = String(p.unidad || '').trim();
+                if (!presentacionTexto && (unidadRaw.length > 5 || /\d/.test(unidadRaw))) {
+                    presentacionTexto = unidadRaw;
                 }
+                const unidadStock = this._normalizarUnidadStockPOS(unidadRaw);
+                const safeUnidad = this._escapeHtmlPOS(unidadStock);
 
-                const stockLabel = isAgotado ? 'Agotado' : `${stockVal} ${this._escapeHtmlPOS(unidadCorta)}`;
+                const stockLabel = isAgotado ? 'Agotado' : `${stockVal} ${safeUnidad}`;
+                const stockPillHtml = isAgotado
+                    ? `<span class="pos-card-stock-pill stock-agotado" title="Producto agotado">Agotado</span>`
+                    : `<span class="pos-card-stock-pill stock-optimo" title="Stock disponible: ${stockVal} ${safeUnidad}"><strong>${stockVal}</strong> <span>${safeUnidad}</span></span>`;
 
                 let priceHtml = '';
                 if (this.modoMonedaPOS === 'usd') {
-                    priceHtml = `<span class="pos-card-price-main">$${precioUSD.toFixed(2)}</span>`;
+                    priceHtml = `<span class="pos-card-price-usd is-solo">$${precioUSDFmt}</span>`;
                 } else if (this.modoMonedaPOS === 'ves') {
-                    priceHtml = `<span class="pos-card-price-main">Bs. ${precioBs}</span>`;
+                    priceHtml = `<span class="pos-card-price-bs is-solo">Bs. ${precioBsFmt}</span>`;
                 } else {
                     priceHtml = `
-                        <span class="pos-card-price-main">$${precioUSD.toFixed(2)}</span>
-                        <span class="pos-card-price-sec">Bs. ${precioBs}</span>
+                        <span class="pos-card-price-usd">$${precioUSDFmt}</span>
+                        <span class="pos-card-price-bs">Bs. ${precioBsFmt}</span>
                     `;
                 }
 
@@ -4124,11 +4138,11 @@
                     </div>
                 ` : '';
 
-                const qtySlotHtml = this._renderCardQtyControlHtml(p.id, p.nombre, cartQty);
+                const qtySlotHtml = this._renderCardQtyControlHtml(p.id, prodNombre, cartQty);
 
                 if (this.vistaPOS === 'list') {
                     return `
-                        <div class="pos-product-row ${cartQty > 0 ? 'in-cart' : ''}" id="pos-card-${safeId}" data-prod-id="${safeId}" onclick="ViasaApp.agregarAlCarrito('${safeId}')">
+                        <div class="pos-product-row ${cartQty > 0 ? 'in-cart' : ''}" id="pos-card-${safeId}" data-prod-id="${safeId}" title="${cardTooltip}" onclick="ViasaApp.agregarAlCarrito('${safeId}')">
                             <div class="pos-row-thumb">${mediaDisplay}</div>
                             <div class="pos-row-meta">
                                 <div class="pos-row-title" title="${safeNom}">${safeNom}</div>
@@ -4149,23 +4163,32 @@
                 }
 
                 return `
-                    <div class="pos-product-card ${cartQty > 0 ? 'in-cart' : ''}" id="pos-card-${safeId}" data-prod-id="${safeId}" onclick="ViasaApp.agregarAlCarrito('${safeId}')">
-                        <div class="pos-card-media-box">
-                            ${mediaDisplay}
-                            <div class="pos-media-top-left">${taxPill}${cloudBadgeHtml}</div>
-                            <div class="pos-media-top-right">
-                                <span class="pos-card-stock-indicator ${stockClass}" title="Stock disponible: ${stockVal} ${this._escapeHtmlPOS(unidadCorta)}">${stockLabel}</span>
-                                ${cartBadgeHtml}
+                    <div class="pos-product-card ${cartQty > 0 ? 'in-cart' : ''}" id="pos-card-${safeId}" data-prod-id="${safeId}" title="${cardTooltip}" onclick="ViasaApp.agregarAlCarrito('${safeId}')">
+                        <div class="pos-card-col-left">
+                            <div class="pos-card-status-row">
+                                ${taxPillCard}
+                                <button type="button" class="pos-card-edit-btn" onclick="event.stopPropagation(); ViasaApp.abrirModalPOSEditarProducto('${safeId}')" title="Editar ${safeNom} (SKU: ${skuDisplay})" aria-label="Editar ${safeNom}">
+                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                </button>
+                                ${stockPillHtml}
                             </div>
-                            ${manageHtml}
+                            <div class="pos-card-photo-wrap">
+                                ${mediaDisplay}
+                                ${showManage ? `
+                                <div class="pos-card-admin-float" onclick="event.stopPropagation()">
+                                    <button type="button" class="pos-card-mgmt-btn" onclick="event.stopPropagation(); ViasaApp.abrirModalEtiquetaProducto('${safeId}')" title="Ver QR / Etiqueta de ${safeNom}" aria-label="Ver QR de ${safeNom}">
+                                        <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+                                    </button>
+                                    <button type="button" class="pos-card-mgmt-btn is-delete" onclick="event.stopPropagation(); ViasaApp.eliminarProductoPOS('${safeId}')" title="Eliminar ${safeNom}" aria-label="Eliminar ${safeNom}">
+                                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                                    </button>
+                                </div>` : ''}
+                            </div>
                         </div>
-                        <div class="pos-card-body">
-                            <div class="pos-card-sku-line" title="SKU: ${skuDisplay}${barcodeVal ? ' • Barras: ' + this._escapeHtmlPOS(barcodeVal) : ''}">
-                                <span>${skuDisplay}${barcodeVal ? ` &middot; <i class="fa-solid fa-barcode"></i> ${this._escapeHtmlPOS(barcodeVal)}` : ''}</span>
-                                ${qrMiniBtn}
-                            </div>
-                            <h4 class="pos-card-product-title" title="${safeNom}">${safeNom}</h4>
-                            <div class="pos-card-footer">
+                        <div class="pos-card-divider" aria-hidden="true"></div>
+                        <div class="pos-card-col-right">
+                            <h4 class="pos-card-product-title" title="${cardTooltip}">${safeNom}</h4>
+                            <div class="pos-card-bottom-group">
                                 <div class="pos-card-price-values">${priceHtml}</div>
                                 <div class="pos-card-qty-slot" onclick="event.stopPropagation()">
                                     ${qtySlotHtml}
