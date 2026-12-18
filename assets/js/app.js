@@ -513,6 +513,9 @@
                 try { this.inicializarEscuchadorGlobalScanner(); } catch (e) {}
                 try { this.iniciarTickerKDS(); } catch (e) {}
                 try { this.iniciarTickerCafetin(); } catch (e) {}
+                if (window.ViasaContabilidadViasaEngine && typeof window.ViasaContabilidadViasaEngine.init === 'function') {
+                    window.ViasaContabilidadViasaEngine.init().catch(() => {});
+                }
 
                 // 4. Inicializar UI y Eventos
                 try { this.initNavigation(); } catch (e) {}
@@ -2404,6 +2407,12 @@
 
         switchView(viewName) {
             if (viewName === 'panel-principal') viewName = 'dashboard';
+            if (viewName === 'productos-nueva-viasa') {
+                this.origenPOSActivo = 'panv';
+                this.categoriaActiva = 'todas';
+                this.familiaViveresActiva = 'todas';
+                viewName = 'pos';
+            }
 
             // Auth Guard estricto: asegurar sesión activa válida
             let currentUser = (window.ViasaAuth && typeof window.ViasaAuth.getCurrentUser === 'function')
@@ -2462,6 +2471,9 @@
             try {
                 if (viewName === 'dashboard') this.renderDashboard();
                 if (viewName === 'pos') {
+                    if (window.ViasaProductosExclusivosEngine && !window.ViasaProductosExclusivosEngine.initialized) {
+                        try { window.ViasaProductosExclusivosEngine.init(); } catch (_) {}
+                    }
                     this.aplicarPermisosPOSUI();
                     this.actualizarBadgeVentasEnEspera();
                     this.cargarFrecuentesPOS();
@@ -2498,6 +2510,7 @@
                 if (viewName === 'productos-nueva-viasa') { if (window.ViasaProductosExclusivosEngine) window.ViasaProductosExclusivosEngine.render(); }
                 if (viewName === 'carnets-personal') { if (window.ViasaCarnetsEngine) window.ViasaCarnetsEngine.render(); }
                 if (viewName === 'agenda-operaciones') { if (window.ViasaAgendaEngine) window.ViasaAgendaEngine.render(); }
+                if (viewName === 'cashea-viasa') { if (window.ViasaCasheaEngine) window.ViasaCasheaEngine.render(); }
                 if (viewName === 'kpi-financiero') { if (window.ViasaKpiFinancieroEngine) window.ViasaKpiFinancieroEngine.render(); }
             } catch (errView) {
                 console.error(`[switchView] Error al renderizar vista "${viewName}":`, errView);
@@ -3817,42 +3830,17 @@
                 window.ViasaViveresEngine.renderPOSOriginAndFamilies(this);
             }
             const catContainer = document.getElementById('pos-categories');
-            if (!catContainer) return;
-
-            const totalProds = Array.isArray(this.productos) ? this.productos.length : 0;
-            let html = `
-                <button type="button" class="pos-cat-pill ${this.categoriaActiva === 'todas' ? 'active' : ''}" data-cat="todas" onclick="ViasaApp.filtrarCategoria('todas')">
-                    <span class="pos-cat-label">Todos</span>
-                    <span class="pos-cat-count">${totalProds}</span>
-                </button>
-                <button type="button" class="pos-cat-pill ${this.categoriaActiva === 'frecuentes' ? 'active' : ''}" data-cat="frecuentes" onclick="ViasaApp.filtrarCategoria('frecuentes')" title="Productos más facturados o activos con stock">
-                    <span class="pos-cat-label">&starf; Frecuentes</span>
-                </button>
-            `;
-
-            const cats = (this.categorias && this.categorias.length > 0) ? this.categorias : (window.ViasaDatabase?.categorias || []);
-            cats.filter(cat => cat.activo !== false && cat.estado !== 'oculto' && cat.estado !== 'inactivo').forEach(cat => {
-                const isActive = this.categoriaActiva === cat.id;
-                const safeCatId = this._escapeHtmlPOS(cat.id);
-                const safeCatNom = this._escapeHtmlPOS(cat.nombre);
-                html += `
-                    <button type="button" class="pos-cat-pill ${isActive ? 'active' : ''}" data-cat="${safeCatId}" title="${safeCatNom}" onclick="ViasaApp.filtrarCategoria('${safeCatId}')">
-                        <span class="pos-cat-label">${safeCatNom}</span>
-                    </button>
-                `;
-            });
-
-            catContainer.innerHTML = html;
+            if (catContainer) {
+                catContainer.innerHTML = '';
+            }
         },
 
         filtrarOrigenPOS(origen) {
             this.origenPOSActivo = origen || 'todos';
             this.posPage = 1;
-            if (this.origenPOSActivo === 'viveres') {
-                this.categoriaActiva = 'todas';
-            } else {
+            this.categoriaActiva = 'todas';
+            if (this.origenPOSActivo !== 'viveres') {
                 this.familiaViveresActiva = 'todas';
-                if (this.categoriaActiva === 'cat_viveres') this.categoriaActiva = 'todas';
             }
             this.renderPOSCategories();
             this.renderPOSProducts();
@@ -3877,17 +3865,11 @@
             if (grid) grid.scrollTop = 0;
         },
 
-        filtrarCategoria(catId) {
-            this.categoriaActiva = catId;
+        filtrarCategoria() {
+            this.categoriaActiva = 'todas';
             this.posPage = 1;
-            if (catId === 'cat_viveres') {
-                this.origenPOSActivo = 'viveres';
-            } else if (catId !== 'todas' && catId !== 'frecuentes' && this.origenPOSActivo === 'viveres') {
-                this.origenPOSActivo = 'todos';
-            }
             this.renderPOSCategories();
             this.renderPOSProducts();
-            if (window.ViasaAudio) window.ViasaAudio.playClick();
         },
 
         filtrarPorBusqueda(query) {
@@ -4008,25 +3990,6 @@
 
             if (originFilter === 'viveres' && this.familiaViveresActiva && this.familiaViveresActiva !== 'todas') {
                 lista = lista.filter(p => p.familia_id === this.familiaViveresActiva);
-            }
-
-            if (this.categoriaActiva === 'frecuentes') {
-                const rankedIds = Array.isArray(this._cacheFrecuentesPOS) ? this._cacheFrecuentesPOS : [];
-                if (rankedIds.length > 0) {
-                    const porId = new Map(lista.map(p => [p.id, p]));
-                    const frecuentes = rankedIds.map(id => porId.get(id)).filter(Boolean);
-                    if (frecuentes.length > 0) {
-                        lista = frecuentes.slice(0, 12);
-                    } else {
-                        const conStock = lista.filter(p => (Number(p.stock) || 0) > 0);
-                        lista = (conStock.length > 0 ? conStock : lista).slice(0, 12);
-                    }
-                } else {
-                    const conStock = lista.filter(p => (Number(p.stock) || 0) > 0);
-                    lista = (conStock.length > 0 ? conStock : lista).slice(0, 12);
-                }
-            } else if (this.categoriaActiva !== 'todas') {
-                lista = lista.filter(p => p.categoria === this.categoriaActiva);
             }
 
             if (this.filtroBusqueda) {
@@ -4778,7 +4741,7 @@
             return false;
         },
 
-        abrirModalPOSAgregarProductoRubro(tab = 'producto', productoId = null, nuevoCodigo = null) {
+        abrirModalPOSAgregarProductoRubro(tab = 'producto', productoId = null, nuevoCodigo = null, origenForzado = null) {
             const modal = document.getElementById('modal-pos-agregar-producto-rubro');
             if (!modal) return;
 
@@ -4907,7 +4870,16 @@
                     const proximoNum = (this.productos ? this.productos.length : 0) + 1;
                     const elSku = document.getElementById('pos-prod-sku');
                     const isVivMode = this.origenPOSActivo === 'viveres' || this.categoriaActiva === 'cat_viveres';
-                    if (elSku) elSku.value = isVivMode ? `VIV-NEW-${String(proximoNum).padStart(3, '0')}` : `PRD-${String(proximoNum).padStart(3, '0')}`;
+                    const allowedOrigins = ['panv', 'panaderia', 'cafetin', 'viveres', 'charcuteria', 'pasteleria', 'heladeria'];
+                    const targetOrigen = (origenForzado && allowedOrigins.includes(origenForzado))
+                        ? origenForzado
+                        : (allowedOrigins.includes(this.origenPOSActivo) ? this.origenPOSActivo : (isVivMode ? 'viveres' : 'panaderia'));
+                    const isPanvMode = targetOrigen === 'panv';
+                    if (elSku) {
+                        elSku.value = isPanvMode
+                            ? `PNV-AUT-${String(proximoNum).padStart(3, '0')}`
+                            : (targetOrigen === 'viveres' ? `VIV-NEW-${String(proximoNum).padStart(3, '0')}` : `PRD-${String(proximoNum).padStart(3, '0')}`);
+                    }
                     
                     const barcodeInput = document.getElementById('pos-prod-barcode');
                     const altsInput = document.getElementById('pos-prod-barcodes-alt');
@@ -4924,16 +4896,15 @@
                     } else {
                         if (barcodeInput) barcodeInput.value = '';
                     }
-                    this._aplicarBadgeEstadoCodigoModal({ origen: isVivMode ? 'viveres' : 'panaderia' }, codeParaAsignar);
+                    this._aplicarBadgeEstadoCodigoModal({ origen: targetOrigen }, codeParaAsignar);
                     this.actualizarPrevisualizacionCodigoFormularioPOS(codeParaAsignar || (elSku ? elSku.value : ''));
 
                     const elNom = document.getElementById('pos-prod-nombre');
                     if (elNom) elNom.value = '';
-                    if (inpMarca) inpMarca.value = '';
+                    if (inpMarca) inpMarca.value = isPanvMode ? 'Panadería Nueva Viasa' : '';
                     if (inpPres) inpPres.value = '';
                     if (selOrigen) {
-                        const allowedOrigins = ['panaderia', 'cafetin', 'viveres', 'charcuteria', 'pasteleria', 'heladeria'];
-                        selOrigen.value = allowedOrigins.includes(this.origenPOSActivo) ? this.origenPOSActivo : (isVivMode ? 'viveres' : 'panaderia');
+                        selOrigen.value = targetOrigen;
                     }
                     if (selFamViv) selFamViv.value = (this.familiaViveresActiva && this.familiaViveresActiva !== 'todas') ? this.familiaViveresActiva : '';
                     
@@ -5280,7 +5251,7 @@
                 } catch (_) {}
             }
 
-            const isArtisanal = ['panaderia', 'pasteleria', 'cafetin'].includes(origenVal) && id !== 'PRD-012';
+            const isArtisanal = ['panv', 'panaderia', 'pasteleria', 'cafetin'].includes(origenVal) && id !== 'PRD-012';
             const isValidGs1Main = window.ViasaPosVisionEngine?.validarGS1 ? window.ViasaPosVisionEngine.validarGS1(barcodeVal) : /^(?:\d{8}|\d{12}|\d{13})$/.test(barcodeVal);
             const barcodeFormato = barcodeVal
                 ? (window.ViasaPosVisionEngine?.detectarFormatoCodigo ? window.ViasaPosVisionEngine.detectarFormatoCodigo(barcodeVal) : 'EAN13')
@@ -5309,6 +5280,8 @@
                 categoria: categoria,
                 origen: origenVal,
                 origen_manual: true,
+                envasadoViasa: origenVal === 'panv' ? true : Boolean(existingProdRef?.envasadoViasa),
+                produccionPropia: (origenVal === 'panv' || origenVal === 'panaderia' || origenVal === 'pasteleria') ? true : Boolean(existingProdRef?.produccionPropia),
                 costoUSD: costoUSD,
                 costo_usd: costoUSD,
                 margen_pct: margenPct,
@@ -5367,14 +5340,53 @@
                 }
             }
 
-            // 2. Sincronizar con Productos Nueva Viasa Engine solo si pertenece a la línea exclusiva PNV
+            // 2. Sincronizar bidireccionalmente con Productos Nueva Viasa Engine (PANV)
             if (window.ViasaProductosExclusivosEngine && Array.isArray(window.ViasaProductosExclusivosEngine.productos)) {
-                const pnvItem = window.ViasaProductosExclusivosEngine.productos.find(x => x && x.id === prodObj.id);
-                if (pnvItem) {
-                    pnvItem.nombre = prodObj.nombre;
-                    pnvItem.barcode = prodObj.barcode;
-                    pnvItem.pvpUnitarioUsd = prodObj.precioUSD;
-                    pnvItem.costoUnitarioUsd = prodObj.costoUSD;
+                const pnvArr = window.ViasaProductosExclusivosEngine.productos;
+                const pnvIdx = pnvArr.findIndex(x => x && (x.id === prodObj.id || (prodObj.sku && x.sku === prodObj.sku)));
+                if (origenVal === 'panv') {
+                    if (pnvIdx >= 0) {
+                        const pnvItem = pnvArr[pnvIdx];
+                        pnvItem.nombre = prodObj.nombre;
+                        pnvItem.presentacion = prodObj.presentacion || prodObj.unidad || pnvItem.presentacion;
+                        pnvItem.barcode = prodObj.barcode;
+                        pnvItem.codigoBarras = prodObj.barcode;
+                        pnvItem.pvpUnitarioUsd = prodObj.precioUSD;
+                        pnvItem.costoUnitarioUsd = prodObj.costoUSD;
+                        pnvItem.condicionFiscal = prodObj.exentoIVA ? 'EXENTO' : 'GRAVADO';
+                        pnvItem.fotoUrl = prodObj.fotoUrl || prodObj.imagen_url || pnvItem.fotoUrl;
+                        pnvItem.imagen = pnvItem.fotoUrl;
+                        pnvItem.origen = 'panv';
+                        pnvItem.origen_manual = true;
+                        pnvItem.envasadoViasa = true;
+                    } else if (typeof window.ViasaProductosExclusivosEngine.normalizar === 'function') {
+                        pnvArr.unshift(window.ViasaProductosExclusivosEngine.normalizar({
+                            id: prodObj.id,
+                            sku: prodObj.sku_interno,
+                            sku_interno: prodObj.sku_interno,
+                            barcode: prodObj.codigo_barras,
+                            nombre: prodObj.nombre || 'Producto Nueva Viasa',
+                            presentacion: prodObj.presentacion || prodObj.unidad || 'Unidad',
+                            categoria: 'Panadería Autóctona',
+                            condicionFiscal: prodObj.exentoIVA ? 'EXENTO' : 'GRAVADO',
+                            stockInicial: prodObj.stock_actual,
+                            stockInicialMostrador: prodObj.stock_actual,
+                            stockInicialReserva: 0,
+                            stockMinimo: prodObj.stock_minimo,
+                            costoUnitarioUsd: prodObj.costo_usd,
+                            pvpUnitarioUsd: prodObj.precio_sugerido_usd,
+                            precioAliadoUsd: prodObj.precio_sugerido_usd,
+                            fotoUrl: prodObj.imagen_url || '',
+                            origen: 'panv',
+                            origen_manual: true,
+                            envasadoViasa: true
+                        }));
+                    }
+                    if (typeof window.ViasaProductosExclusivosEngine.guardar === 'function') {
+                        window.ViasaProductosExclusivosEngine.guardar();
+                    }
+                } else if (pnvIdx >= 0) {
+                    pnvArr.splice(pnvIdx, 1);
                     if (typeof window.ViasaProductosExclusivosEngine.guardar === 'function') {
                         window.ViasaProductosExclusivosEngine.guardar();
                     }
@@ -5418,6 +5430,9 @@
             }
 
             this.cerrarModalPOSAgregarProductoRubro();
+            if (window.ViasaViveresEngine && typeof window.ViasaViveresEngine.renderPOSOriginAndFamilies === 'function') {
+                window.ViasaViveresEngine.renderPOSOriginAndFamilies(this);
+            }
             this.renderPOSProducts();
             if (window.ViasaAudio) window.ViasaAudio.playCashChime();
             this.mostrarNotificacionToast('✅ Producto guardado permanentemente en la base de datos de VIASA System', 'success');
@@ -7120,6 +7135,12 @@
             } catch (errAsiento) {
                 console.warn('Error generando asiento contable automático de venta:', errAsiento);
             }
+
+            try {
+                if (window.ViasaContabilidadSyncBridge && typeof window.ViasaContabilidadSyncBridge.onVentaPOS === 'function') {
+                    await window.ViasaContabilidadSyncBridge.onVentaPOS(venta);
+                }
+            } catch (errBridgePos) {}
 
             // 3. Guardar última venta y sonido de caja registradora
             this.ultimaVenta = venta;
@@ -16474,6 +16495,10 @@
         },
 
         renderContabilidad() {
+            if (window.ViasaContabilidadViasaEngine && typeof window.ViasaContabilidadViasaEngine.render === 'function') {
+                window.ViasaContabilidadViasaEngine.render();
+                return;
+            }
             if (window.ViasaContabilidadEngine && typeof window.ViasaContabilidadEngine.render === 'function') {
                 window.ViasaContabilidadEngine.render();
                 return;

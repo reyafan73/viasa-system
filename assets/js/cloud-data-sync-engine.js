@@ -40,7 +40,12 @@
         'cierres_caja',
         'pedidos_especiales',
         'recetas_formulas',
-        'ordenes_produccion'
+        'ordenes_produccion',
+        'contabilidad_cuentas',
+        'contabilidad_comprobantes',
+        'contabilidad_config',
+        'contabilidad_bitacora',
+        'cashea_operaciones'
     ]);
 
     class ViasaCloudDataSyncEngine {
@@ -510,6 +515,20 @@
                 if (window.ViasaApp) {
                     window.ViasaApp.proveedores = cleanItems;
                 }
+            } else if (storeName === 'cashea_operaciones') {
+                try {
+                    localStorage.setItem('viasa_cashea_v1_5_operaciones', JSON.stringify(cleanItems));
+                } catch (_) {}
+                if (window.ViasaCasheaEngine) {
+                    window.ViasaCasheaEngine.operaciones = cleanItems;
+                    if (typeof window.ViasaCasheaEngine.actualizarBadgesYDashboard === 'function') {
+                        window.ViasaCasheaEngine.actualizarBadgesYDashboard();
+                    }
+                }
+            } else if (storeName.startsWith('contabilidad_')) {
+                if (window.ViasaContabilidadViasaEngine && typeof window.ViasaContabilidadViasaEngine.recargarDesdeStorage === 'function') {
+                    window.ViasaContabilidadViasaEngine.recargarDesdeStorage().catch(() => {});
+                }
             }
         }
 
@@ -651,9 +670,29 @@
                     if (window.ViasaAlmacenEngine && typeof window.ViasaAlmacenEngine.render === 'function') {
                         window.ViasaAlmacenEngine.render();
                     }
-                } else if (storeName === 'ventas' || storeName === 'caja_turnos') {
+                } else if (storeName === 'ventas' || storeName === 'caja_turnos' || storeName === 'ordenes_compra' || storeName === 'cuentas_por_pagar' || storeName === 'cierres_caja' || storeName === 'movimientos_banco') {
                     if (window.ViasaKpiFinancieroEngine && typeof window.ViasaKpiFinancieroEngine.render === 'function') {
                         window.ViasaKpiFinancieroEngine.render();
+                    }
+                    if (window.ViasaContabilidadSyncBridge && typeof window.ViasaContabilidadSyncBridge.sincronizarTodo === 'function') {
+                        window.ViasaContabilidadSyncBridge.sincronizarTodo({ silent: true }).catch(() => {});
+                    }
+                    if (window.ViasaApp?.currentView === 'contabilidad' && window.ViasaContabilidadViasaEngine?.render) {
+                        window.ViasaContabilidadViasaEngine.render();
+                    }
+                } else if (storeName === 'cashea_operaciones') {
+                    if (window.ViasaApp?.currentView === 'cashea-viasa' && window.ViasaCasheaEngine?.render) {
+                        window.ViasaCasheaEngine.render();
+                    }
+                    if (window.ViasaContabilidadSyncBridge?.sincronizarTodo) {
+                        window.ViasaContabilidadSyncBridge.sincronizarTodo({ silent: true }).catch(() => {});
+                    }
+                    if (window.ViasaApp?.currentView === 'contabilidad' && window.ViasaContabilidadViasaEngine?.render) {
+                        window.ViasaContabilidadViasaEngine.render();
+                    }
+                } else if (storeName.startsWith('contabilidad_')) {
+                    if (window.ViasaContabilidadViasaEngine && typeof window.ViasaContabilidadViasaEngine.recargarDesdeStorage === 'function') {
+                        window.ViasaContabilidadViasaEngine.recargarDesdeStorage({ renderIfActive: true }).catch(() => {});
                     }
                 } else if (storeName === 'categorias_proveedores' || storeName === 'provider_categories') {
                     if (window.ViasaProviderCategoriesEngine && typeof window.ViasaProviderCategoriesEngine.syncFromRemote === 'function') {

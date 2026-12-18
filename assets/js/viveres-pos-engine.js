@@ -23,9 +23,10 @@
 
     const ORIGIN_LABELS = {
         todos: 'Todos',
+        panv: 'PANV — Productos Autóctonos Nueva Viasa',
         panaderia: 'Panadería',
         cafetin: 'Cafetín',
-        viveres: 'Víveres y Abarrotes',
+        viveres: 'Víveres',
         charcuteria: 'Charcutería',
         pasteleria: 'Pastelería',
         heladeria: 'Heladería'
@@ -70,9 +71,19 @@
         const fam = String(p.familia_id || '').toLowerCase();
         const nom = String(p.nombre || '').toLowerCase();
 
-        // Respetar selección manual explícita del usuario en cualquiera de las 6 secciones
-        if (p.origen_manual === true && ['panaderia', 'cafetin', 'viveres', 'charcuteria', 'pasteleria', 'heladeria'].includes(o)) {
+        // Normalizar alias históricos de "Víveres" / "Víveres y Abarrotes"
+        if (o === 'víveres' || o === 'viveres y abarrotes' || o === 'víveres y abarrotes') {
+            return 'viveres';
+        }
+
+        // Respetar selección manual explícita del usuario en cualquiera de las 7 secciones comerciales
+        if (p.origen_manual === true && ['panv', 'panaderia', 'cafetin', 'viveres', 'charcuteria', 'pasteleria', 'heladeria'].includes(o)) {
             return o;
+        }
+
+        // 0. PANV (Productos Autóctonos Nueva Viasa)
+        if (o === 'panv' || o === 'productos nueva viasa' || id.startsWith('PNV-') || sku.startsWith('PNV-') || p.envasadoViasa === true) {
+            return 'panv';
         }
 
         // 1. Charcutería (Quesos, jamones, embutidos, huevos, masas refrigeradas, yogurt)
@@ -341,7 +352,17 @@
                 }
             }
 
-            // Sincronizar con Almacén e Inventarios (Pestaña 2: Víveres)
+            // Unificar también los Productos Autóctonos Nueva Viasa (PANV) sin duplicar SKUs
+            if (window.ViasaProductosExclusivosEngine) {
+                if (typeof window.ViasaProductosExclusivosEngine.init === 'function') {
+                    window.ViasaProductosExclusivosEngine.init();
+                }
+                if (typeof window.ViasaProductosExclusivosEngine.sincronizarTodosConPOS === 'function') {
+                    window.ViasaProductosExclusivosEngine.sincronizarTodosConPOS();
+                }
+            }
+
+            // Sincronizar con Almacén e Inventarios (Víveres y PANV)
             this.sincronizarConAlmacen({ forceReset });
 
             if (added > 0 || updated > 0 || healedExisting > 0 || forceReset) {
@@ -375,13 +396,14 @@
 
             const viveresProds = (window.ViasaApp?.productos || []).filter(p => {
                 const org = resolverOrigenProducto(p);
-                return org === 'viveres' || org === 'charcuteria' || org === 'heladeria' || String(p.sku_interno || p.sku || '').toUpperCase().startsWith('VIV-');
+                return org === 'panv' || org === 'viveres' || org === 'charcuteria' || org === 'heladeria' || String(p.sku_interno || p.sku || '').toUpperCase().startsWith('VIV-') || String(p.sku_interno || p.sku || '').toUpperCase().startsWith('PNV-');
             });
             let changed = false;
 
             for (const p of viveresProds) {
                 const sku = String(p.sku_interno || p.sku || '').trim();
                 if (!sku) continue;
+                const org = resolverOrigenProducto(p);
                 const key = sku.toUpperCase();
                 const almItem = {
                     id: `ALM-${sku}`,
@@ -389,10 +411,10 @@
                     sku_interno: sku,
                     barcode: p.codigoBarras || p.codigo_barras || p.barcode || '',
                     nombre: p.nombre || sku,
-                    marca: p.marca || '',
+                    marca: p.marca || (org === 'panv' ? 'Panadería Nueva Viasa' : ''),
                     presentacion: p.presentacion || '',
-                    tabCategoria: 'viveres',
-                    subcategoria: p.familia || 'Víveres y Abarrotes',
+                    tabCategoria: org === 'panv' ? 'panv' : 'viveres',
+                    subcategoria: org === 'panv' ? 'PANV — Productos Autóctonos Nueva Viasa' : (p.familia || 'Víveres y Abarrotes'),
                     familia_id: p.familia_id || '',
                     unidadAlmacen: 'Bulto x12',
                     unidadPiso: p.unidad || 'UND',
@@ -452,7 +474,12 @@
                     productos: prods
                 });
                 localStorage.setItem('viasa_productos_master_v1', payload);
-                localStorage.setItem('viasa_productos_nueva_viasa_v1', payload);
+                const pnvOnly = prods.filter(p => resolverOrigenProducto(p) === 'panv');
+                localStorage.setItem('viasa_productos_nueva_viasa_v1', JSON.stringify({
+                    version: 1,
+                    actualizado: new Date().toISOString(),
+                    productos: pnvOnly
+                }));
             } catch (e) {
                 console.warn('[ViasaViveres] Advertencia guardando master en localStorage:', e);
             }
@@ -478,6 +505,7 @@
 
             const counts = {
                 todos: prods.length,
+                panv: 0,
                 panaderia: 0,
                 cafetin: 0,
                 viveres: 0,
@@ -501,26 +529,19 @@
 
             const activeOrigin = app.origenPOSActivo || 'todos';
             const tabs = [
-                { key: 'todos', icon: '', label: 'Todos', count: counts.todos },
-                { key: 'panaderia', icon: '🥖', label: 'Panadería', count: counts.panaderia },
-                { key: 'cafetin', icon: '☕', label: 'Cafetín', count: counts.cafetin },
-                { key: 'viveres', icon: '🛒', label: 'Víveres y Abarrotes', count: counts.viveres },
-                { key: 'charcuteria', icon: '🧀', label: 'Charcutería', count: counts.charcuteria },
-                { key: 'pasteleria', icon: '🍰', label: 'Pastelería', count: counts.pasteleria },
-                { key: 'heladeria', icon: '🍨', label: 'Heladería', count: counts.heladeria }
+                { key: 'todos', icon: '', label: 'Todos', count: counts.todos, title: 'Todos los productos activos' },
+                { key: 'panv', icon: '👑', label: 'PANV', count: counts.panv, title: 'Productos Autóctonos Nueva Viasa' },
+                { key: 'panaderia', icon: '🥖', label: 'Panadería', count: counts.panaderia, title: 'Panadería y Producción Propia' },
+                { key: 'cafetin', icon: '☕', label: 'Cafetín', count: counts.cafetin, title: 'Cafetín Nueva Viasa' },
+                { key: 'viveres', icon: '🛒', label: 'Víveres', count: counts.viveres, title: 'Víveres' },
+                { key: 'charcuteria', icon: '🧀', label: 'Charcutería', count: counts.charcuteria, title: 'Charcutería y Refrigerados' },
+                { key: 'pasteleria', icon: '🍰', label: 'Pastelería', count: counts.pasteleria, title: 'Pastelería y Postres' },
+                { key: 'heladeria', icon: '🍨', label: 'Heladería', count: counts.heladeria, title: 'Heladería y Congelados' }
             ];
 
-            if (originEl) {
-                originEl.innerHTML = `
-                    <div class="pos-origin-pills-group" role="tablist" aria-label="Secciones comerciales del catálogo">
-                        ${tabs.map(t => `
-                            <button type="button" class="pos-origin-btn ${activeOrigin === t.key ? 'active' : ''}" data-origin="${t.key}" onclick="ViasaApp.filtrarOrigenPOS('${t.key}')">
-                                ${t.icon ? `<span class="pos-origin-ico" aria-hidden="true">${t.icon}</span>` : ''}
-                                <span class="pos-origin-lbl">${t.label}</span>
-                                <span class="pos-origin-count">${t.count}</span>
-                            </button>
-                        `).join('')}
-                    </div>
+            const quickBarEl = document.getElementById('pos-quick-actions-bar');
+            if (quickBarEl) {
+                quickBarEl.innerHTML = `
                     <div class="pos-origin-quick-tools">
                         <button type="button" class="pos-viveres-tool-btn" onclick="ViasaViveresEngine.abrirModalAjustePreciosViveres()" title="Tabla editable masiva de costos, márgenes y precios USD/Bs">
                             <i class="fa-solid fa-bolt"></i> Ajuste Rápido de Precios
@@ -535,8 +556,42 @@
                 `;
             }
 
+            if (originEl) {
+                originEl.innerHTML = tabs.map(t => `
+                    <button type="button" class="pos-origin-btn ${activeOrigin === t.key ? 'active' : ''}" data-origin="${t.key}" title="${escHtml(t.title)}" onclick="ViasaApp.filtrarOrigenPOS('${t.key}')">
+                        ${t.icon ? `<span class="pos-origin-ico" aria-hidden="true">${t.icon}</span>` : ''}
+                        <span class="pos-origin-lbl">${t.label}</span>
+                        <span class="pos-origin-count">${t.count}</span>
+                    </button>
+                `).join('');
+            }
+
             if (famEl) {
-                if (activeOrigin !== 'viveres') {
+                if (activeOrigin === 'panv') {
+                    famEl.hidden = false;
+                    famEl.innerHTML = `
+                        <div class="pos-panv-context-bar" role="region" aria-label="Productos Autóctonos Nueva Viasa">
+                            <div class="pos-panv-context-title">
+                                <span class="pos-panv-crown" aria-hidden="true">👑</span>
+                                <div>
+                                    <strong>PANV — Productos Autóctonos Nueva Viasa</strong>
+                                    <span class="pos-panv-subcount">${counts.panv} productos registrados &bull; Edición libre y trazabilidad unificada</span>
+                                </div>
+                            </div>
+                            <div class="pos-panv-context-actions">
+                                <button type="button" class="pos-panv-ctx-btn primary" onclick="ViasaApp.abrirModalPOSAgregarProductoRubro('producto', null, null, 'panv')">
+                                    + Nuevo Producto PANV
+                                </button>
+                                <button type="button" class="pos-panv-ctx-btn" onclick="ViasaProductosExclusivosEngine.abrirModalGestionPANV()">
+                                    ⚙️ Gestionar Catálogo PANV
+                                </button>
+                                <button type="button" class="pos-panv-ctx-btn" onclick="ViasaProductosExclusivosEngine.abrirModalEtiquetasPANV()">
+                                    🖨️ Etiquetas / QR PANV
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                } else if (activeOrigin !== 'viveres') {
                     famEl.hidden = true;
                     famEl.innerHTML = '';
                 } else {

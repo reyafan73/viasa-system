@@ -36,7 +36,7 @@
     <link rel="shortcut icon" type="image/png" href="assets/icons/favicon-32x32.png">
 
     <!-- Estilos Principales -->
-    <link rel="stylesheet" href="assets/css/main.css?v=4.30.0">
+    <link rel="stylesheet" href="assets/css/main.css?v=4.31.2">
 </head>
 <body>
 
@@ -204,6 +204,14 @@
                         <i class="fa-solid fa-cash-register"></i>
                         <span>Punto de Venta</span>
                     </div>
+                    <div class="nav-item nav-item-cashea" data-view="cashea-viasa" id="nav-item-cashea-viasa" style="border-left: 3px solid #FFF000; background: rgba(255, 240, 0, 0.08);">
+                        <svg class="cashea-logo-icon" width="20" height="20" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Cashea" style="flex-shrink:0;">
+                            <rect x="4" y="4" width="92" height="92" rx="22" fill="#FFF000" stroke="#111111" stroke-width="6"/>
+                            <path d="M 77 50 A 27 27 0 1 1 50 23" stroke="#111111" stroke-width="16" stroke-linecap="butt" fill="none"/>
+                        </svg>
+                        <span style="color: #FFF000; font-weight: 900; letter-spacing: 0.3px;">CASHEA VIASA</span>
+                        <span class="badge-cashea-live" id="badge-cashea-transito" style="margin-left: auto; background: #FFF000; color: #000000 !important; font-size: 0.65rem; padding: 2px 8px; border-radius: 10px; font-weight: 900 !important; text-shadow: none !important; border: 1px solid #111111;" title="Operaciones Cashea En Tránsito">En Tránsito</span>
+                    </div>
                     <div class="nav-item" data-view="guardias-hub" style="border-left: 2px solid #a855f7; background: rgba(168, 85, 247, 0.08);">
                         <i class="fa-solid fa-user-shield" style="color: #c084fc;"></i>
                         <span style="color: #e9d5ff; font-weight: 800;">Guardias y Vanguardia</span>
@@ -221,10 +229,6 @@
                     <div class="nav-item" data-view="produccion">
                         <i class="fa-solid fa-fire-burner"></i>
                         <span>Producción y Fórmulas</span>
-                    </div>
-                    <div class="nav-item" data-view="productos-nueva-viasa" style="border-left: 2px solid #fbbf24;">
-                        <i class="fa-solid fa-crown" style="color: #fbbf24;"></i>
-                        <span style="color: #fde68a; font-weight: 800;">Productos Nueva Viasa</span>
                     </div>
                     <div class="nav-item" data-view="activos" style="border-left: 2px solid #38bdf8;">
                         <i class="fa-solid fa-gears" style="color: #38bdf8;"></i>
@@ -244,7 +248,7 @@
                     </div>
                     <div class="nav-item" data-view="contabilidad">
                         <i class="fa-solid fa-scale-balanced"></i>
-                        <span>Contabilidad y SENIAT</span>
+                        <span>CONTABILIDAD VIASA</span>
                     </div>
                     <div class="nav-item" data-view="reportes">
                         <i class="fa-solid fa-chart-pie"></i>
@@ -364,6 +368,11 @@
             <!-- VISTA: AGENDA Y OPERACIONES (AGENDA MAESTRA Y CRONOGRAMA CORPORATIVO) -->
             <section class="view-container" id="view-agenda-operaciones">
                 <div id="agenda-operaciones-root"></div>
+            </section>
+
+            <!-- VISTA: CASHEA VIASA (CENTRO FINANCIERO, FISCAL Y CONCILIACIÓN) -->
+            <section class="view-container" id="view-cashea-viasa">
+                <div id="cashea-viasa-root"></div>
             </section>
 
             <!-- VISTA: CENTRO KPI FINANCIERO (INGRESOS, EGRESOS Y BALANCE MENSUAL) -->
@@ -727,15 +736,12 @@
                             </div>
                         </div>
 
-                        <!-- TAREA 1.5: FILTRO POR ORIGEN Y 10 FAMILIAS DE VÍVERES -->
-                        <div class="pos-origin-tabs" id="pos-origin-tabs"></div>
-                        <div class="pos-viveres-families-bar" id="pos-viveres-families-bar" hidden></div>
+                        <!-- FILA 2: ACCIONES RÁPIDAS POS Y VÍVERES -->
+                        <div class="pos-quick-actions-bar" id="pos-quick-actions-bar"></div>
 
-                        <!-- TAREA 2: RIEL DE CATEGORÍAS + CONMUTADOR DE VISTA (36px) -->
-                        <div class="pos-subrail">
-                            <div class="pos-categories-scroll" id="pos-categories">
-                                <!-- Inyectado dinámicamente -->
-                            </div>
+                        <!-- FILA 3: BARRA UNIFICADA DE 8 PESTAÑAS + CONMUTADOR GRILLA/LISTA -->
+                        <div class="pos-subrail" id="pos-unified-filter-rail">
+                            <div class="pos-origin-pills-group" id="pos-origin-tabs" role="tablist" aria-label="Secciones comerciales del catálogo"></div>
                             <div class="pos-view-switcher" role="group" aria-label="Vista del catálogo">
                                 <button type="button" class="pos-view-btn active" id="btn-pos-view-cards" data-view-mode="cards" onclick="ViasaApp.cambiarVistaPOS('cards')" title="Vista Tarjetas" aria-label="Vista Tarjetas">
                                     <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
@@ -745,6 +751,7 @@
                                 </button>
                             </div>
                         </div>
+                        <div class="pos-viveres-families-bar" id="pos-viveres-families-bar" hidden></div>
 
                         <!-- TAREA 3: GRILLA INTELIGENTE / LISTA RÁPIDA DE PRODUCTOS -->
                         <div class="pos-products-grid" id="pos-products-grid">
@@ -7554,7 +7561,8 @@
                                 <div>
                                     <label style="font-size: 12px; color: #0F2537; font-weight: 700; display: block; margin-bottom: 5px;">Sección / Origen:</label>
                                     <select id="pos-prod-origen" style="width: 100%; height: 40px; box-sizing: border-box; background: #FFFFFF; border: 1.5px solid #C8B89E; color: #111111; font-weight: 700; border-radius: 8px; padding: 0 10px;">
-                                        <option value="viveres">Víveres y Abarrotes</option>
+                                        <option value="panv">PANV (Productos Autóctonos Nueva Viasa)</option>
+                                        <option value="viveres">Víveres</option>
                                         <option value="panaderia">Panadería</option>
                                         <option value="cafetin">Cafetín</option>
                                         <option value="charcuteria">Charcutería</option>
@@ -8352,22 +8360,25 @@
     <script src="assets/js/excel-migration-assistant.js?v=4.23.0"></script>
     <script src="assets/js/contabilidad-seniat-engine.js?v=4.23.0"></script>
     <script src="assets/js/contabilidad-crud-engine.js?v=4.23.0"></script>
-    <script src="assets/js/productos-nueva-viasa-engine.js?v=4.23.0"></script>
+    <script src="assets/js/productos-nueva-viasa-engine.js?v=4.31.0"></script>
     <script src="assets/js/carnets-personal-engine.js?v=4.23.0"></script>
     <script src="assets/js/agenda-operaciones-engine.js?v=4.23.0"></script>
+    <script src="assets/js/cashea-viasa-engine.js?v=4.32.0"></script>
     <script src="assets/js/kpi-financiero-engine.js?v=4.23.0"></script>
     <script src="assets/js/cloud-data-sync-engine.js?v=4.26.0"></script>
+    <script src="assets/js/contabilidad-viasa-engine.js?v=4.32.0"></script>
+    <script src="assets/js/contabilidad-sync-bridge.js?v=4.32.0"></script>
     <script src="assets/js/supabase-cloud.js"></script>
     <script src="assets/js/auth.js"></script>
     <script src="data/viveres_nueva_viasa_seed.js?v=4.29.0"></script>
-    <script src="assets/js/viveres-pos-engine.js?v=4.29.0"></script>
+    <script src="assets/js/viveres-pos-engine.js?v=4.31.2"></script>
     <script src="assets/js/vendor/jsqr.min.js?v=4.26.0"></script>
     <script src="assets/vendor/zxing/zxing-js.min.js?v=4.28.0"></script>
     <script src="assets/vendor/zxing/zxing-wasm-reader.iife.js?v=4.28.0"></script>
     <script src="assets/js/pos-hid-scanner.js?v=4.30.0"></script>
     <script src="assets/js/pos-vision-engine.js?v=4.30.0"></script>
     <script src="assets/js/global-save-engine.js?v=4.23.0"></script>
-    <script src="assets/js/app.js?v=4.30.0"></script>
+    <script src="assets/js/app.js?v=4.31.2"></script>
     <script src="assets/js/provider-categories-engine.js?v=4.23.0"></script>
     <script src="assets/js/provider-payment-methods-engine.js?v=4.23.0"></script>
     <script src="assets/js/client-payment-methods-engine.js?v=4.23.0"></script>

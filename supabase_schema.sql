@@ -307,3 +307,108 @@ CREATE POLICY "Escritura bucket viasa-media"
     ON storage.objects FOR ALL
     USING (bucket_id = 'viasa-media')
     WITH CHECK (bucket_id = 'viasa-media');
+
+-- 11. Módulo CONTABILIDAD VIASA (VEN-NIF / Gálac) + CASHEA VIASA Sync (v4.32.0)
+CREATE TABLE IF NOT EXISTS public.contabilidad_cuentas (
+    id TEXT PRIMARY KEY,
+    codigo TEXT DEFAULT '',
+    nombre TEXT DEFAULT '',
+    grupo TEXT DEFAULT '',
+    naturaleza TEXT DEFAULT 'Deudora',
+    nivel INTEGER DEFAULT 4,
+    padre_codigo TEXT DEFAULT '',
+    acepta_movimiento BOOLEAN DEFAULT TRUE,
+    activa BOOLEAN DEFAULT TRUE,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_contabilidad_cuentas_codigo_nonempty
+    ON public.contabilidad_cuentas (lower(trim(codigo)))
+    WHERE codigo IS NOT NULL AND trim(codigo) <> '';
+
+ALTER TABLE public.contabilidad_cuentas ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Contabilidad Cuentas" ON public.contabilidad_cuentas;
+CREATE POLICY "Acceso lectura/escritura Contabilidad Cuentas"
+    ON public.contabilidad_cuentas FOR ALL USING (true) WITH CHECK (true);
+
+CREATE TABLE IF NOT EXISTS public.contabilidad_comprobantes (
+    id TEXT PRIMARY KEY,
+    numero TEXT DEFAULT '',
+    fecha TEXT DEFAULT '',
+    tipo TEXT DEFAULT 'Diario',
+    estado TEXT DEFAULT 'Borrador',
+    tasa_bcv NUMERIC(14,4) DEFAULT 0,
+    descripcion TEXT DEFAULT '',
+    referencia TEXT DEFAULT '',
+    source_module TEXT DEFAULT 'MANUAL',
+    source_id TEXT DEFAULT '',
+    source_event_id TEXT DEFAULT '',
+    lineas JSONB NOT NULL DEFAULT '[]'::jsonb,
+    total_debe_usd NUMERIC(14,2) DEFAULT 0,
+    total_haber_usd NUMERIC(14,2) DEFAULT 0,
+    total_debe_bs NUMERIC(18,2) DEFAULT 0,
+    total_haber_bs NUMERIC(18,2) DEFAULT 0,
+    usuario TEXT DEFAULT '',
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_contabilidad_comprobantes_event_nonempty
+    ON public.contabilidad_comprobantes (source_event_id)
+    WHERE source_event_id IS NOT NULL AND trim(source_event_id) <> '';
+
+ALTER TABLE public.contabilidad_comprobantes ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Contabilidad Comprobantes" ON public.contabilidad_comprobantes;
+CREATE POLICY "Acceso lectura/escritura Contabilidad Comprobantes"
+    ON public.contabilidad_comprobantes FOR ALL USING (true) WITH CHECK (true);
+
+CREATE TABLE IF NOT EXISTS public.contabilidad_config (
+    id TEXT PRIMARY KEY,
+    data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.contabilidad_config ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Contabilidad Config" ON public.contabilidad_config;
+CREATE POLICY "Acceso lectura/escritura Contabilidad Config"
+    ON public.contabilidad_config FOR ALL USING (true) WITH CHECK (true);
+
+CREATE TABLE IF NOT EXISTS public.contabilidad_bitacora (
+    id TEXT PRIMARY KEY,
+    fecha_iso TEXT DEFAULT '',
+    accion TEXT DEFAULT '',
+    entidad TEXT DEFAULT '',
+    entidad_id TEXT DEFAULT '',
+    detalle TEXT DEFAULT '',
+    usuario TEXT DEFAULT '',
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.contabilidad_bitacora ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Contabilidad Bitacora" ON public.contabilidad_bitacora;
+CREATE POLICY "Acceso lectura/escritura Contabilidad Bitacora"
+    ON public.contabilidad_bitacora FOR ALL USING (true) WITH CHECK (true);
+
+CREATE TABLE IF NOT EXISTS public.cashea_operaciones (
+    id TEXT PRIMARY KEY,
+    codigo_orden TEXT DEFAULT '',
+    numero_factura TEXT DEFAULT '',
+    estado TEXT DEFAULT 'en_transito',
+    data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.cashea_operaciones ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Cashea Operaciones" ON public.cashea_operaciones;
+CREATE POLICY "Acceso lectura/escritura Cashea Operaciones"
+    ON public.cashea_operaciones FOR ALL USING (true) WITH CHECK (true);

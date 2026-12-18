@@ -11,7 +11,7 @@
  *  5. Control de Versiones -> skipWaiting + clientsClaim + NotificaciÃ³n Interactiva
  */
 
-const SW_VERSION = '4.30.1';
+const SW_VERSION = '4.32.0';
 const STATIC_CACHE = `viasa-static-v${SW_VERSION}`;
 const DYNAMIC_CACHE = `viasa-dynamic-v${SW_VERSION}`;
 const MEDIA_CACHE = `viasa-media-v${SW_VERSION}`;
@@ -42,13 +42,19 @@ const APP_SHELL_ASSETS = [
     './assets/js/contabilidad-seniat-engine.js?v=4.23.0',
     './assets/js/contabilidad-crud-engine.js',
     './assets/js/contabilidad-crud-engine.js?v=4.23.0',
+    './assets/js/cashea-viasa-engine.js',
+    './assets/js/cashea-viasa-engine.js?v=4.32.0',
+    './assets/js/contabilidad-viasa-engine.js',
+    './assets/js/contabilidad-viasa-engine.js?v=4.32.0',
+    './assets/js/contabilidad-sync-bridge.js',
+    './assets/js/contabilidad-sync-bridge.js?v=4.32.0',
     './assets/js/productos-nueva-viasa-engine.js',
-    './assets/js/productos-nueva-viasa-engine.js?v=4.23.0',
+    './assets/js/productos-nueva-viasa-engine.js?v=4.31.0',
     './data/viveres_nueva_viasa_seed.js',
     './data/viveres_nueva_viasa_seed.js?v=4.29.0',
     './data/vision_index.json',
     './assets/js/viveres-pos-engine.js',
-    './assets/js/viveres-pos-engine.js?v=4.29.0',
+    './assets/js/viveres-pos-engine.js?v=4.31.2',
     './assets/js/vendor/jsqr.min.js',
     './assets/js/vendor/jsqr.min.js?v=4.26.0',
     './assets/vendor/zxing/zxing-js.min.js',

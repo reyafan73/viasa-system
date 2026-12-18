@@ -34,11 +34,19 @@
 
     function esProductoExternoNoPNV(p) {
         if (!p) return false;
-        const org = String(p.origen || '').toLowerCase();
-        const cat = String(p.categoria || '').toLowerCase();
+        const org = String(p.origen || '').toLowerCase().trim();
+        const cat = String(p.categoria || '').toLowerCase().trim();
         const sku = String(p.sku_interno || p.sku || '').toUpperCase();
         const id = String(p.id || '').toUpperCase();
-        return org === 'viveres' || org === 'cafetin' || cat === 'cat_viveres' || cat === 'cat_cafeteria' || sku.startsWith('VIV-') || id.startsWith('VIV-') || Boolean(p.familia_id);
+        return org === 'viveres' || org === 'cafetin' || org === 'charcuteria' || org === 'heladeria' || org === 'pasteleria' || cat === 'cat_viveres' || cat === 'cat_cafeteria' || cat === 'cat_charcuteria' || cat === 'cat_heladeria' || sku.startsWith('VIV-') || id.startsWith('VIV-') || Boolean(p.familia_id);
+    }
+
+    function esProductoPNV(p) {
+        if (!p || esProductoExternoNoPNV(p)) return false;
+        const org = String(p.origen || '').toLowerCase().trim();
+        const id = String(p.id || '').toUpperCase();
+        const sku = String(p.sku_interno || p.sku || '').toUpperCase();
+        return org === 'panv' || org === 'productos nueva viasa' || id.startsWith('PNV-') || sku.startsWith('PNV-') || p.envasadoViasa === true;
     }
 
     // Generador de Ilustración Gastronómica SVG de Alta Resolución (100% Offline-first)
@@ -883,83 +891,85 @@
         // --------------------------------------------------------------------
         init() {
             if (this.initialized) return;
-            let prodsCargados = null;
+            const collected = [];
 
-            // 1. Cargar primero de la clave unificada viasa_productos_master_v1
+            // 1. Leer colección propia PNV si existe
             try {
-                const masterRaw = localStorage.getItem('viasa_productos_master_v1');
-                if (masterRaw) {
-                    const parsed = JSON.parse(masterRaw);
-                    if (Array.isArray(parsed) && parsed.length > 0) {
-                        prodsCargados = parsed;
-                    } else if (parsed && Array.isArray(parsed.productos) && parsed.productos.length > 0) {
-                        prodsCargados = parsed.productos;
-                    }
-                }
-            } catch (e) {
-                console.warn('[PNV Engine] Error al leer viasa_productos_master_v1:', e);
-            }
-
-            // 2. Si no hay datos, intentar desde STORAGE_KEY_PNV (viasa_productos_nueva_viasa_v1)
-            if (!prodsCargados) {
-                try {
-                    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_PNV) || 'null');
-                    if (saved && Array.isArray(saved.productos) && saved.productos.length > 0) {
-                        prodsCargados = saved.productos;
-                    }
-                } catch (e) {}
-            }
-
-            // 3. Si no hay datos, consultar ViasaStorage colección 'productos'
-            if (!prodsCargados) {
-                try {
-                    const colRaw = localStorage.getItem('viasa_db_productos') || localStorage.getItem('productos');
-                    if (colRaw) {
-                        const parsedCol = JSON.parse(colRaw);
-                        if (Array.isArray(parsedCol) && parsedCol.length > 0) {
-                            prodsCargados = parsedCol;
-                        }
-                    }
-                } catch (e) {}
-            }
-
-            // 4. Si no hay datos, consultar ViasaApp.productos en memoria
-            if (!prodsCargados && window.ViasaApp && Array.isArray(window.ViasaApp.productos) && window.ViasaApp.productos.length > 0) {
-                prodsCargados = window.ViasaApp.productos;
-            }
-
-            // 5. Solo si está totalmente vacío en todas las fuentes, sembrar catálogo inicial
-            if (prodsCargados && prodsCargados.length > 0) {
-                let migroMedia = false;
-                this.productos = prodsCargados.map(rawP => {
-                    if (esProductoExternoNoPNV(rawP)) return rawP;
-                    const p = this.normalizar(rawP);
-                    const f = String(p.fotoUrl || p.imagen || p.foto || '');
-                    const esInvalidoOPlaceholder = !f || f.startsWith('data:image/svg+xml') || f.startsWith('VIASA_System_Data') || /^[A-Za-z]:[\\/]/.test(f) || /\\(Temp|AppData)\\/i.test(f);
-                    const mediaKey = (p.sku && (p.sku.startsWith('PNV-') || p.sku.startsWith('PRD-'))) ? p.sku : ((p.id && (p.id.startsWith('PRD-') || p.id.startsWith('PNV-'))) ? p.id : '');
-                    if (esInvalidoOPlaceholder && mediaKey) {
-                        const srvUrl = `/media/products/${mediaKey}.webp`;
-                        p.fotoUrl = srvUrl;
-                        p.imagen = srvUrl;
-                        p.foto = srvUrl;
-                        p.imageUrl = srvUrl;
-                        p.imagen_producto = srvUrl;
-                        p.foto_url = srvUrl;
-                        migroMedia = true;
-                    }
-                    return p;
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_PNV) || 'null');
+                const arr = Array.isArray(saved) ? saved : (saved && Array.isArray(saved.productos) ? saved.productos : []);
+                arr.forEach((rawP) => {
+                    if (esProductoPNV(rawP)) collected.push(rawP);
                 });
-                if (migroMedia) this.guardar();
-            } else {
-                this.productos = JSON.parse(JSON.stringify(DEFAULT_CATALOG)).map(p => this.normalizar(p));
-                this.guardar();
+            } catch (_) {}
+
+            // 2. Complementar con registros PNV presentes en master / storage / memoria sin duplicar
+            const fallbackSources = [];
+            try {
+                const masterRaw = JSON.parse(localStorage.getItem('viasa_productos_master_v1') || 'null');
+                if (Array.isArray(masterRaw)) fallbackSources.push(...masterRaw);
+                else if (masterRaw && Array.isArray(masterRaw.productos)) fallbackSources.push(...masterRaw.productos);
+            } catch (_) {}
+            try {
+                const colRaw = JSON.parse(localStorage.getItem('viasa_db_productos') || localStorage.getItem('productos') || 'null');
+                if (Array.isArray(colRaw)) fallbackSources.push(...colRaw);
+            } catch (_) {}
+            if (window.ViasaApp && Array.isArray(window.ViasaApp.productos)) {
+                fallbackSources.push(...window.ViasaApp.productos);
             }
 
-            this.productos.forEach(p => { if (!esProductoExternoNoPNV(p)) this.sincronizarContabilidad(p); });
+            const seenKeys = new Set();
+            const merged = [];
+            let migroMedia = false;
+
+            const pushUniquePnv = (rawP, forceOrigIfUnset = true) => {
+                if (!rawP || !esProductoPNV(rawP)) return;
+                const keyId = String(rawP.id || '').trim().toUpperCase();
+                const keySku = String(rawP.sku_interno || rawP.sku || '').trim().toUpperCase();
+                if ((keyId && seenKeys.has('ID:' + keyId)) || (keySku && seenKeys.has('SKU:' + keySku))) return;
+                if (keyId) seenKeys.add('ID:' + keyId);
+                if (keySku) seenKeys.add('SKU:' + keySku);
+
+                const p = this.normalizar(rawP);
+                if (forceOrigIfUnset && (!p.origen_manual || !p.origen || p.origen === 'Productos Nueva Viasa')) {
+                    p.origen = 'panv';
+                }
+                p.envasadoViasa = true;
+                const f = String(p.fotoUrl || p.imagen || p.foto || '');
+                const esInvalidoOPlaceholder = !f || f.startsWith('data:image/svg+xml') || f.startsWith('VIASA_System_Data') || /^[A-Za-z]:[\\/]/.test(f) || /\\(Temp|AppData)\\/i.test(f);
+                const mediaKey = (p.sku && (p.sku.startsWith('PNV-') || p.sku.startsWith('PRD-'))) ? p.sku : ((p.id && (p.id.startsWith('PRD-') || p.id.startsWith('PNV-'))) ? p.id : '');
+                if (esInvalidoOPlaceholder && mediaKey) {
+                    const srvUrl = `/media/products/${mediaKey}.webp`;
+                    p.fotoUrl = srvUrl;
+                    p.imagen = srvUrl;
+                    p.foto = srvUrl;
+                    p.imageUrl = srvUrl;
+                    p.imagen_producto = srvUrl;
+                    p.foto_url = srvUrl;
+                    migroMedia = true;
+                }
+                merged.push(p);
+            };
+
+            collected.forEach((rawP) => pushUniquePnv(rawP));
+            fallbackSources.forEach((rawP) => pushUniquePnv(rawP));
+
+            // 3. Upsert idempotente de los 8 productos base de DEFAULT_CATALOG
+            let agregoSeed = false;
+            DEFAULT_CATALOG.forEach((defItem) => {
+                const keyId = String(defItem.id || '').trim().toUpperCase();
+                const keySku = String(defItem.sku || '').trim().toUpperCase();
+                if (!seenKeys.has('ID:' + keyId) && !seenKeys.has('SKU:' + keySku)) {
+                    pushUniquePnv(JSON.parse(JSON.stringify(defItem)));
+                    agregoSeed = true;
+                }
+            });
+
+            this.productos = merged;
+            this.productos.forEach((p) => this.sincronizarContabilidad(p));
             this.sincronizarTodosConPOS();
+            if (migroMedia || agregoSeed) this.guardar();
             this.initialized = true;
 
-            // Re-hidratación reactiva asíncrona de imágenes y códigos desde IndexedDB
             this.hydrateProductsMedia().then(() => this.refrescarTodo()).catch(() => {});
         },
 
@@ -979,24 +989,9 @@
 
         guardar() {
             try {
-                // 1. Preparar lista ligera sin Base64 pesado para LocalStorage
-                let productosParaStorage = this.productos;
+                let productosParaStorage = this.productos.filter(esProductoPNV);
                 if (window.ViasaMediaStorage) {
-                    // Programar guardado asíncrono completo en IndexedDB
-                    window.ViasaMediaStorage.prepararProductosParaLocalStorage(this.productos).then(ligeros => {
-                        try {
-                            const payload = JSON.stringify({
-                                version: 1,
-                                actualizado: new Date().toISOString(),
-                                productos: ligeros
-                            });
-                            localStorage.setItem(STORAGE_KEY_PNV, payload);
-                            localStorage.setItem('viasa_productos_master_v1', payload);
-                        } catch (err) {}
-                    });
-
-                    // Para el guardado síncrono inmediato, asegurar URLs persistentes /media/products/ y purgar Base64 pesado
-                    productosParaStorage = this.productos.map(p => {
+                    productosParaStorage = productosParaStorage.map(p => {
                         const copy = Object.assign({}, p);
                         const srvFallback = (copy.sku || copy.id) ? `/media/products/${String(copy.sku || copy.id).replace(/[^A-Za-z0-9._-]/g, '_')}.webp` : '';
                         const curFoto = String(copy.fotoUrl || '');
@@ -1008,42 +1003,28 @@
                             copy.imagen_producto = srvFallback;
                             copy.foto_url = srvFallback;
                         }
-                        if (copy.customBarcodeImage && (copy.customBarcodeImage.startsWith('data:image/') && copy.customBarcodeImage.length > 20000)) {
-                            copy.customBarcodeImage = `viasa-media://codigos_barras_y_qr/${window.ViasaMediaStorage.generarNombreArchivo({
-                                categoria: 'codigos_barras_y_qr',
-                                sku: copy.sku,
-                                nombre: copy.nombre,
-                                codigo: copy.barcode,
-                                esBarcode: true
-                            })}`;
-                        }
-                        if (copy.customQrImage && (copy.customQrImage.startsWith('data:image/') && copy.customQrImage.length > 20000)) {
-                            copy.customQrImage = `viasa-media://codigos_barras_y_qr/${window.ViasaMediaStorage.generarNombreArchivo({
-                                categoria: 'codigos_barras_y_qr',
-                                sku: copy.sku,
-                                nombre: copy.nombre,
-                                esQR: true
-                            })}`;
-                        }
                         return copy;
                     });
                 }
 
-                // Guardado atómico síncrono multi-tabla
-                const payloadFinal = JSON.stringify({ version: 1, actualizado: new Date().toISOString(), productos: productosParaStorage });
-                localStorage.setItem(STORAGE_KEY_PNV, payloadFinal);
-                localStorage.setItem('viasa_productos_master_v1', payloadFinal);
+                // 1. Guardar colección exclusiva PNV sin sobreescribir el master completo con solo PNV
+                const payloadPNV = JSON.stringify({ version: 1, actualizado: new Date().toISOString(), productos: productosParaStorage });
+                localStorage.setItem(STORAGE_KEY_PNV, payloadPNV);
 
-                if (window.ViasaStorage && typeof window.ViasaStorage.guardarColeccion === 'function') {
-                    window.ViasaStorage.guardarColeccion('productos', productosParaStorage).catch(() => {});
-                }
-
-                // Sincronizar en memoria con ViasaApp
+                // 2. Sincronizar registros en memoria con POS y guardar colección unificada completa
                 if (window.ViasaApp && Array.isArray(window.ViasaApp.productos)) {
                     this.sincronizarTodosConPOS();
+                    if (window.ViasaViveresEngine && typeof window.ViasaViveresEngine.persistirProductosGlobal === 'function') {
+                        window.ViasaViveresEngine.persistirProductosGlobal({ syncCloud: true }).catch(() => {});
+                    } else {
+                        const payloadMaster = JSON.stringify({ version: 1, actualizado: new Date().toISOString(), productos: window.ViasaApp.productos });
+                        localStorage.setItem('viasa_productos_master_v1', payloadMaster);
+                        if (window.ViasaStorage && typeof window.ViasaStorage.guardarColeccion === 'function') {
+                            window.ViasaStorage.guardarColeccion('productos', window.ViasaApp.productos).catch(() => {});
+                        }
+                    }
                 }
 
-                // Actualizar indicador superior SYNK OK
                 if (typeof window.ViasaActualizarSyncOK === 'function') {
                     window.ViasaActualizarSyncOK();
                 } else if (window.ViasaApp && typeof window.ViasaApp.actualizarIndicadorSyncOK === 'function') {
@@ -1052,29 +1033,7 @@
 
                 return true;
             } catch (e) {
-                console.warn('[Productos Nueva Viasa] Cuota de almacenamiento alcanzada, aplicando purga y rescate:', e);
-                if (window.ViasaMediaStorage) {
-                    window.ViasaMediaStorage.purgarBase64AntiguosDeLocalStorage();
-                    try {
-                        const ultraLight = this.productos.map(p => Object.assign({}, p, {
-                            fotoUrl: (p.fotoUrl && p.fotoUrl.startsWith('data:')) ? '' : p.fotoUrl,
-                            customBarcodeImage: (p.customBarcodeImage && p.customBarcodeImage.startsWith('data:')) ? null : p.customBarcodeImage,
-                            customQrImage: (p.customQrImage && p.customQrImage.startsWith('data:')) ? null : p.customQrImage
-                        }));
-                        const payloadRescue = JSON.stringify({ version: 1, actualizado: new Date().toISOString(), productos: ultraLight });
-                        localStorage.setItem(STORAGE_KEY_PNV, payloadRescue);
-                        localStorage.setItem('viasa_productos_master_v1', payloadRescue);
-                        if (window.ViasaStorage && typeof window.ViasaStorage.guardarColeccion === 'function') {
-                            window.ViasaStorage.guardarColeccion('productos', ultraLight).catch(() => {});
-                        }
-                        if (typeof window.ViasaActualizarSyncOK === 'function') {
-                            window.ViasaActualizarSyncOK();
-                        }
-                        return true;
-                    } catch (e2) {
-                        console.error('[Productos Nueva Viasa] Error crítico al guardar:', e2);
-                    }
-                }
+                console.warn('[Productos Nueva Viasa] Advertencia al guardar PANV:', e);
                 return true;
             }
         },
@@ -1255,26 +1214,36 @@
                     const stockResuelto = (st.mostrador > 0 || hasLotes)
                         ? Math.max(0, st.mostrador)
                         : Math.max(0, Number(p.stock_actual ?? p.stock ?? p.stockInicialMostrador ?? (prev ? prev.stock : 0)) || 0);
-                    const origenResuelto = (p.origen && p.origen !== 'Productos Nueva Viasa')
+                    const origenResuelto = (p.origen_manual && p.origen)
                         ? p.origen
-                        : (prev?.origen && prev.origen !== 'Productos Nueva Viasa'
-                            ? prev.origen
-                            : (window.ViasaViveresEngine ? window.ViasaViveresEngine.resolverOrigen(p) : 'panaderia'));
+                        : ((prev?.origen_manual && prev?.origen) ? prev.origen : 'panv');
+                    const skuFinal = String(p.sku_interno || p.sku || p.id || '').trim();
+                    const fotoResuelta = fotoVal || (skuFinal ? `/media/products/${skuFinal}.webp` : '');
+                    const qrResuelto = p.qrCode || p.codigo_qr || this.generarPayloadQR(p);
+                    const condicionIva = p.condicionFiscal === 'GRAVADO' ? 'GENERAL_16' : 'EXENTO_0';
 
                     const itemPOS = {
                         id: p.id,
-                        sku: p.sku,
-                        nombre: p.nombre,
-                        codigoBarras: p.barcode,
-                        barcode: p.barcode,
+                        sku: skuFinal,
+                        sku_interno: skuFinal,
+                        codigoSKU: skuFinal,
+                        nombre: p.nombre || 'Producto Nueva Viasa',
+                        presentacion: p.presentacion || '',
+                        codigoBarras: p.barcode || '',
+                        codigo_barras: p.barcode || '',
+                        barcode: p.barcode || '',
+                        barcode_estado: p.barcode ? 'VERIFICADO_FABRICA' : 'INTERNO_POS',
+                        barcode_formato: p.barcode ? (p.tipoCodigo || 'EAN13') : 'QR_INTERNO',
+                        media_storage: 'cloud',
 
                         // Fotografía unificada multillave
-                        fotoUrl: fotoVal,
-                        imagen: fotoVal,
-                        foto: fotoVal,
-                        imageUrl: fotoVal,
-                        imagen_producto: fotoVal,
-                        foto_url: fotoVal,
+                        fotoUrl: fotoResuelta,
+                        imagen_url: fotoResuelta,
+                        imagen: fotoResuelta,
+                        foto: fotoResuelta,
+                        imageUrl: fotoResuelta,
+                        imagen_producto: fotoResuelta,
+                        foto_url: fotoResuelta,
 
                         // Código de barras propio unificado multillave
                         customBarcodeImage: barcodeVal,
@@ -1293,8 +1262,9 @@
                         qr_img: qrVal,
                         usar_imagen_qr_propia: !!qrVal && p.usar_imagen_qr_propia !== false,
 
-                        qrCode: p.qrCode || this.generarPayloadQR(p),
-                        codigoQR: p.qrCode || this.generarPayloadQR(p),
+                        qrCode: qrResuelto,
+                        codigoQR: qrResuelto,
+                        codigo_qr: qrResuelto,
                         categoria: p.categoria || 'Panadería Autóctona',
                         precioUSD: pvpResuelto,
                         precio_sugerido_usd: pvpResuelto,
@@ -1305,7 +1275,10 @@
                         stock: stockResuelto,
                         stock_actual: stockResuelto,
                         stockMinimo: p.stockMinimo || 10,
-                        exentoIVA: p.exentoIVA !== undefined ? p.exentoIVA : (p.condicionFiscal === 'EXENTO'),
+                        stock_minimo: p.stockMinimo || 10,
+                        condicion_iva: condicionIva,
+                        condicionFiscal: p.condicionFiscal || 'EXENTO',
+                        exentoIVA: p.exentoIVA !== undefined ? p.exentoIVA : (p.condicionFiscal !== 'GRAVADO'),
                         tipoCodigo: p.tipoCodigo || 'EAN13',
                         produccionPropia: true,
                         envasadoViasa: true,
@@ -1317,7 +1290,10 @@
                         lista.push(itemPOS);
                     }
                 }
-                // Si la grilla del Punto de Venta está abierta en pantalla, re-renderizar reactivamente
+                // Re-renderizar grilla POS y contadores de las 8 pestañas en tiempo real
+                if (window.ViasaViveresEngine && typeof window.ViasaViveresEngine.renderPOSOriginAndFamilies === 'function') {
+                    window.ViasaViveresEngine.renderPOSOriginAndFamilies(window.ViasaApp);
+                }
                 if (window.ViasaApp && typeof window.ViasaApp.renderPOSProducts === 'function') {
                     if (document.getElementById('pos-products-grid')) {
                         window.ViasaApp.renderPOSProducts();
@@ -1504,9 +1480,11 @@
         // --------------------------------------------------------------------
         // RENDER PRINCIPAL
         // --------------------------------------------------------------------
-        render() {
+        render(targetId = null) {
             this.init();
-            const root = document.getElementById('productos-nueva-viasa-content');
+            this.productos = (this.productos || []).filter(esProductoPNV);
+            const hostId = targetId || this._activeRenderHostId || 'productos-nueva-viasa-content';
+            const root = document.getElementById(hostId);
             if (!root) return;
             const k = this.calcKpis();
             const tasa = this.getTasa();
@@ -1581,7 +1559,8 @@
         },
 
         renderGrid() {
-            const wrap = document.getElementById('pnv-grid-wrap');
+            const host = this._activeRenderHostId ? document.getElementById(this._activeRenderHostId) : null;
+            const wrap = host ? host.querySelector('#pnv-grid-wrap') : document.getElementById('pnv-grid-wrap');
             if (!wrap) return;
             const q = this.busqueda.trim().toLowerCase();
             const lista = this.productos.filter(p => {
@@ -1706,12 +1685,12 @@
         },
 
         refrescarTodo() {
-            const view = document.getElementById('view-productos-nueva-viasa');
-            if (view) {
-                if (document.getElementById('pnv-grid-wrap')) {
+            const activeHost = this._activeRenderHostId ? document.getElementById(this._activeRenderHostId) : null;
+            if (activeHost) {
+                if (activeHost.querySelector('#pnv-grid-wrap')) {
                     this.renderGrid();
                 } else {
-                    this.render();
+                    this.render(this._activeRenderHostId);
                 }
             }
             if (this.detalleId && document.getElementById('pnv-detalle-overlay')) {
@@ -4670,9 +4649,100 @@
             if (!p) return;
             const lote = [...p.lotesProduccion].sort((a, b) => String(b.fechaHora).localeCompare(String(a.fechaHora)))[0];
             this.imprimirHtml(`Etiqueta de Lote ${lote ? lote.id : p.sku}`, this.stickerHtml(p, lote));
+        },
+
+        abrirModalGestionPANV() {
+            this.init();
+            this.cerrarModalGestionPANV();
+            const overlay = document.createElement('div');
+            overlay.id = 'modal-panv-catalogo-gestion';
+            overlay.className = 'viasa-modal-light-overlay pnv-modal-light-overlay';
+            overlay.innerHTML = `
+                <div class="viasa-modal-light-card pnv-modal-light-card">
+                    <div class="viasa-modal-light-hdr">
+                        <div>
+                            <h3>👑 Gestión Integral PANV — Productos Autóctonos Nueva Viasa</h3>
+                            <p>Lotes de producción, recetas estándar, precios USD/Bs, etiquetas QR/Barras y trazabilidad</p>
+                        </div>
+                        <button type="button" class="viasa-light-close" id="btn-close-panv-gestion" aria-label="Cerrar">&times;</button>
+                    </div>
+                    <div class="pnv-modal-light-host" id="panv-modal-host"></div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) this.cerrarModalGestionPANV();
+            });
+            overlay.querySelector('#btn-close-panv-gestion').addEventListener('click', () => this.cerrarModalGestionPANV());
+            this._activeRenderHostId = 'panv-modal-host';
+            this.render('panv-modal-host');
+        },
+
+        cerrarModalGestionPANV() {
+            this._activeRenderHostId = null;
+            const modal = document.getElementById('modal-panv-catalogo-gestion');
+            if (modal) modal.remove();
+        },
+
+        abrirModalEtiquetasPANV() {
+            this.init();
+            this.cerrarModalEtiquetasPANV();
+            const pnvProds = (this.productos || []).filter(esProductoPNV);
+            const tasa = this.getTasa();
+
+            const rowsHtml = pnvProds.map((p) => {
+                const sku = esc(p.sku_interno || p.sku || p.id);
+                const id = esc(p.id);
+                const foto = esc(p.fotoUrl || p.imagen || (sku ? `/media/products/${sku}.webp` : ''));
+                const bc = esc(p.barcode || p.codigoBarras || 'QR Interno POS');
+                return `
+                    <div class="panv-label-row">
+                        <img src="${foto}" alt="${esc(p.nombre)}" onerror="this.style.display='none'" />
+                        <div class="panv-label-info">
+                            <div class="panv-label-name">${esc(p.nombre)}</div>
+                            <div class="panv-label-meta">
+                                <span>SKU: <strong>${sku}</strong></span>
+                                <span>Código: <strong>${bc}</strong></span>
+                                <span>USD $${fmtNum(p.pvpUnitarioUsd)} &bull; Bs. ${fmtNum(p.pvpUnitarioUsd * tasa)}</span>
+                            </div>
+                        </div>
+                        <div class="panv-label-actions">
+                            <button type="button" class="viasa-light-btn-sec" onclick="ViasaProductosExclusivosEngine.abrirVisorCodigoBarras('${id}', 'sticker')">🔍 Ver QR / Barras HD</button>
+                            <button type="button" class="viasa-light-btn-pri" onclick="ViasaProductosExclusivosEngine.detalleId='${id}'; ViasaProductosExclusivosEngine.imprimirEtiquetas();">🖨️ Imprimir Etiqueta</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const overlay = document.createElement('div');
+            overlay.id = 'modal-panv-etiquetas';
+            overlay.className = 'viasa-modal-light-overlay pnv-modal-light-overlay';
+            overlay.innerHTML = `
+                <div class="viasa-modal-light-card panv-labels-modal-card">
+                    <div class="viasa-modal-light-hdr">
+                        <div>
+                            <h3>🖨️ Etiquetas, Códigos de Barras y QR — Línea PANV</h3>
+                            <p>Selecciona cualquier producto autóctono Nueva Viasa para previsualizar o imprimir su etiqueta comercial o térmica</p>
+                        </div>
+                        <button type="button" class="viasa-light-close" id="btn-close-panv-labels" aria-label="Cerrar">&times;</button>
+                    </div>
+                    <div class="panv-labels-list">${rowsHtml || '<div class="pnv-empty">Sin productos PANV registrados todavía.</div>'}</div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) this.cerrarModalEtiquetasPANV();
+            });
+            overlay.querySelector('#btn-close-panv-labels').addEventListener('click', () => this.cerrarModalEtiquetasPANV());
+        },
+
+        cerrarModalEtiquetasPANV() {
+            const modal = document.getElementById('modal-panv-etiquetas');
+            if (modal) modal.remove();
         }
     };
 
+    ViasaProductosExclusivosEngine.esProductoPNV = esProductoPNV;
     ViasaProductosExclusivosEngine.renderBarcodeSvg = renderBarcodeSvg;
     ViasaProductosExclusivosEngine.renderQRSvg = renderQRSvg;
     ViasaProductosExclusivosEngine.renderBarcodeGraphic = renderBarcodeGraphic;

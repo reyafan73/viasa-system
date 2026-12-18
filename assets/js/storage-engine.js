@@ -12,7 +12,7 @@
 
     const VIASA_STORAGE_PREFIX = 'viasa_sys_';
     const DB_NAME = 'VIASA_SYSTEM_DB_v1';
-    const DB_VERSION = 15;
+    const DB_VERSION = 16;
     const VIASA_DB_SCHEMA_VERSION = '1.5.0';
 
     const STORES = [
@@ -81,7 +81,12 @@
         'categorias_proveedores',
         'provider_categories',
         'provider_payment_methods',
-        'client_payment_methods'
+        'client_payment_methods',
+        'contabilidad_cuentas',
+        'contabilidad_comprobantes',
+        'contabilidad_config',
+        'contabilidad_bitacora',
+        'cashea_operaciones'
     ];
 
     class ViasaStorageEngine {
@@ -539,16 +544,31 @@
 
         _sincronizarEspejoProductos(lista) {
             if (!Array.isArray(lista)) return;
+            const esItemPanv = (p) => {
+                if (!p) return false;
+                if (window.ViasaProductosExclusivosEngine && typeof window.ViasaProductosExclusivosEngine.esProductoPNV === 'function') {
+                    return window.ViasaProductosExclusivosEngine.esProductoPNV(p);
+                }
+                if (window.ViasaViveresEngine && typeof window.ViasaViveresEngine.resolverOrigen === 'function') {
+                    return window.ViasaViveresEngine.resolverOrigen(p) === 'panv';
+                }
+                const org = String(p.origen || '').toLowerCase().trim();
+                const id = String(p.id || '').toUpperCase();
+                const sku = String(p.sku_interno || p.sku || '').toUpperCase();
+                return org === 'panv' || id.startsWith('PNV-') || sku.startsWith('PNV-') || p.envasadoViasa === true;
+            };
+            const pnvLista = lista.filter(esItemPanv);
             try {
-                const payload = JSON.stringify({ version: 1, actualizado: new Date().toISOString(), productos: lista });
-                localStorage.setItem('viasa_productos_nueva_viasa_v1', payload);
-                localStorage.setItem('viasa_productos_master_v1', payload);
+                const payloadMaster = JSON.stringify({ version: 1, actualizado: new Date().toISOString(), productos: lista });
+                const payloadPnv = JSON.stringify({ version: 1, actualizado: new Date().toISOString(), productos: pnvLista });
+                localStorage.setItem('viasa_productos_master_v1', payloadMaster);
+                localStorage.setItem('viasa_productos_nueva_viasa_v1', payloadPnv);
             } catch (_) {}
             if (window.ViasaApp) {
                 window.ViasaApp.productos = lista;
             }
             if (window.ViasaProductosExclusivosEngine && window.ViasaProductosExclusivosEngine.initialized && typeof window.ViasaProductosExclusivosEngine.normalizar === 'function') {
-                window.ViasaProductosExclusivosEngine.productos = lista.map(p => window.ViasaProductosExclusivosEngine.normalizar(p));
+                window.ViasaProductosExclusivosEngine.productos = pnvLista.map(p => window.ViasaProductosExclusivosEngine.normalizar(p));
             }
         }
 
