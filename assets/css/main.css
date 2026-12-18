@@ -29139,4 +29139,40 @@ button.btn-close-modal:hover,
     .cv-forma30-grid { grid-template-columns: 1fr; }
 }
 
+/* Fase 3 Estados Financieros VEN-NIF + Bancos + Paquete del Contador */
+.cv-ef-line-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.cv-pkg-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.cv-pkg-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #FFFFFF;
+    border: 1px solid #E5DEC9;
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #2C180E;
+    cursor: pointer;
+}
+
+.cv-pkg-check:hover {
+    background: #F5F2EB;
+}
+
+@media (max-width: 1000px) {
+    .cv-ef-line-cards, .cv-pkg-grid { grid-template-columns: 1fr; }
+}
+
 

@@ -11,7 +11,7 @@
  *  5. Control de Versiones -> skipWaiting + clientsClaim + NotificaciÃ³n Interactiva
  */
 
-const SW_VERSION = '4.33.0';
+const SW_VERSION = '4.34.0';
 const STATIC_CACHE = `viasa-static-v${SW_VERSION}`;
 const DYNAMIC_CACHE = `viasa-dynamic-v${SW_VERSION}`;
 const MEDIA_CACHE = `viasa-media-v${SW_VERSION}`;
@@ -46,6 +46,8 @@ const APP_SHELL_ASSETS = [
     './assets/js/cashea-viasa-engine.js?v=4.32.0',
     './assets/js/contabilidad-fiscal-engine.js',
     './assets/js/contabilidad-fiscal-engine.js?v=4.33.0',
+    './assets/js/contabilidad-bancos-cierres-engine.js',
+    './assets/js/contabilidad-bancos-cierres-engine.js?v=4.34.0',
     './assets/js/contabilidad-viasa-engine.js',
     './assets/js/contabilidad-viasa-engine.js?v=4.32.0',
     './assets/js/contabilidad-sync-bridge.js',

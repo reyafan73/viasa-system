@@ -52,7 +52,10 @@
         'fiscal_retenciones_islr',
         'fiscal_iae_municipal',
         'fiscal_parafiscales',
-        'fiscal_empresa_config'
+        'fiscal_empresa_config',
+        'contabilidad_bancos_cuentas',
+        'contabilidad_bancos_extractos',
+        'contabilidad_cierres_periodo'
     ]);
 
     class ViasaCloudDataSyncEngine {
@@ -540,6 +543,10 @@
                 if (window.ViasaContabilidadFiscalEngine && typeof window.ViasaContabilidadFiscalEngine.recargarDesdeStorage === 'function') {
                     window.ViasaContabilidadFiscalEngine.recargarDesdeStorage().catch(() => {});
                 }
+            } else if (storeName.startsWith('contabilidad_bancos_') || storeName === 'contabilidad_cierres_periodo') {
+                if (window.ViasaContabilidadBancosCierresEngine && typeof window.ViasaContabilidadBancosCierresEngine.recargarDesdeStorage === 'function') {
+                    window.ViasaContabilidadBancosCierresEngine.recargarDesdeStorage().catch(() => {});
+                }
             }
         }
 
@@ -704,6 +711,9 @@
                 } else if (storeName.startsWith('contabilidad_') || storeName.startsWith('fiscal_')) {
                     if (storeName.startsWith('fiscal_') && window.ViasaContabilidadFiscalEngine?.recargarDesdeStorage) {
                         window.ViasaContabilidadFiscalEngine.recargarDesdeStorage().catch(() => {});
+                    }
+                    if ((storeName.startsWith('contabilidad_bancos_') || storeName === 'contabilidad_cierres_periodo') && window.ViasaContabilidadBancosCierresEngine?.recargarDesdeStorage) {
+                        window.ViasaContabilidadBancosCierresEngine.recargarDesdeStorage().catch(() => {});
                     }
                     if (window.ViasaContabilidadViasaEngine && typeof window.ViasaContabilidadViasaEngine.recargarDesdeStorage === 'function') {
                         window.ViasaContabilidadViasaEngine.recargarDesdeStorage({ renderIfActive: true }).catch(() => {});

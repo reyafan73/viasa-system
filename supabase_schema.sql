@@ -518,3 +518,57 @@ ALTER TABLE public.fiscal_empresa_config ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Acceso lectura/escritura Fiscal Empresa Config" ON public.fiscal_empresa_config;
 CREATE POLICY "Acceso lectura/escritura Fiscal Empresa Config"
     ON public.fiscal_empresa_config FOR ALL USING (true) WITH CHECK (true);
+
+-- 13. Fase 3 Bancos, Conciliación y Cierres de Período (v4.34.0)
+CREATE TABLE IF NOT EXISTS public.contabilidad_bancos_cuentas (
+    id TEXT PRIMARY KEY,
+    banco TEXT DEFAULT '',
+    numero_cuenta TEXT DEFAULT '',
+    moneda TEXT DEFAULT 'Bs.',
+    cuenta_contable TEXT DEFAULT '1.1.02.01',
+    saldo_inicial NUMERIC(18,2) DEFAULT 0,
+    activa BOOLEAN DEFAULT TRUE,
+    data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.contabilidad_bancos_cuentas ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Contabilidad Bancos Cuentas" ON public.contabilidad_bancos_cuentas;
+CREATE POLICY "Acceso lectura/escritura Contabilidad Bancos Cuentas"
+    ON public.contabilidad_bancos_cuentas FOR ALL USING (true) WITH CHECK (true);
+
+CREATE TABLE IF NOT EXISTS public.contabilidad_bancos_extractos (
+    id TEXT PRIMARY KEY,
+    banco_id TEXT DEFAULT '',
+    fecha TEXT DEFAULT '',
+    referencia TEXT DEFAULT '',
+    descripcion TEXT DEFAULT '',
+    debito NUMERIC(18,2) DEFAULT 0,
+    credito NUMERIC(18,2) DEFAULT 0,
+    conciliado BOOLEAN DEFAULT FALSE,
+    matched_comp_id TEXT DEFAULT '',
+    data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.contabilidad_bancos_extractos ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Contabilidad Bancos Extractos" ON public.contabilidad_bancos_extractos;
+CREATE POLICY "Acceso lectura/escritura Contabilidad Bancos Extractos"
+    ON public.contabilidad_bancos_extractos FOR ALL USING (true) WITH CHECK (true);
+
+CREATE TABLE IF NOT EXISTS public.contabilidad_cierres_periodo (
+    id TEXT PRIMARY KEY,
+    periodo TEXT DEFAULT '',
+    tipo TEXT DEFAULT 'mensual',
+    estado TEXT DEFAULT 'Abierto',
+    data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.contabilidad_cierres_periodo ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Contabilidad Cierres Periodo" ON public.contabilidad_cierres_periodo;
+CREATE POLICY "Acceso lectura/escritura Contabilidad Cierres Periodo"
+    ON public.contabilidad_cierres_periodo FOR ALL USING (true) WITH CHECK (true);

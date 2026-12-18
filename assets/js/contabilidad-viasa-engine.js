@@ -185,7 +185,7 @@
     const ViasaContabilidadViasaEngine = {
         initialized: false,
         activeTab: 'dashboard', // 'dashboard' | 'comprobantes' | 'plan_cuentas' | 'libros_iva' | 'islr_seniat' | 'estados_financieros' | 'bancos_cierres'
-        estadoFinancieroSubtab: 'diario', // 'diario' | 'mayor' | 'balance'
+        estadoFinancieroSubtab: 'resultados', // 'resultados' | 'balance_general' | 'flujo_efectivo' | 'balance' | 'diario' | 'mayor'
 
         periodoMode: 'mes_actual', // 'hoy' | 'mes_actual' | 'trimestre' | 'anio' | 'personalizado'
         periodoDesde: '',
@@ -230,6 +230,9 @@
             await this._sincronizarPlanBase();
             if (window.ViasaContabilidadFiscalEngine && typeof window.ViasaContabilidadFiscalEngine.init === 'function') {
                 await window.ViasaContabilidadFiscalEngine.init();
+            }
+            if (window.ViasaContabilidadBancosCierresEngine && typeof window.ViasaContabilidadBancosCierresEngine.init === 'function') {
+                await window.ViasaContabilidadBancosCierresEngine.init();
             }
             if (window.ViasaContabilidadSyncBridge && typeof window.ViasaContabilidadSyncBridge.init === 'function') {
                 await window.ViasaContabilidadSyncBridge.init();
@@ -283,6 +286,9 @@
             if (window.ViasaContabilidadFiscalEngine && typeof window.ViasaContabilidadFiscalEngine.cargarDesdeStorage === 'function') {
                 await window.ViasaContabilidadFiscalEngine.cargarDesdeStorage();
             }
+            if (window.ViasaContabilidadBancosCierresEngine && typeof window.ViasaContabilidadBancosCierresEngine.cargarDesdeStorage === 'function') {
+                await window.ViasaContabilidadBancosCierresEngine.cargarDesdeStorage();
+            }
             if (renderIfActive && window.ViasaApp?.currentView === 'contabilidad') {
                 this.render();
             }
@@ -322,6 +328,11 @@
 
         async registrarOActualizarComprobanteFiscal(spec) {
             if (!spec || !spec.sourceEventId) return null;
+            const fechaEv = normalizeFecha(spec.fecha);
+            if (!String(spec.sourceEventId).startsWith('FISCAL:CIERRE_ANUAL:') && window.ViasaContabilidadBancosCierresEngine?.esPeriodoCerrado?.(fechaEv)) {
+                window.ViasaApp?.mostrarNotificacionToast?.(`🔒 El período ${fechaEv.slice(0, 7)} está cerrado y bloqueado.`, 'warning');
+                return null;
+            }
             const tasa = Number(spec.tasaBCV) > 0 ? Number(spec.tasaBCV) : this.getTasaBCV();
             const lineasLimpias = (spec.lineas || []).map(ln => {
                 const dB = round2(ln.debeBs !== undefined ? ln.debeBs : (Number(ln.debeUSD || 0) * tasa));
@@ -1272,20 +1283,20 @@
 
                     <div class="cv-sub-card" onclick="ViasaContabilidadViasaEngine.cambiarTab('bancos_cierres')">
                         <div class="cv-sub-head">
-                            <span>Cuentas por Cobrar vs. Por Pagar</span>
-                            <span class="cv-kpi-badge ${sub.cxcTotalUSD >= sub.cxpTotalUSD ? 'ok' : 'warn'}">${sub.cxcTotalUSD >= sub.cxpTotalUSD ? 'Positivo' : 'Pasivo > CxC'}</span>
+                            <span>Bancos, CxC vs. CxP y Cierres</span>
+                            <span class="cv-kpi-badge ${window.ViasaContabilidadBancosCierresEngine?.obtenerEstadoPeriodo?.(localDateISO().slice(0, 7)) === 'Cerrado' ? 'err' : 'ok'}">${window.ViasaContabilidadBancosCierresEngine?.obtenerEstadoPeriodo?.(localDateISO().slice(0, 7)) === 'Cerrado' ? '🔒 Cerrado' : '✓ Mes Abierto'}</span>
                         </div>
                         <div class="cv-sub-num"><span class="cv-txt-green">+${fmtUSD(sub.cxcTotalUSD)}</span> / <span class="cv-txt-red">-${fmtUSD(sub.cxpTotalUSD)}</span></div>
-                        <div class="cv-sub-detail">Clientes + Cashea Tránsito vs. Proveedores + Obligaciones</div>
+                        <div class="cv-sub-detail">Bancos/Caja ${fmtUSD(m.cajaBsUSD + m.cajaDivUSD + m.bancosUSD + m.posConciliarUSD)} • Clic: Conciliación / Paquete CPC</div>
                     </div>
 
-                    <div class="cv-sub-card" onclick="ViasaContabilidadViasaEngine.cambiarTab('estados_financieros')">
+                    <div class="cv-sub-card" onclick="ViasaContabilidadViasaEngine.cambiarTab('estados_financieros'); ViasaContabilidadViasaEngine.cambiarEstadoSubtab('resultados');">
                         <div class="cv-sub-head">
-                            <span>Rentabilidad por Línea</span>
+                            <span>Estados Financieros y Rentabilidad</span>
                             <span class="cv-kpi-badge ok">Propia vs. Reventa</span>
                         </div>
                         <div class="cv-sub-num">${fmtUSD(sub.prodPropiaUSD)} <small>vs. ${fmtUSD(sub.reventaUSD)}</small></div>
-                        <div class="cv-sub-detail">Prod. Propia (PANV/Pan/Past/Caf) vs. Reventa (Víveres/Charc/Hel)</div>
+                        <div class="cv-sub-detail">Ver Estado Resultados • Balance General • Flujo Efectivo</div>
                     </div>
                 </section>
 
@@ -1845,6 +1856,12 @@
                 }
             };
 
+            const fechaComp = normalizeFecha(c.fecha);
+            if (window.ViasaContabilidadBancosCierresEngine?.esPeriodoCerrado?.(fechaComp)) {
+                showErr(`🔒 Período bloqueado: el mes ${fechaComp.slice(0, 7)} se encuentra CERRADO. Solo un usuario MASTER SENIOR puede reabrirlo desde Bancos y Cierres.`);
+                return;
+            }
+
             if (estadoDestino === 'Contabilizado') {
                 const lineasValidas = (c.lineas || []).filter(ln => (round2(ln.debeUSD) > 0 || round2(ln.haberUSD) > 0 || round2(ln.debeBs) > 0 || round2(ln.haberBs) > 0));
                 if (lineasValidas.length < 2) {
@@ -1896,6 +1913,10 @@
         async reversarComprobante(compId) {
             const orig = this.comprobantes.find(c => c.id === compId);
             if (!orig || orig.estado !== 'Contabilizado') return;
+            if (window.ViasaContabilidadBancosCierresEngine?.esPeriodoCerrado?.(orig.fecha)) {
+                window.ViasaApp?.mostrarNotificacionToast?.(`🔒 El período ${normalizeFecha(orig.fecha).slice(0, 7)} está cerrado y bloqueado.`, 'warning');
+                return;
+            }
             const revEventId = orig.sourceEventId ? `${orig.sourceEventId}:REVERSO:${Date.now()}` : `MANUAL:REVERSO:${orig.id}:${Date.now()}`;
             const rev = {
                 id: 'CMP-REV-' + Date.now(),
@@ -1935,6 +1956,10 @@
         async eliminarBorrador(compId) {
             const idx = this.comprobantes.findIndex(c => c.id === compId && c.estado === 'Borrador');
             if (idx < 0) return;
+            if (window.ViasaContabilidadBancosCierresEngine?.esPeriodoCerrado?.(this.comprobantes[idx].fecha)) {
+                window.ViasaApp?.mostrarNotificacionToast?.(`🔒 No se pueden eliminar borradores de un período cerrado.`, 'warning');
+                return;
+            }
             const removed = this.comprobantes.splice(idx, 1)[0];
             await this.persistirComprobantes();
             await this.registrarBitacora('ELIMINAR_BORRADOR', 'Comprobante', removed.numero, removed.descripcion || '');
@@ -2271,20 +2296,27 @@
         // ======================================================================
         renderTabEstadosFinancieros(m) {
             const subtabs = [
+                { id: 'resultados', label: 'Estado de Resultados' },
+                { id: 'balance_general', label: 'Balance General' },
+                { id: 'flujo_efectivo', label: 'Flujo de Efectivo' },
+                { id: 'balance', label: 'Balance de Comprobación' },
                 { id: 'diario', label: 'Libro Diario' },
-                { id: 'mayor', label: 'Mayor Analítico' },
-                { id: 'balance', label: 'Balance de Comprobación' }
+                { id: 'mayor', label: 'Mayor Analítico' }
             ];
 
             let body = '';
-            if (this.estadoFinancieroSubtab === 'diario') body = this.renderSubLibroDiario(m);
+            const f3 = window.ViasaContabilidadBancosCierresEngine;
+            if (this.estadoFinancieroSubtab === 'resultados' && f3?.renderSubEstadoResultados) body = f3.renderSubEstadoResultados(m);
+            else if (this.estadoFinancieroSubtab === 'balance_general' && f3?.renderSubBalanceGeneral) body = f3.renderSubBalanceGeneral(m);
+            else if (this.estadoFinancieroSubtab === 'flujo_efectivo' && f3?.renderSubFlujoEfectivo) body = f3.renderSubFlujoEfectivo(m);
+            else if (this.estadoFinancieroSubtab === 'diario') body = this.renderSubLibroDiario(m);
             else if (this.estadoFinancieroSubtab === 'mayor') body = this.renderSubMayorAnalitico(m);
             else body = this.renderSubBalanceComprobacion(m);
 
             return `
                 <div class="cv-panel-card">
                     <div class="cv-toolbar">
-                        <div class="cv-segmented">
+                        <div class="cv-segmented" id="cv-ef-subtabs" style="overflow-x:auto; flex-wrap:nowrap;">
                             ${subtabs.map(s => `
                                 <button type="button" class="cv-seg-btn ${this.estadoFinancieroSubtab === s.id ? 'active' : ''}" onclick="ViasaContabilidadViasaEngine.cambiarEstadoSubtab('${s.id}')">${esc(s.label)}</button>
                             `).join('')}
@@ -2546,75 +2578,10 @@
         },
 
         renderTabBancosCierres(m) {
-            const csh = m.cashea;
-            const movBanco = (window.ViasaApp?.movimientosBanco || []).slice(0, 8);
-            const cierres = (window.ViasaApp?.cierresCaja || []).slice(0, 6);
-            return `
-                <div class="cv-kpi-grid">
-                    <div class="cv-kpi-card cv-tone-green">
-                        <div class="cv-kpi-label">Caja Principal Bs. + Divisas USD</div>
-                        <div class="cv-kpi-val">${this.fmtValor(m.cajaBsUSD + m.cajaDivUSD)}</div>
-                        <div class="cv-kpi-foot">Bs: ${fmtUSD(m.cajaBsUSD)} • Divisas: ${fmtUSD(m.cajaDivUSD)}</div>
-                    </div>
-                    <div class="cv-kpi-card cv-tone-green">
-                        <div class="cv-kpi-label">Bancos Nacionales + POS/PM por Conciliar</div>
-                        <div class="cv-kpi-val">${this.fmtValor(m.bancosUSD + m.posConciliarUSD)}</div>
-                        <div class="cv-kpi-foot">Bancos: ${fmtUSD(m.bancosUSD)} • POS/PM: ${fmtUSD(m.posConciliarUSD)}</div>
-                    </div>
-                    <div class="cv-kpi-card cv-tone-amber">
-                        <div class="cv-kpi-label">CASHEA VIASA en Tránsito (1.1.03.05)</div>
-                        <div class="cv-kpi-val">${this.fmtValor(csh.enTransitoUSD)}</div>
-                        <div class="cv-kpi-foot">${csh.enTransitoCount} op. por liquidar • Liquidado: ${fmtUSD(csh.liquidadoBancoUSD)}</div>
-                    </div>
-                    <div class="cv-kpi-card cv-tone-red">
-                        <div class="cv-kpi-label">Cuentas por Pagar Proveedores</div>
-                        <div class="cv-kpi-val">${this.fmtValor(-m.cxpProveedoresUSD)}</div>
-                        <div class="cv-kpi-foot">Cuenta 2.1.01.01 • Obligaciones comerciales</div>
-                    </div>
-                </div>
-                <div class="cv-row2-grid" style="margin-top:14px;">
-                    <div class="cv-panel-card">
-                        <div class="cv-panel-head">
-                            <h3 class="cv-panel-title">Últimos Movimientos Bancarios Sincronizados</h3>
-                            <button type="button" class="cv-btn-amber" onclick="ViasaContabilidadViasaEngine.abrirModalConciliarCashea()"><i class="fa-solid fa-scale-balanced"></i> Conciliar Cashea</button>
-                        </div>
-                        <div class="cv-table-wrap">
-                            <table class="cv-table">
-                                <thead><tr><th>Fecha</th><th>Descripción</th><th>Referencia</th><th class="num">Monto</th></tr></thead>
-                                <tbody>
-                                    ${movBanco.length === 0 ? `<tr><td colspan="4" class="cv-empty-cell">Los abonos bancarios y liquidaciones Cashea aparecerán aquí en vivo.</td></tr>`
-                                        : movBanco.map(mv => `<tr>
-                                            <td>${fmtFechaVE(mv.fecha)}</td>
-                                            <td>${esc(mv.descripcion || mv.concepto || 'Movimiento')}</td>
-                                            <td>${esc(mv.referencia || '—')}</td>
-                                            <td class="num">${this.fmtValor(mv.montoUSD || 0)}</td>
-                                        </tr>`).join('')}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                    <div class="cv-panel-card">
-                        <div class="cv-panel-head">
-                            <h3 class="cv-panel-title">Cierres de Caja Recientes</h3>
-                            <span class="cv-pill-neutral">${cierres.length} registro(s)</span>
-                        </div>
-                        <div class="cv-table-wrap">
-                            <table class="cv-table">
-                                <thead><tr><th>Fecha</th><th>Cajero</th><th class="num">Total Ventas</th><th class="num">Diferencia</th></tr></thead>
-                                <tbody>
-                                    ${cierres.length === 0 ? `<tr><td colspan="4" class="cv-empty-cell">Aún no hay cierres de caja registrados.</td></tr>`
-                                        : cierres.map(ci => `<tr>
-                                            <td>${fmtFechaVE(ci.fecha)}</td>
-                                            <td>${esc(ci.cajero || 'Cajero')}</td>
-                                            <td class="num">${this.fmtValor(ci.totalUSD || ci.totalVentasUSD || 0)}</td>
-                                            <td class="num">${this.fmtValor(ci.diferenciaUSD || 0)}</td>
-                                        </tr>`).join('')}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            `;
+            if (window.ViasaContabilidadBancosCierresEngine && typeof window.ViasaContabilidadBancosCierresEngine.renderTabBancosCierres === 'function') {
+                return window.ViasaContabilidadBancosCierresEngine.renderTabBancosCierres(m);
+            }
+            return `<div class="cv-panel-card"><div class="cv-empty-box">Cargando Motor de Bancos, Conciliación y Cierres...</div></div>`;
         },
 
         // ======================================================================
