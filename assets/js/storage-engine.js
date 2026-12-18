@@ -12,7 +12,7 @@
 
     const VIASA_STORAGE_PREFIX = 'viasa_sys_';
     const DB_NAME = 'VIASA_SYSTEM_DB_v1';
-    const DB_VERSION = 19;
+    const DB_VERSION = 20;
     const VIASA_DB_SCHEMA_VERSION = '1.5.0';
 
     const STORES = [
@@ -99,7 +99,8 @@
         'contabilidad_bancos_extractos',
         'contabilidad_cierres_periodo',
         'contabilidad_inv_art177_movs',
-        'contabilidad_inv_art177_config'
+        'contabilidad_inv_art177_config',
+        'contabilidad_ncu_registros'
     ];
 
     class ViasaStorageEngine {

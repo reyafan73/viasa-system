@@ -834,13 +834,14 @@
             this.movimientos.unshift(rec);
             await this._guardarCol(STORE_MOVS, 'movs', this.movimientos);
 
+            let compMerma = null;
             if (costoTotalBs > 0 && window.ViasaContabilidadViasaEngine?.registrarOActualizarComprobanteFiscal) {
                 const ctaInv = grupo === 'MATERIA_PRIMA'
                     ? { codigo: '1.1.04.01', nombre: 'Inventario de Materia Prima (Panadería)' }
                     : { codigo: '1.1.04.02', nombre: 'Inventario de Mercancía / Víveres' };
                 const montoUSD = round2(costoTotalBs / (tasa || 1));
 
-                await window.ViasaContabilidadViasaEngine.registrarOActualizarComprobanteFiscal({
+                compMerma = await window.ViasaContabilidadViasaEngine.registrarOActualizarComprobanteFiscal({
                     fecha,
                     tipo: 'Ajuste',
                     tasaBCV: tasa,
@@ -871,6 +872,7 @@
                     ]
                 });
             }
+            window.ViasaContabilidadNCUEngine?.upsertDesdeArt177?.(rec, compMerma);
 
             document.getElementById('cv-modal-merma-177')?.remove();
             window.ViasaContabilidadViasaEngine?.render?.();

@@ -153,7 +153,7 @@
         filtroBusqueda: '',
         modoMonedaPOS: 'dual', // 'dual', 'usd', 'ves'
         modoGestionPOS: false,
-        vistaPOS: 'cards', // 'cards' | 'list'
+        vistaPOS: 'cards', // 'cards', 'list'
         ventasEnEspera: [],
         _cacheFrecuentesPOS: null,
         _posShortcutsBound: false,
@@ -329,7 +329,7 @@
         },
 
         // Estado de Subsistema Gastronómico Cafetín Viasa y Módulos Maestros ERP
-        origenPOSActivo: 'todos',
+        origenPOSActivo: 'todos', // 'todos' | 'panaderia' | 'cafetin' | 'viveres'
         familiaViveresActiva: 'todas',
         posPage: 1,
         posPageSize: 36,
@@ -537,6 +537,13 @@
                 // 6. Inicializar Motor PWA (Service Worker, Control de Versiones e InstallPWAButton)
                 try { this.inicializarMotorPWA(); } catch (e) {}
 
+                // 7. Programador Silencioso de Backups Auditados (Semanal / Mensual - Retención Anual)
+                if (window.ViasaCasilleroAuditadoEngine && typeof window.ViasaCasilleroAuditadoEngine.verificarYProgramarCortesAutomaticos === 'function') {
+                    setTimeout(() => {
+                        window.ViasaCasilleroAuditadoEngine.verificarYProgramarCortesAutomaticos('INICIO_SISTEMA').catch(() => {});
+                    }, 1800);
+                }
+
             } catch (errInitGlobal) {
                 console.error('[ViasaApp init] Error general durante inicialización:', errInitGlobal);
                 // Garantizar apertura forzada del Dashboard para que el usuario nunca quede atrapado
@@ -545,43 +552,72 @@
         },
 
         // ==============================================================
-        // 0.9 MOTOR PWA DE ÚLTIMA GENERACIÓN (SW, SKIP_WAITING E INSTALL PROMPT)
+        // 0.9 MOTOR PWA UNIVERSAL DE ESCRITORIO (AUTO-UPDATE + 1-CLIC)
         // ==============================================================
         deferredPWAPrompt: null,
         swWaitingWorker: null,
+        _pwaAutoUpdating: false,
 
         inicializarMotorPWA() {
             const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
                                  window.matchMedia('(display-mode: window-controls-overlay)').matches ||
                                  window.navigator.standalone === true;
 
+            if (window.__viasaDeferredPWAPrompt) {
+                this.deferredPWAPrompt = window.__viasaDeferredPWAPrompt;
+            }
+
             if (isStandalone) {
-                this.actualizarEstadoBotonesPWA(true);
+                this.actualizarEstadoBotonesPWA(true, false);
+            } else {
+                this.actualizarEstadoBotonesPWA(false, !!this.deferredPWAPrompt);
             }
 
             // Capturar el evento nativo beforeinstallprompt para instalación en 1 clic
             window.addEventListener('beforeinstallprompt', (e) => {
                 e.preventDefault();
                 this.deferredPWAPrompt = e;
+                window.__viasaDeferredPWAPrompt = e;
                 this.actualizarEstadoBotonesPWA(false, true);
-                console.log('[VIASA PWA] Evento beforeinstallprompt capturado y listo para instalar en 1 clic.');
             });
 
             window.addEventListener('appinstalled', () => {
                 this.deferredPWAPrompt = null;
-                this.actualizarEstadoBotonesPWA(true);
+                window.__viasaDeferredPWAPrompt = null;
+                this.actualizarEstadoBotonesPWA(true, false);
                 if (window.ViasaAudio) window.ViasaAudio.playCashChime();
-                this.mostrarNotificacionToast('🎉 ¡VIASA SYSTEM ha sido instalada exitosamente como Aplicación Nativa!', 'success');
+                this.mostrarNotificacionToast('✅ ¡VIASA System V1.5 instalada en el Escritorio como App Nativa!', 'success');
             });
 
-            // Registro avanzado del Service Worker y detección de nuevas versiones
+            // Registro de Service Worker con Auto-Actualización Silenciosa en Tiempo Real (autoUpdate)
             if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('./sw.js').then((reg) => {
-                    console.log('🥖 [VIASA PWA] Service Worker v2.6.0 activo:', reg.scope);
+                const hadSwControllerAtBoot = Boolean(navigator.serviceWorker.controller);
+                const dispararAutoUpdate = () => {
+                    if (!hadSwControllerAtBoot) return;
+                    if (this._pwaAutoUpdating) return;
+                    this._pwaAutoUpdating = true;
+                    try {
+                        if (typeof window.handleGlobalSave === 'function') {
+                            window.handleGlobalSave(true, { syncOnly: true, origen: 'PRE_AUTO_UPDATE' });
+                        }
+                    } catch (eSave) {}
+                    this.mostrarAvisoAutoActualizacionPWA();
+                    setTimeout(() => window.location.reload(), 1600);
+                };
+
+                navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+                    // Verificar mejoras publicadas en la nube al arrancar, cada 5 min y al volver a enfocar
+                    reg.update().catch(() => {});
+                    setInterval(() => reg.update().catch(() => {}), 5 * 60 * 1000);
+                    document.addEventListener('visibilitychange', () => {
+                        if (document.visibilityState === 'visible') {
+                            reg.update().catch(() => {});
+                        }
+                    });
 
                     if (reg.waiting) {
                         this.swWaitingWorker = reg.waiting;
-                        this.mostrarBannerActualizacionPWA();
+                        reg.waiting.postMessage({ type: 'SKIP_WAITING' });
                     }
 
                     reg.addEventListener('updatefound', () => {
@@ -590,22 +626,24 @@
                         newWorker.addEventListener('statechange', () => {
                             if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
                                 this.swWaitingWorker = newWorker;
-                                this.mostrarBannerActualizacionPWA();
+                                newWorker.postMessage({ type: 'SKIP_WAITING' });
                             }
                         });
                     });
                 }).catch((err) => console.warn('[VIASA PWA] Nota de registro SW:', err));
 
-                let refreshing = false;
-                const hadSwControllerAtBoot = Boolean(navigator.serviceWorker.controller);
+                navigator.serviceWorker.addEventListener('message', (evt) => {
+                    if (evt?.data?.type === 'VIASA_SW_AUTO_UPDATED') {
+                        dispararAutoUpdate();
+                    }
+                });
+
                 navigator.serviceWorker.addEventListener('controllerchange', () => {
-                    if (!hadSwControllerAtBoot || refreshing) return;
-                    refreshing = true;
-                    window.location.reload();
+                    dispararAutoUpdate();
                 });
             }
 
-            // Soporte para Shortcuts del Manifiesto PWA (?view=pos, ?view=cafetin, etc.)
+            // Soporte para Shortcuts del Manifiesto PWA (?view=pos, ?view=inventario, etc.)
             try {
                 const params = new URLSearchParams(window.location.search);
                 const targetShortcutView = params.get('view');
@@ -613,6 +651,16 @@
                     setTimeout(() => this.switchView(targetShortcutView), 400);
                 }
             } catch (e) {}
+        },
+
+        mostrarAvisoAutoActualizacionPWA() {
+            const prev = document.getElementById('viasa-auto-update-toast');
+            if (prev) prev.remove();
+            const toast = document.createElement('div');
+            toast.id = 'viasa-auto-update-toast';
+            toast.style.cssText = 'position:fixed; top:66px; right:22px; z-index:999999; background:#FFFFFF; color:#111111; border:2px solid #1D4ED8; border-left:7px solid #1D4ED8; border-radius:12px; padding:13px 18px; box-shadow:0 18px 40px rgba(15,23,42,0.28); font-size:13px; font-weight:800; max-width:440px;';
+            toast.textContent = '🔄 Nueva actualización de VIASA System instalada — Aplicando mejoras...';
+            document.body.appendChild(toast);
         },
 
         actualizarEstadoBotonesPWA(instalada = false, promptListo = false) {
@@ -623,59 +671,155 @@
             const lblSide = document.getElementById('lbl-sidebar-install-pwa');
 
             if (instalada) {
-                if (lblHdr) lblHdr.textContent = 'App Nativa Activa';
-                if (icoHdr) icoHdr.className = 'fa-solid fa-circle-check';
+                if (lblHdr) lblHdr.textContent = '✅ App Nativa Instalada';
+                if (icoHdr) icoHdr.style.display = 'none';
                 if (btnHdr) {
-                    btnHdr.style.borderColor = '#10b981';
-                    btnHdr.style.color = '#34d399';
-                    btnHdr.style.background = 'rgba(16, 185, 129, 0.12)';
+                    btnHdr.classList.remove('btn-pwa-install-ready');
+                    btnHdr.classList.add('btn-pwa-installed');
                 }
-                if (lblSide) lblSide.textContent = 'VIASA App Instalada';
+                if (lblSide) lblSide.textContent = '✅ VIASA App Instalada';
                 if (btnSide) {
                     btnSide.style.background = 'linear-gradient(135deg, #059669 0%, #047857 100%)';
                     btnSide.style.borderColor = '#34d399';
                 }
-            } else if (promptListo) {
-                if (lblHdr) lblHdr.textContent = 'Instalar App (1-Clic)';
-                if (lblSide) lblSide.textContent = 'Instalar VIASA App Ahora';
+            } else {
+                if (lblHdr) lblHdr.textContent = '🔵 Instalar App (1-Clic)';
+                if (icoHdr) icoHdr.style.display = 'none';
+                if (btnHdr) {
+                    btnHdr.classList.remove('btn-pwa-installed');
+                    btnHdr.classList.add('btn-pwa-install-ready');
+                }
+                if (lblSide) lblSide.textContent = promptListo ? '🔵 Instalar App (1-Clic)' : '🔵 Instalar en Escritorio';
             }
         },
 
         async instalarAplicacionPWA() {
-            if (this.deferredPWAPrompt) {
-                this.deferredPWAPrompt.prompt();
-                const { outcome } = await this.deferredPWAPrompt.userChoice;
+            const promptEvt = this.deferredPWAPrompt || window.__viasaDeferredPWAPrompt;
+            if (promptEvt) {
+                promptEvt.prompt();
+                const { outcome } = await promptEvt.userChoice;
                 if (outcome === 'accepted') {
                     this.deferredPWAPrompt = null;
-                    this.actualizarEstadoBotonesPWA(true);
+                    window.__viasaDeferredPWAPrompt = null;
+                    this.actualizarEstadoBotonesPWA(true, false);
                 }
                 return;
             }
 
-            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+                                 window.matchMedia('(display-mode: window-controls-overlay)').matches ||
+                                 window.navigator.standalone === true;
             if (isStandalone) {
-                this.mostrarNotificacionToast('✅ VIASA SYSTEM ya se está ejecutando en modo Aplicación Nativa (Standalone).', 'success');
+                this.mostrarNotificacionToast('✅ App Nativa Instalada — VIASA System V1.5 ya opera como aplicación independiente con auto-actualización.', 'success');
                 return;
             }
 
-            alert(
-                '📲 INSTALACIÓN RÁPIDA DE VIASA SYSTEM (PWA):\n\n' +
-                '• En Chrome / Edge (Escritorio): Haz clic en el ícono de instalación (🖥️⬇️) a la derecha de la barra de direcciones y selecciona "Instalar VIASA SYSTEM".\n' +
-                '• En Android (Chrome): Abre el menú (⋮) y pulsa "Instalar aplicación".\n' +
-                '• En iPhone / iPad (Safari): Pulsa el botón Compartir (⬆️) y selecciona "Agregar a pantalla de inicio".'
-            );
+            this.abrirModalInstalacionPWA();
+        },
+
+        abrirModalInstalacionPWA() {
+            const prev = document.getElementById('modal-pwa-install-2steps');
+            if (prev) prev.remove();
+
+            const liveOrigin = window.location.origin;
+            const modal = document.createElement('div');
+            modal.id = 'modal-pwa-install-2steps';
+            modal.style.cssText = 'position:fixed; inset:0; z-index:99999; background:rgba(15,23,42,0.75); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:16px;';
+            modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+
+            modal.innerHTML = `
+                <div style="width:100%; max-width:560px; background:#FFFFFF; border:2px solid #1D4ED8; border-radius:16px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.4); color:#2C1A12;">
+                    <div style="background:#EFF6FF; border-bottom:1.5px solid #BFDBFE; padding:16px 20px; display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <h3 style="margin:0; font-size:15.5px; font-weight:900; color:#1E3A8A;">🔵 Instalar VIASA System V1.5 en tu Escritorio</h3>
+                            <div style="font-size:11.5px; color:#1D4ED8; font-weight:700; margin-top:2px;">Acceso directo oficial en Windows/Mac + Actualizaciones automáticas en tiempo real</div>
+                        </div>
+                        <button type="button" onclick="document.getElementById('modal-pwa-install-2steps')?.remove()" style="background:#DBEAFE; border:1px solid #93C5FD; color:#1E3A8A; width:30px; height:30px; border-radius:8px; font-size:18px; font-weight:900; cursor:pointer;">&times;</button>
+                    </div>
+                    <div style="padding:18px 20px; display:flex; flex-direction:column; gap:12px;">
+                        <div style="background:#FAF7F2; border:1.5px solid #D6C5A9; border-radius:11px; padding:12px 14px;">
+                            <div style="font-size:12.5px; font-weight:900; color:#111111;">Paso 1: Pulsa el ícono de Instalar en la barra superior del navegador</div>
+                            <div style="font-size:12px; color:#5C4D44; margin-top:4px; line-height:1.45;">
+                                En <strong>Google Chrome</strong> o <strong>Microsoft Edge</strong>, haz clic en el ícono de pantalla con flecha (<strong>⊕ / 🖥️⬇️</strong>) al extremo derecho de la barra de direcciones, o abre el menú <strong>⋮ → Aplicaciones → Instalar VIASA System</strong>.
+                            </div>
+                        </div>
+                        <div style="background:#FAF7F2; border:1.5px solid #D6C5A9; border-radius:11px; padding:12px 14px;">
+                            <div style="font-size:12.5px; font-weight:900; color:#111111;">Paso 2: Confirma "Instalar" para crear el Acceso Directo en tu Escritorio</div>
+                            <div style="font-size:12px; color:#5C4D44; margin-top:4px; line-height:1.45;">
+                                Se creará el ícono oficial <strong>VIASA System</strong> en tu Escritorio y menú Inicio, funcionando como programa nativo y descargando mejoras automáticamente sin borrar tus datos locales.
+                            </div>
+                        </div>
+                        <div style="background:#ECFDF5; border:1.5px solid #86EFAC; border-radius:11px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                            <div style="flex:1; min-width:220px;">
+                                <div style="font-size:12px; font-weight:900; color:#166534;">¿Prefieres crear el acceso directo en Windows con 1 doble clic?</div>
+                                <div style="font-size:11px; color:#15803D; margin-top:2px;">Descarga el instalador ligero portable (no requiere Node.js) apuntando a <code>${liveOrigin}</code>.</div>
+                            </div>
+                            <button type="button" onclick="ViasaApp.descargarInstaladorAccesoVBS()" style="background:#15803D; color:#FFFFFF; border:none; border-radius:9px; padding:9px 14px; font-size:12px; font-weight:900; cursor:pointer; white-space:nowrap;">
+                                ⬇️ Descargar Instalador (.vbs)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        },
+
+        descargarInstaladorAccesoVBS() {
+            const url = window.location.origin;
+            const vbs = [
+                'Option Explicit',
+                'Dim WshShell, Fso, prodUrl, localAppData, iconDir, iconPath, Http, Stream',
+                'Dim chrome64, chrome32, chromeUser, edge32, edge64, browserPath, desktopDir, sc',
+                'Set WshShell = CreateObject("WScript.Shell")',
+                'Set Fso = CreateObject("Scripting.FileSystemObject")',
+                `prodUrl = "${url}"`,
+                'localAppData = WshShell.ExpandEnvironmentStrings("%LOCALAPPDATA%")',
+                'iconDir = localAppData & "\\VIASA_System"',
+                'iconPath = iconDir & "\\viasa_icon.ico"',
+                'If Not Fso.FolderExists(iconDir) Then Fso.CreateFolder iconDir',
+                'On Error Resume Next',
+                'Set Http = CreateObject("MSXML2.ServerXMLHTTP.6.0")',
+                'Http.Open "GET", prodUrl & "/favicon.ico", False',
+                'Http.Send',
+                'If Err.Number = 0 And Http.Status = 200 Then',
+                '    Set Stream = CreateObject("ADODB.Stream")',
+                '    Stream.Type = 1 : Stream.Open : Stream.Write Http.ResponseBody : Stream.SaveToFile iconPath, 2 : Stream.Close',
+                'End If',
+                'On Error GoTo 0',
+                'chrome64 = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"',
+                'chrome32 = "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe"',
+                'chromeUser = localAppData & "\\Google\\Chrome\\Application\\chrome.exe"',
+                'edge32 = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"',
+                'edge64 = "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe"',
+                'browserPath = ""',
+                'If Fso.FileExists(chrome64) Then browserPath = chrome64 ElseIf Fso.FileExists(chrome32) Then browserPath = chrome32 ElseIf Fso.FileExists(chromeUser) Then browserPath = chromeUser ElseIf Fso.FileExists(edge32) Then browserPath = edge32 ElseIf Fso.FileExists(edge64) Then browserPath = edge64',
+                'desktopDir = WshShell.SpecialFolders("Desktop")',
+                'Set sc = WshShell.CreateShortcut(desktopDir & "\\VIASA System V1.5.lnk")',
+                'If browserPath <> "" Then sc.TargetPath = browserPath : sc.Arguments = "--app=" & prodUrl Else sc.TargetPath = prodUrl',
+                'sc.WorkingDirectory = desktopDir',
+                'sc.Description = "VIASA System V1.5 - Panaderia y Pasteleria Nueva Viasa, C.A."',
+                'If Fso.FileExists(iconPath) Then sc.IconLocation = iconPath & ",0"',
+                'sc.Save',
+                'If browserPath <> "" Then WshShell.Run """" & browserPath & """ --app=" & prodUrl, 1, False Else WshShell.Run prodUrl, 1, False'
+            ].join('\r\n');
+
+            const blob = new Blob([vbs], { type: 'text/plain;charset=utf-8;' });
+            const a = document.createElement('a');
+            const objUrl = URL.createObjectURL(blob);
+            a.href = objUrl;
+            a.download = 'INSTALAR_ACCESO_VIASA.vbs';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
+            this.mostrarNotificacionToast('⬇️ Instalador portable INSTALAR_ACCESO_VIASA.vbs descargado. Haz doble clic para crear tu acceso directo.', 'success');
         },
 
         mostrarBannerActualizacionPWA() {
-            const banner = document.getElementById('viasa-pwa-update-banner');
-            if (banner) {
-                banner.style.display = 'flex';
-            }
+            this.mostrarAvisoAutoActualizacionPWA();
         },
 
         aplicarActualizacionPWA() {
-            const banner = document.getElementById('viasa-pwa-update-banner');
-            if (banner) banner.style.display = 'none';
             if (this.swWaitingWorker) {
                 this.swWaitingWorker.postMessage({ type: 'SKIP_WAITING' });
             } else {
@@ -1441,7 +1585,6 @@
                 const nameEl = document.getElementById('hdr-user-name');
                 const roleEl = document.getElementById('hdr-user-role');
                 const avatarEl = document.getElementById('hdr-user-avatar');
-                const masterBadgeEl = document.getElementById('hdr-master-role-badge');
 
                 if (nameEl) nameEl.textContent = activeUser.nombreCompleto || activeUser.username || 'Master Senior';
                 if (roleEl) {
@@ -1450,14 +1593,6 @@
                         : { badge: 'Master Senior', color: '#c88a2b' };
                     roleEl.textContent = rInfo ? rInfo.badge : (activeUser.rol ? activeUser.rol.toUpperCase() : 'MASTER SENIOR');
                     roleEl.style.color = rInfo ? rInfo.color : '#c88a2b';
-                }
-                if (masterBadgeEl) {
-                    const rInfo = (window.ViasaAuth && typeof window.ViasaAuth.getRoleInfo === 'function')
-                        ? window.ViasaAuth.getRoleInfo(activeUser.rol)
-                        : { badge: 'Master Senior' };
-                    const lblTxt = String((rInfo && rInfo.badge) || activeUser.rol || 'MASTER SENIOR').toUpperCase();
-                    const spanBadge = masterBadgeEl.querySelector('span');
-                    if (spanBadge) spanBadge.textContent = lblTxt;
                 }
                 if (avatarEl) avatarEl.className = `fa-solid ${activeUser.avatar || 'fa-crown'}`;
 
@@ -1507,7 +1642,7 @@
                     }
                 });
 
-                try { this.aplicarPermisosPOSUI(); } catch (e) {}
+                try { this.aplicarPermisosPOSUI(); } catch (ePosPerm) {}
                 this.renderDashboard();
             } catch (errPerm) {
                 console.warn('[aplicarPermisosUsuario] Advertencia no bloqueante:', errPerm);
@@ -1567,25 +1702,27 @@
                     }
                 } catch (eVentas) {}
 
-                const hoyStr = new Date().toISOString().slice(0, 10);
-                const ventasHoy = Array.isArray(ventas) ? ventas.filter(v => v?.fecha && String(v.fecha).startsWith(hoyStr)) : [];
-                
+                const nowLocal = new Date();
+                const hoyStr = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`;
+                const hoyIso = nowLocal.toISOString().slice(0, 10);
+                const ventasHoy = Array.isArray(ventas)
+                    ? ventas.filter(v => v?.fecha && (String(v.fecha).startsWith(hoyStr) || String(v.fecha).startsWith(hoyIso)))
+                    : [];
+
                 const totalVentasUSD = ventasHoy.reduce((acc, v) => acc + (Number(v?.totalUSD) || 0), 0);
-                const bcvVal = Number(this.tasaBCV) || 36.85;
-                const parVal = Number(this.tasaParalelo) || 39.50;
-                const totalVentasBs = totalVentasUSD * bcvVal;
 
-                const kpiVentasUsd = document.getElementById('kpi-ventas-usd');
-                const kpiPanes = document.getElementById('kpi-panes-hoy');
-                const kpiHarina = document.getElementById('kpi-sacos-harina');
+                try {
+                    if (window.ViasaCasheaEngine) {
+                        window.ViasaCasheaEngine.init();
+                        window.ViasaCasheaEngine.actualizarBadgesYDashboard();
+                    }
+                } catch (eCasheaDash) {}
 
-                if (kpiVentasUsd) kpiVentasUsd.textContent = `$${totalVentasUSD.toFixed(2)}`;
-                if (kpiPanes) kpiPanes.textContent = `${ventasHoy.length * 18 + 120} Uds`;
-                if (kpiHarina) kpiHarina.textContent = `42 Sacos`;
-                const kpiTasaBcv = document.getElementById('kpi-tasa-bcv');
-                if (kpiTasaBcv) kpiTasaBcv.textContent = `Bs. ${bcvVal.toFixed(2)}`;
-                const kpiTasaUsdt = document.getElementById('kpi-tasa-usdt');
-                if (kpiTasaUsdt) kpiTasaUsdt.textContent = `Bs. ${parVal.toFixed(2)}`;
+                try {
+                    await this.actualizarPanelEjecutivoTiempoReal(ventasHoy, totalVentasUSD);
+                } catch (eExecPanel) {
+                    console.warn('[renderDashboard] Advertencia actualizando panel ejecutivo:', eExecPanel);
+                }
 
                 try { this.actualizarWidgetsTasas(); } catch (eTasas) {}
 
@@ -1595,6 +1732,463 @@
                 if (window.ViasaErrorBoundary) {
                     window.ViasaErrorBoundary.show(errDash, 'Panel Principal (Dashboard)');
                 }
+            }
+        },
+
+        // ==============================================================
+        // MOTOR EJECUTIVO EN TIEMPO REAL DEL PANEL PRINCIPAL (V1.5)
+        // Conecta Agenda, Caja/Compras, Producción, POS, Emails, Stock y Guardias
+        // ==============================================================
+        async actualizarPanelEjecutivoTiempoReal(ventasHoyPrecalc = null, totalVentasUSDPrecalc = null) {
+            try {
+                const now = new Date();
+                const hoyStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                const hoyIso = now.toISOString().slice(0, 10);
+                const nowMin = now.getHours() * 60 + now.getMinutes();
+                const bcvVal = Number(this.tasaBCV) || 36.85;
+
+                const fmtBs = (val) => {
+                    const n = Number(val) || 0;
+                    return `Bs. ${n.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                };
+
+                const parseHoraMin = (hStr) => {
+                    if (!hStr || typeof hStr !== 'string') return 9999;
+                    const parts = hStr.trim().split(':');
+                    const h = parseInt(parts[0], 10);
+                    const m = parseInt(parts[1] || '0', 10);
+                    return (isNaN(h) || isNaN(m)) ? 9999 : (h * 60 + m);
+                };
+
+                const formatHora12 = (hStr) => {
+                    if (!hStr || typeof hStr !== 'string') return 'HOY';
+                    const parts = hStr.trim().split(':');
+                    const h24 = parseInt(parts[0], 10);
+                    const m = String(parseInt(parts[1] || '0', 10)).padStart(2, '0');
+                    if (isNaN(h24)) return hStr;
+                    const suffix = h24 >= 12 ? 'P.M.' : 'A.M.';
+                    const h12 = String(h24 % 12 || 12).padStart(2, '0');
+                    return `${h12}:${m} ${suffix}`;
+                };
+
+                const esFechaHoy = (f) => {
+                    if (!f) return false;
+                    const s = String(f);
+                    return s.startsWith(hoyStr) || s.startsWith(hoyIso);
+                };
+
+                // --- 0. VENTAS DEL DÍA ---
+                let ventasHoy = ventasHoyPrecalc;
+                let totalVentasUSD = totalVentasUSDPrecalc;
+                if (!Array.isArray(ventasHoy)) {
+                    let ventasAll = [];
+                    try {
+                        if (window.ViasaStorage?.obtenerColeccion) {
+                            ventasAll = await window.ViasaStorage.obtenerColeccion('ventas');
+                        }
+                    } catch (e) {}
+                    ventasHoy = Array.isArray(ventasAll) ? ventasAll.filter(v => esFechaHoy(v?.fecha)) : [];
+                    totalVentasUSD = ventasHoy.reduce((acc, v) => acc + (Number(v?.totalUSD) || 0), 0);
+                }
+                totalVentasUSD = Number(totalVentasUSD) || 0;
+
+                const kpiVentasUsd = document.getElementById('kpi-ventas-usd');
+                const kpiVentasBsSub = document.getElementById('kpi-ventas-bs-sub');
+                if (kpiVentasUsd) kpiVentasUsd.textContent = `$${totalVentasUSD.toFixed(2)}`;
+                if (kpiVentasBsSub) {
+                    const nVentas = ventasHoy.length;
+                    kpiVentasBsSub.textContent = `${fmtBs(totalVentasUSD * bcvVal)} • ${nVentas} ${nVentas === 1 ? 'venta' : 'ventas'} hoy`;
+                }
+
+                // --- 1. WIDGET SUPERIOR: COMPROMISO MÁS PRÓXIMO (AGENDA VIASA) ---
+                let compromisos = [];
+                try {
+                    if (window.ViasaAgendaEngine) {
+                        if (!Array.isArray(window.ViasaAgendaEngine.compromisos) || window.ViasaAgendaEngine.compromisos.length === 0) {
+                            if (typeof window.ViasaAgendaEngine.init === 'function') {
+                                await window.ViasaAgendaEngine.init();
+                            }
+                        }
+                        compromisos = Array.isArray(window.ViasaAgendaEngine.compromisos) ? window.ViasaAgendaEngine.compromisos : [];
+                    }
+                    if (compromisos.length === 0 && window.ViasaStorage?.obtenerColeccion) {
+                        const stored = await window.ViasaStorage.obtenerColeccion('agenda_operaciones');
+                        if (Array.isArray(stored)) compromisos = stored;
+                    }
+                    if (compromisos.length === 0) {
+                        const ls = localStorage.getItem('viasa_agenda_operaciones');
+                        if (ls) compromisos = JSON.parse(ls) || [];
+                    }
+                } catch (eAg) {}
+
+                const compromisosHoy = compromisos.filter(c => esFechaHoy(c?.fecha));
+                const compromisosPendHoy = compromisosHoy.filter(c => {
+                    const est = String(c?.estado || '').toLowerCase();
+                    return est !== 'completado' && est !== 'cancelado';
+                });
+
+                const proximosHoy = compromisosPendHoy
+                    .filter(c => parseHoraMin(c?.horaInicio) >= nowMin || String(c?.estado || '').toLowerCase() === 'en_curso')
+                    .sort((a, b) => parseHoraMin(a?.horaInicio) - parseHoraMin(b?.horaInicio));
+
+                const proximoCmp = proximosHoy[0] || null;
+                const cmpHoraEl = document.getElementById('dash-next-cmp-hora');
+                const cmpTituloEl = document.getElementById('dash-next-cmp-titulo');
+                const cmpMetaEl = document.getElementById('dash-next-cmp-meta');
+                const cmpWidgetEl = document.getElementById('widget-proximo-compromiso');
+
+                const catNombres = {
+                    produccion: 'Producción',
+                    entrega: 'Entrega / Cliente',
+                    recepcion: 'Recepción Proveedor',
+                    fiscal: 'Fiscal / Pago',
+                    mantenimiento: 'Mantenimiento',
+                    rrhh: 'RRHH / Guardias'
+                };
+
+                if (proximoCmp) {
+                    const catLbl = catNombres[proximoCmp?.categoria] || 'Operación';
+                    const actor = proximoCmp?.clienteNombre || proximoCmp?.proveedorNombre || proximoCmp?.responsable || proximoCmp?.productoNombre || 'Agenda Viasa';
+                    if (cmpHoraEl) {
+                        cmpHoraEl.textContent = formatHora12(proximoCmp?.horaInicio);
+                        cmpHoraEl.classList.remove('all-clear');
+                    }
+                    if (cmpTituloEl) cmpTituloEl.textContent = proximoCmp?.titulo || 'Compromiso Programado';
+                    if (cmpMetaEl) cmpMetaEl.textContent = `${catLbl} • ${actor}`;
+                    if (cmpWidgetEl) cmpWidgetEl.classList.remove('agenda-clear');
+                } else {
+                    if (cmpHoraEl) {
+                        cmpHoraEl.textContent = 'AL DÍA';
+                        cmpHoraEl.classList.add('all-clear');
+                    }
+                    if (cmpTituloEl) cmpTituloEl.textContent = 'Agenda del día completada';
+                    if (cmpMetaEl) cmpMetaEl.textContent = 'Sin pendientes próximos';
+                    if (cmpWidgetEl) cmpWidgetEl.classList.add('agenda-clear');
+                }
+
+                // --- 2. PANES HORNEADOS HOY & HARINA EN ALMACÉN ---
+                let ordenesProd = Array.isArray(this.ordenesProduccion) ? this.ordenesProduccion : [];
+                if (ordenesProd.length === 0 && window.ViasaStorage?.obtenerColeccion) {
+                    try { ordenesProd = await window.ViasaStorage.obtenerColeccion('ordenes_produccion') || []; } catch (e) {}
+                }
+                const prodHoy = ordenesProd.filter(o => esFechaHoy(o?.fecha || o?.fechaInicio || o?.createdAt));
+                const unidadesProdHoy = prodHoy.reduce((acc, o) => acc + (Number(o?.cantidadProducida || o?.cantidad || o?.unidades || o?.rendimientoEstimado) || 0), 0);
+                const panesEstimadosVentas = ventasHoy.reduce((acc, v) => {
+                    const items = Array.isArray(v?.items) ? v.items : [];
+                    return acc + items.reduce((s, it) => s + (Number(it?.cantidad) || 0), 0);
+                }, 0);
+                const totalPanesHoy = unidadesProdHoy > 0 ? unidadesProdHoy : panesEstimadosVentas;
+
+                const kpiPanesEl = document.getElementById('kpi-panes-hoy');
+                const kpiPanesSubEl = document.getElementById('kpi-panes-lotes-sub');
+                if (kpiPanesEl) kpiPanesEl.textContent = `${totalPanesHoy} Uds`;
+                if (kpiPanesSubEl) {
+                    kpiPanesSubEl.textContent = prodHoy.length > 0
+                        ? `${prodHoy.length} ${prodHoy.length === 1 ? 'lote' : 'lotes'} horneados hoy`
+                        : (totalPanesHoy > 0 ? 'Unidades despachadas hoy' : '0 lotes registrados hoy');
+                }
+
+                // --- 2C. RADAR DE STOCK Y ALMACÉN (CENTINELA VIASA) ---
+                try {
+                    if (window.ViasaAlmacenEngine && typeof window.ViasaAlmacenEngine.actualizarRadarYBadges === 'function') {
+                        window.ViasaAlmacenEngine.actualizarRadarYBadges();
+                    }
+                } catch (eAlmRad) {}
+
+                // --- 2B. WIDGET SUPERIOR 4: PULSO DE PRODUCCIÓN Y DESPACHO ---
+                const lotesAgendaHoy = compromisosHoy.filter(c =>
+                    String(c?.categoria || '').toLowerCase() === 'produccion' &&
+                    String(c?.estado || '').toLowerCase() !== 'cancelado'
+                ).length;
+                const totalLotesActivosHoy = prodHoy.length > 0 ? prodHoy.length : lotesAgendaHoy;
+
+                let pedidosB2B = Array.isArray(this.pedidosEspeciales) ? this.pedidosEspeciales : [];
+                if (pedidosB2B.length === 0 && window.ViasaStorage?.obtenerColeccion) {
+                    try { pedidosB2B = await window.ViasaStorage.obtenerColeccion('pedidos_especiales') || []; } catch (e) {}
+                }
+                const pedidosPendientesHoy = pedidosB2B.filter(p => {
+                    if (!esFechaHoy(p?.fechaEntrega || p?.fecha)) return false;
+                    const est = String(p?.estado || '').toLowerCase();
+                    return est !== 'entregado' && est !== 'completado' && est !== 'cancelado';
+                }).length;
+                const entregasAgendaHoy = compromisosHoy.filter(c => {
+                    const cat = String(c?.categoria || '').toLowerCase();
+                    const est = String(c?.estado || '').toLowerCase();
+                    return cat === 'entrega' && est !== 'completado' && est !== 'cancelado';
+                }).length;
+                const totalEntregasHoy = pedidosPendientesHoy + entregasAgendaHoy;
+
+                const pulsoLotesEl = document.getElementById('dash-pulso-lotes');
+                const pulsoEntregasEl = document.getElementById('dash-pulso-entregas');
+                if (pulsoLotesEl) {
+                    pulsoLotesEl.textContent = `${totalLotesActivosHoy} ${totalLotesActivosHoy === 1 ? 'Lote Activo' : 'Lotes Activos'}`;
+                }
+                if (pulsoEntregasEl) {
+                    pulsoEntregasEl.textContent = `${totalEntregasHoy} ${totalEntregasHoy === 1 ? 'Entrega Hoy' : 'Entregas Hoy'}`;
+                }
+
+                let materias = Array.isArray(this.materiaPrima) ? this.materiaPrima : [];
+                if (materias.length === 0 && window.ViasaStorage?.obtenerColeccion) {
+                    try { materias = await window.ViasaStorage.obtenerColeccion('materia_prima') || []; } catch (e) {}
+                }
+                const harinas = materias.filter(m =>
+                    String(m?.categoria || '').toLowerCase() === 'harinas' ||
+                    String(m?.nombre || '').toLowerCase().includes('harina')
+                );
+                const totalSacosHarina = harinas.reduce((acc, h) => acc + (Number(h?.stockActual) || 0), 0);
+                const kpiHarinaEl = document.getElementById('kpi-sacos-harina');
+                const kpiHarinaSubEl = document.getElementById('kpi-harina-detalle-sub');
+                if (kpiHarinaEl) kpiHarinaEl.textContent = `${Number(totalSacosHarina.toFixed(1))} Sacos`;
+                if (kpiHarinaSubEl) {
+                    kpiHarinaSubEl.textContent = harinas.length > 0
+                        ? `${harinas.length} tipos de harina en stock`
+                        : 'Almacén principal sincronizado';
+                }
+
+                // --- 3. TARJETA 4: GASTOS Y EGRESOS DEL DÍA (CAJA / COMPRAS / CONTABILIDAD) ---
+                let totalGastosUSD = 0;
+                let countGastos = 0;
+                const gastosIdsVistos = new Set();
+
+                const asientos = Array.isArray(this.asientosContables) ? this.asientosContables : [];
+                asientos.forEach(a => {
+                    if (!esFechaHoy(a?.fecha)) return;
+                    const esEgreso = (a?.libroDestino === 'egresos' || a?.libro === 'egresos' || String(a?.tipo || '').toLowerCase().includes('egreso') || String(a?.tipo || '').toLowerCase().includes('gasto'));
+                    if (esEgreso) {
+                        const idKey = a?.id || `asiento-${countGastos}`;
+                        if (!gastosIdsVistos.has(idKey)) {
+                            gastosIdsVistos.add(idKey);
+                            totalGastosUSD += Number(a?.totalDebeUSD || a?.montoUSD) || 0;
+                            countGastos++;
+                        }
+                    }
+                });
+
+                const compras = Array.isArray(this.ordenesCompra) ? this.ordenesCompra : [];
+                compras.forEach(oc => {
+                    if (!esFechaHoy(oc?.fecha || oc?.fechaEmision || oc?.createdAt)) return;
+                    const est = String(oc?.estado || '').toLowerCase();
+                    if (est === 'cancelada' || est === 'anulada') return;
+                    const idKey = oc?.id || `oc-${countGastos}`;
+                    if (!gastosIdsVistos.has(idKey)) {
+                        gastosIdsVistos.add(idKey);
+                        totalGastosUSD += Number(oc?.totalUSD || oc?.montoUSD) || 0;
+                        countGastos++;
+                    }
+                });
+
+                const movBanco = Array.isArray(this.movimientosBanco) ? this.movimientosBanco : [];
+                movBanco.forEach(mb => {
+                    if (!esFechaHoy(mb?.fecha)) return;
+                    const t = String(mb?.tipo || '').toLowerCase();
+                    if (t === 'egreso' || t === 'gasto' || t === 'salida' || t === 'pago') {
+                        const idKey = mb?.id || `mb-${countGastos}`;
+                        if (!gastosIdsVistos.has(idKey)) {
+                            gastosIdsVistos.add(idKey);
+                            totalGastosUSD += Number(mb?.montoUSD) || (Number(mb?.montoBs || 0) / bcvVal);
+                            countGastos++;
+                        }
+                    }
+                });
+
+                const totalGastosBs = totalGastosUSD * bcvVal;
+                const kpiGastosUsd = document.getElementById('kpi-gastos-usd');
+                const kpiGastosBs = document.getElementById('kpi-gastos-bs');
+                const kpiGastosCount = document.getElementById('kpi-gastos-count');
+                if (kpiGastosUsd) kpiGastosUsd.textContent = `$${totalGastosUSD.toFixed(2)}`;
+                if (kpiGastosBs) kpiGastosBs.textContent = fmtBs(totalGastosBs);
+                if (kpiGastosCount) kpiGastosCount.textContent = `${countGastos} ${countGastos === 1 ? 'movimiento' : 'movimientos'} hoy`;
+
+                // --- 4. TARJETA 5: OPERACIONES EJECUTADAS VS. PENDIENTES ---
+                let opsEjecutadas = 0;
+                let opsPendientes = 0;
+
+                // Agenda del día
+                compromisosHoy.forEach(c => {
+                    const est = String(c?.estado || '').toLowerCase();
+                    if (est === 'cancelado') return;
+                    if (est === 'completado') opsEjecutadas++;
+                    else opsPendientes++;
+                });
+
+                // Producción del día
+                prodHoy.forEach(o => {
+                    const est = String(o?.estado || '').toLowerCase();
+                    if (est === 'completada' || est === 'completado' || est === 'finalizada' || est === 'horneado') opsEjecutadas++;
+                    else if (est !== 'cancelada') opsPendientes++;
+                });
+
+                // Ventas POS ejecutadas hoy
+                opsEjecutadas += ventasHoy.length;
+
+                // Pedidos especiales / KDS pendientes hoy
+                const pedidosEsp = Array.isArray(this.pedidosEspeciales) ? this.pedidosEspeciales : [];
+                pedidosEsp.forEach(p => {
+                    if (!esFechaHoy(p?.fechaEntrega || p?.fecha)) return;
+                    const est = String(p?.estado || '').toLowerCase();
+                    if (est === 'entregado' || est === 'completado') opsEjecutadas++;
+                    else if (est !== 'cancelado') opsPendientes++;
+                });
+
+                const totalOps = opsEjecutadas + opsPendientes;
+                const opsPct = totalOps > 0 ? Math.round((opsEjecutadas / totalOps) * 100) : 0;
+
+                const opsEjEl = document.getElementById('kpi-ops-ejecutadas');
+                const opsPendEl = document.getElementById('kpi-ops-pendientes');
+                const opsFillEl = document.getElementById('kpi-ops-progress-fill');
+                const opsPctEl = document.getElementById('kpi-ops-progress-pct');
+                if (opsEjEl) opsEjEl.textContent = `${opsEjecutadas} ${opsEjecutadas === 1 ? 'Completada' : 'Completadas'}`;
+                if (opsPendEl) opsPendEl.textContent = `${opsPendientes} ${opsPendientes === 1 ? 'Pendiente' : 'Pendientes'}`;
+                if (opsFillEl) opsFillEl.style.width = `${opsPct}%`;
+                if (opsPctEl) opsPctEl.textContent = `${opsPct}%`;
+
+                // --- 5. TARJETA 6: ÚLTIMO EMAIL RECIBIDO (CLIENTES / PROVEEDORES) ---
+                let emailsCRM = Array.isArray(this.mensajesCorreoCRM) ? this.mensajesCorreoCRM : [];
+                if (emailsCRM.length === 0 && window.ViasaStorage?.obtenerColeccion) {
+                    try { emailsCRM = await window.ViasaStorage.obtenerColeccion('mensajes_correo_crm') || []; } catch (e) {}
+                }
+
+                const entrantes = emailsCRM
+                    .filter(m => String(m?.tipo || '').toLowerCase() === 'entrante')
+                    .sort((a, b) => new Date(b?.fecha || 0).getTime() - new Date(a?.fecha || 0).getTime());
+
+                let ultimoEmail = entrantes[0] || emailsCRM
+                    .slice()
+                    .sort((a, b) => new Date(b?.fecha || 0).getTime() - new Date(a?.fecha || 0).getTime())[0] || null;
+
+                // Fallback a historial de emails de Agenda si no hay en CRM
+                if (!ultimoEmail && compromisos.length > 0) {
+                    const histAgenda = [];
+                    compromisos.forEach(c => {
+                        (c?.historialEmails || []).forEach(h => {
+                            histAgenda.push({
+                                nombreDe: h?.destinatario || c?.clienteNombre || c?.proveedorNombre || 'Contacto Comercial',
+                                asunto: `${h?.tipo || 'Notificación'}: ${c?.titulo || 'Operación'}`,
+                                entidadTipo: c?.clienteNombre ? 'cliente' : 'proveedor',
+                                fechaLegible: h?.fechaEnvio || c?.fecha || ''
+                            });
+                        });
+                    });
+                    ultimoEmail = histAgenda[0] || null;
+                }
+
+                const emailBadgeEl = document.getElementById('kpi-email-badge');
+                const emailRemEl = document.getElementById('kpi-email-remitente');
+                const emailHoraEl = document.getElementById('kpi-email-hora');
+                const emailAsuntoEl = document.getElementById('kpi-email-asunto');
+
+                if (ultimoEmail) {
+                    const esCliente = String(ultimoEmail?.entidadTipo || '').toLowerCase() === 'cliente' ||
+                        String(ultimoEmail?.categoriaCRM || '').toLowerCase().includes('cliente');
+                    if (emailBadgeEl) {
+                        emailBadgeEl.textContent = esCliente ? 'CLIENTE' : 'PROVEEDOR';
+                        emailBadgeEl.classList.toggle('cliente', esCliente);
+                        emailBadgeEl.classList.toggle('proveedor', !esCliente);
+                    }
+                    if (emailRemEl) emailRemEl.textContent = ultimoEmail?.nombreDe || ultimoEmail?.entidadNombre || ultimoEmail?.de || 'Contacto Comercial';
+                    if (emailAsuntoEl) emailAsuntoEl.textContent = ultimoEmail?.asunto || 'Comunicación comercial registrada';
+                    if (emailHoraEl) {
+                        let horaTexto = '';
+                        if (ultimoEmail?.fecha) {
+                            const dt = new Date(ultimoEmail.fecha);
+                            if (!isNaN(dt.getTime())) {
+                                horaTexto = dt.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', hour12: true });
+                            }
+                        }
+                        emailHoraEl.textContent = horaTexto || (ultimoEmail?.fechaLegible ? String(ultimoEmail.fechaLegible).slice(-11).trim() : 'Reciente');
+                    }
+                } else {
+                    if (emailBadgeEl) {
+                        emailBadgeEl.textContent = 'DESPACHO';
+                        emailBadgeEl.classList.remove('cliente');
+                        emailBadgeEl.classList.add('proveedor');
+                    }
+                    if (emailRemEl) emailRemEl.textContent = 'Sin correos nuevos hoy';
+                    if (emailAsuntoEl) emailAsuntoEl.textContent = 'Clic para abrir el Centro de Despacho Emails';
+                    if (emailHoraEl) emailHoraEl.textContent = 'En línea';
+                }
+
+                // --- 6. TARJETA 7: BALANCE NETO + RADAR DE INVENTARIO Y TURNO ACTIVO ---
+                const balanceNetoUSD = totalVentasUSD - totalGastosUSD;
+                const balanceNetoBs = balanceNetoUSD * bcvVal;
+                const esNegativo = balanceNetoUSD < 0;
+
+                const balUsdEl = document.getElementById('kpi-balance-neto-usd');
+                const balBsEl = document.getElementById('kpi-balance-neto-bs');
+                const balTagEl = document.getElementById('kpi-balance-estado-tag');
+
+                if (balUsdEl) {
+                    const signo = balanceNetoUSD > 0 ? '+' : (esNegativo ? '-' : '');
+                    balUsdEl.textContent = `${signo}$${Math.abs(balanceNetoUSD).toFixed(2)}`;
+                    balUsdEl.classList.toggle('negative', esNegativo);
+                    balUsdEl.classList.toggle('positive', !esNegativo);
+                }
+                if (balBsEl) balBsEl.textContent = fmtBs(balanceNetoBs);
+                if (balTagEl) {
+                    balTagEl.textContent = esNegativo ? 'DÉFICIT' : (balanceNetoUSD > 0 ? 'SUPERÁVIT' : 'EQUILIBRADO');
+                    balTagEl.classList.toggle('negative', esNegativo);
+                }
+
+                // Radar de Stock Crítico
+                const insumosAlerta = materias.filter(m => Number(m?.stockActual || 0) <= Number(m?.stockMinimo || 0)).length;
+                const insumosOptimos = Math.max(0, materias.length - insumosAlerta);
+
+                const stockOptEl = document.getElementById('kpi-stock-optimo');
+                const stockAlEl = document.getElementById('kpi-stock-alerta');
+                if (stockOptEl) stockOptEl.textContent = `${insumosOptimos} Óptimos`;
+                if (stockAlEl) {
+                    stockAlEl.textContent = insumosAlerta > 0 ? `${insumosAlerta} Reposición` : '0 Críticos';
+                    stockAlEl.classList.toggle('critical', insumosAlerta > 0);
+                }
+
+                // Turno Activo y Personal de Guardia
+                const hr = now.getHours();
+                const turnoLabel = hr >= 4 && hr < 12 ? 'Mañana' : (hr >= 12 && hr < 20 ? 'Tarde' : 'Nocturno');
+                let guardiasActivas = 0;
+                try {
+                    let guardiasCol = [];
+                    if (window.ViasaStorage?.obtenerColeccion) {
+                        guardiasCol = await window.ViasaStorage.obtenerColeccion('guardias_turnos') || [];
+                    }
+                    if (Array.isArray(guardiasCol) && guardiasCol.length > 0) {
+                        guardiasActivas = guardiasCol.filter(g => String(g?.estado || 'activo').toLowerCase() !== 'inactivo').length;
+                    } else if (Array.isArray(this.empleados)) {
+                        guardiasActivas = this.empleados.filter(e => String(e?.estado || 'Activo').toLowerCase() !== 'inactivo').length;
+                    }
+                } catch (eG) {}
+
+                const guardiaEl = document.getElementById('kpi-guardia-activa');
+                if (guardiaEl) {
+                    guardiaEl.textContent = guardiasActivas > 0
+                        ? `${guardiasActivas} activos • Turno ${turnoLabel}`
+                        : `Turno ${turnoLabel} operativo`;
+                }
+                // Sincronizar Tríada Financiera KPI Consolidada (Ingresos, Egresos y Balance Neto)
+                if (window.ViasaKpiFinancieroEngine && typeof window.ViasaKpiFinancieroEngine.actualizarTriadaDashboard === 'function') {
+                    window.ViasaKpiFinancieroEngine.init();
+                    await window.ViasaKpiFinancieroEngine.actualizarTriadaDashboard();
+                }
+            } catch (errExec) {
+                console.warn('[actualizarPanelEjecutivoTiempoReal] Error no bloqueante:', errExec);
+            }
+        },
+
+        async abrirCentroEmailsDashboard() {
+            try {
+                if (window.ViasaAgendaEngine) {
+                    if (!Array.isArray(window.ViasaAgendaEngine.compromisos) || window.ViasaAgendaEngine.compromisos.length === 0) {
+                        if (typeof window.ViasaAgendaEngine.init === 'function') {
+                            await window.ViasaAgendaEngine.init();
+                        }
+                    }
+                    if (typeof window.ViasaAgendaEngine.abrirCentroEmails === 'function') {
+                        window.ViasaAgendaEngine.abrirCentroEmails();
+                        return;
+                    }
+                }
+                this.switchView('crm');
+            } catch (e) {
+                this.switchView('crm');
             }
         },
 
@@ -1729,6 +2323,14 @@
                     roles: ['admin', 'caja']
                 },
                 {
+                    id: 'cashea-viasa',
+                    title: 'CASHEA VIASA',
+                    desc: 'Flujo Cashea, conciliador bancario anti-fugas, simulador de tortas y cuadre cero faltantes.',
+                    icon: 'fa-credit-card',
+                    color: '#eab308',
+                    roles: ['admin', 'caja']
+                },
+                {
                     id: 'kpi-financiero',
                     title: 'Tablas KPI Mensuales',
                     desc: 'Ingresos, egresos deductivos y confrontación diaria día 01 al 31 con archivo histórico por meses.',
@@ -1746,8 +2348,8 @@
                 },
                 {
                     id: 'inventario',
-                    title: 'Inventario de Materia Prima',
-                    desc: 'Control de sacos de harina, levadura, manteca, azúcar y quesos.',
+                    title: '📦 Almacén e Inventarios',
+                    desc: 'Control dual Depósito Central + Piso de Ventas, catálogo integral, Centinela Viasa y Kardex Art. 177 ISLR.',
                     icon: 'fa-boxes-stacked',
                     color: '#10b981',
                     roles: ['admin', 'panadero']
@@ -1993,9 +2595,44 @@
         },
 
         async cargarMateriaPrima() {
-            this.materiaPrima = await window.ViasaStorage.obtenerColeccion('materia_prima');
-            if (!this.materiaPrima || this.materiaPrima.length === 0) {
-                this.materiaPrima = window.ViasaDatabase.materiaPrima;
+            let almacenadas = await window.ViasaStorage.obtenerColeccion('materia_prima');
+            const base18 = window.ViasaDatabase?.materiaPrima || [];
+
+            if (!almacenadas || almacenadas.length === 0) {
+                this.materiaPrima = JSON.parse(JSON.stringify(base18));
+                if (window.ViasaStorage && typeof window.ViasaStorage.guardarColeccion === 'function') {
+                    await window.ViasaStorage.guardarColeccion('materia_prima', this.materiaPrima);
+                }
+            } else {
+                let huboCambios = false;
+                const mapa = new Map();
+                almacenadas.forEach(it => mapa.set(it.id, it));
+
+                for (const baseMp of base18) {
+                    if (!mapa.has(baseMp.id)) {
+                        mapa.set(baseMp.id, { ...baseMp });
+                        huboCambios = true;
+                    } else {
+                        const exist = mapa.get(baseMp.id);
+                        if (!exist.presentacion || !exist.contenidoNetoKg || !exist.costoEmpaqueUSD || !exist.costoUnitarioUSD) {
+                            exist.presentacion = exist.presentacion || baseMp.presentacion;
+                            exist.unidadEmpaque = exist.unidadEmpaque || baseMp.unidadEmpaque;
+                            exist.contenidoNetoKg = exist.contenidoNetoKg || baseMp.contenidoNetoKg;
+                            exist.costoEmpaqueUSD = exist.costoEmpaqueUSD || exist.costoUSD || baseMp.costoEmpaqueUSD;
+                            exist.costoUnitarioUSD = exist.costoUnitarioUSD || Number((exist.costoEmpaqueUSD / (exist.contenidoNetoKg || 1)).toFixed(2));
+                            exist.categoria = exist.categoria || baseMp.categoria;
+                            if (exist.stockActualKg === undefined) {
+                                exist.stockActualKg = Number(((exist.stockActual || 0) * (exist.contenidoNetoKg || 1)).toFixed(2));
+                            }
+                            huboCambios = true;
+                        }
+                    }
+                }
+
+                this.materiaPrima = Array.from(mapa.values());
+                if (huboCambios && window.ViasaStorage && typeof window.ViasaStorage.guardarColeccion === 'function') {
+                    await window.ViasaStorage.guardarColeccion('materia_prima', this.materiaPrima);
+                }
             }
         },
 
@@ -2413,6 +3050,12 @@
                 this.familiaViveresActiva = 'todas';
                 viewName = 'pos';
             }
+            if (viewName === 'documentos' || viewName === 'control-documental' || viewName === 'ncu') {
+                if (window.ViasaContabilidadViasaEngine) {
+                    window.ViasaContabilidadViasaEngine.activeTab = 'ncu';
+                }
+                viewName = 'contabilidad';
+            }
 
             // Auth Guard estricto: asegurar sesión activa válida
             let currentUser = (window.ViasaAuth && typeof window.ViasaAuth.getCurrentUser === 'function')
@@ -2550,8 +3193,12 @@
                     const minutes = now.getMinutes();
                     const seconds = now.getSeconds();
 
-                    // Hora en tiempo real con segundero
-                    const timeStr = now.toLocaleTimeString('es-VE', { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    // Hora en tiempo real con segundero atómico (segundos destacados en dorado)
+                    const hh12 = String(hours % 12 || 12).padStart(2, '0');
+                    const mmPad = String(minutes).padStart(2, '0');
+                    const ssPad = String(seconds).padStart(2, '0');
+                    const ampmClean = hours >= 12 ? 'P.M.' : 'A.M.';
+                    const timeStr = `${hh12}:${mmPad}:${ssPad} ${ampmClean}`;
                     if (clockEl) clockEl.textContent = timeStr;
 
                     const diaNombre = diasCompletos[now.getDay()] || 'HOY';
@@ -2559,9 +3206,8 @@
                     const fechaCorta = `${now.getDate()} ${mesesCortos[now.getMonth()] || ''} ${now.getFullYear()}`;
 
                     if (digitsEl) {
-                        const timeParts = timeStr.split(' ');
-                        digitsEl.textContent = timeParts[0] || timeStr;
-                        if (ampmEl) ampmEl.textContent = (timeParts[1] || (hours >= 12 ? 'P. M.' : 'A. M.')).toUpperCase();
+                        digitsEl.innerHTML = `${hh12}:${mmPad}<span class="clock-sec-sep">:</span><span class="clock-sec-gold">${ssPad}</span>`;
+                        if (ampmEl) ampmEl.textContent = ampmClean;
                     }
                     if (dayEl) {
                         dayEl.textContent = diaNombre;
@@ -2582,6 +3228,11 @@
                     if (analogTimeEl) analogTimeEl.textContent = timeStr;
                     if (analogDayEl) analogDayEl.textContent = diaNombre;
                     if (analogDateEl) analogDateEl.textContent = fechaCorta;
+
+                    // Refrescar telemetría de agenda y KPIs cada minuto exacto si el Dashboard está visible
+                    if (seconds === 0 && this.currentView === 'dashboard' && typeof this.actualizarPanelEjecutivoTiempoReal === 'function') {
+                        this.actualizarPanelEjecutivoTiempoReal();
+                    }
                 } catch (eClock) {}
             };
             update();
@@ -2668,7 +3319,7 @@
 
                 const horaSincLegible = this.tasaSyncMeta?.ultimaSincronizacion 
                     ? this.formatearFechaHoraTasa(this.tasaSyncMeta.ultimaSincronizacion) 
-                    : new Date().toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', hour12: true });
+                    : this.formatearFechaHoraTasa(new Date().toISOString());
 
                 if (dashBCVFuente) dashBCVFuente.textContent = this.tasaSyncMeta?.fuenteBCV || 'bcv.org.ve (Oficial)';
                 if (dashBCVHora) dashBCVHora.textContent = horaSincLegible;
@@ -2692,7 +3343,7 @@
                 const kpiTasaUsdt = document.getElementById('kpi-tasa-usdt');
                 if (kpiTasaUsdt) kpiTasaUsdt.textContent = `Bs. ${parNum.toFixed(2)}`;
 
-                // Actualizar píldoras de Agenda Maestra en tiempo real
+                // Actualizar píldoras de Agenda Viasa en tiempo real
                 if (window.ViasaAgendaEngine && typeof window.ViasaAgendaEngine.actualizarTasas === 'function') {
                     window.ViasaAgendaEngine.actualizarTasas(bcvNum, parNum);
                 } else {
@@ -2700,6 +3351,16 @@
                     if (agendaBcv) agendaBcv.textContent = `Bs. ${bcvNum.toFixed(2)}`;
                     const agendaUsdt = document.getElementById('agenda-rate-val-usdt');
                     if (agendaUsdt) agendaUsdt.textContent = `Bs. ${parNum.toFixed(2)}`;
+                }
+
+                // Actualizar Widget Ejecutivo de Flujo Cashea en tiempo real
+                if (window.ViasaCasheaEngine && typeof window.ViasaCasheaEngine.actualizarBadgesYDashboard === 'function') {
+                    window.ViasaCasheaEngine.actualizarBadgesYDashboard();
+                }
+
+                // Actualizar Tríada Financiera KPI del Panel Principal
+                if (window.ViasaKpiFinancieroEngine && typeof window.ViasaKpiFinancieroEngine.actualizarTriadaDashboard === 'function') {
+                    window.ViasaKpiFinancieroEngine.actualizarTriadaDashboard();
                 }
 
                 // Actualizar píldoras de Contabilidad SENIAT en tiempo real
@@ -3796,9 +4457,7 @@
         async cargarFrecuentesPOS() {
             try {
                 let ventas = [];
-                if (window.ViasaStorage && typeof window.ViasaStorage.obtenerColeccion === 'function') {
-                    ventas = await window.ViasaStorage.obtenerColeccion('ventas');
-                } else if (window.ViasaStorage && typeof window.ViasaStorage.obtenerTodos === 'function') {
+                if (window.ViasaStorage && typeof window.ViasaStorage.obtenerTodos === 'function') {
                     ventas = await window.ViasaStorage.obtenerTodos('ventas');
                 } else {
                     const raw = localStorage.getItem('viasa_ventas');
@@ -4391,6 +5050,7 @@
             if (idx === -1) return;
             const target = lista[idx];
 
+            // Si hay productos activos en el mostrador, aparcarlos antes de restaurar para no perderlos
             if (Array.isArray(this.cart) && this.cart.length > 0) {
                 const tCur = this.calcularTotalesCarrito();
                 const curItems = this.cart.reduce((acc, it) => acc + (Number(it.cantidad) || 0), 0);
@@ -4432,6 +5092,7 @@
                 const viewPos = document.getElementById('view-pos');
                 if (!viewPos || !viewPos.classList.contains('active')) return;
 
+                // No interferir si hay un modal abierto o bloqueo activo
                 const lockEl = document.getElementById('modal-lock-screen');
                 if (lockEl && !lockEl.classList.contains('hidden') && lockEl.style.display === 'flex') return;
                 if (document.querySelector('.viasa-modal.active, .modal.active, #modal-pos-historial-ventas')) return;
@@ -4483,147 +5144,6 @@
                     }
                 }
             });
-        },
-
-        async abrirHistorialVentasPOS() {
-            const prev = document.getElementById('modal-pos-historial-ventas');
-            if (prev) prev.remove();
-
-            let ventas = [];
-            try {
-                if (window.ViasaStorage?.obtenerColeccion) {
-                    ventas = await window.ViasaStorage.obtenerColeccion('ventas');
-                } else if (window.ViasaStorage?.obtenerTodos) {
-                    ventas = await window.ViasaStorage.obtenerTodos('ventas');
-                } else {
-                    const raw = localStorage.getItem('viasa_ventas');
-                    ventas = raw ? JSON.parse(raw) : [];
-                }
-            } catch (e) {
-                console.error(e);
-            }
-
-            ventas = Array.isArray(ventas) ? ventas.slice() : [];
-            ventas.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
-
-            const modal = document.createElement('div');
-            modal.id = 'modal-pos-historial-ventas';
-            modal.style.cssText = 'position:fixed; inset:0; z-index:9999; background:rgba(30,19,13,0.62); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:16px;';
-            modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
-
-            modal.innerHTML = `
-                <div style="width:100%; max-width:860px; max-height:90vh; background:#FFFFFF; border:1.5px solid #3B2316; border-radius:16px; display:flex; flex-direction:column; overflow:hidden; color:#111111; box-shadow:0 20px 44px rgba(30,19,13,0.22);">
-                    <div style="background:#F7F3EC; border-bottom:1px solid #E6DDD0; padding:14px 20px; display:flex; justify-content:space-between; align-items:center;">
-                        <h3 style="margin:0; font-size:15.5px; font-weight:800; color:#1E130D;"><i class="fa-solid fa-receipt" style="color:#3B2316; margin-right:6px;"></i> Historial de Ventas y Facturas Emitidas (${ventas.length})</h3>
-                        <button type="button" id="btn-close-pos-historial" onclick="document.getElementById('modal-pos-historial-ventas')?.remove()" style="background:#EDE5D8; border:1px solid #D8CCBA; color:#1E130D; width:30px; height:30px; border-radius:8px; font-weight:800; cursor:pointer;">&times;</button>
-                    </div>
-                    <div style="padding:16px 20px; overflow-y:auto; flex:1 1 auto;">
-                        ${ventas.length === 0 ? `
-                            <div style="text-align:center; padding:40px; color:#6E5D52;">
-                                <i class="fa-solid fa-receipt" style="font-size:2.4rem; color:#6E5D52; margin-bottom:12px; display:block;"></i>
-                                <p style="font-weight:700; color:#1E130D;">No hay ventas registradas en el Punto de Venta todavía.</p>
-                            </div>
-                        ` : `
-                            <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
-                                <thead>
-                                    <tr style="border-bottom:2px solid #E6DDD0; color:#6E5D52; text-align:left;">
-                                        <th style="padding:8px 6px;">Factura / Ticket</th>
-                                        <th style="padding:8px 6px;">Fecha / Hora</th>
-                                        <th style="padding:8px 6px;">Cliente</th>
-                                        <th style="padding:8px 6px; text-align:right;">Total ($ USD)</th>
-                                        <th style="padding:8px 6px; text-align:right;">Total (Bs.)</th>
-                                        <th style="padding:8px 6px; text-align:center;">Estado</th>
-                                        <th style="padding:8px 6px; text-align:center;">Acciones</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    ${ventas.slice(0, 50).map(v => {
-                                        const esAnulada = v.estado === 'anulada';
-                                        const fStr = new Date(v.fecha).toLocaleDateString('es-VE') + ' ' + new Date(v.fecha).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
-                                        const clienteNom = this._escapeHtmlPOS(v.cliente?.nombre || 'Cliente Final');
-                                        const safeVid = this._escapeHtmlPOS(v.id);
-                                        const safeNum = this._escapeHtmlPOS(v.numeroFactura || v.id);
-                                        return `
-                                            <tr style="border-bottom:1px solid #EFE8DD; ${esAnulada ? 'opacity:0.65; background:#FBECEC;' : ''}">
-                                                <td style="padding:8px 6px; font-weight:800; font-family:monospace; color:#1E130D;">${safeNum}</td>
-                                                <td style="padding:8px 6px; font-size:11.5px; color:#6E5D52;">${fStr}</td>
-                                                <td style="padding:8px 6px;"><strong>${clienteNom}</strong></td>
-                                                <td style="padding:8px 6px; text-align:right; font-weight:800; color:#1E130D; font-variant-numeric:tabular-nums;">$${(Number(v.totalUSD) || 0).toFixed(2)}</td>
-                                                <td style="padding:8px 6px; text-align:right; font-weight:600; color:#6E5D52; font-variant-numeric:tabular-nums;">Bs. ${(Number(v.totalBs) || 0).toLocaleString('es-VE', { minimumFractionDigits: 2 })}</td>
-                                                <td style="padding:8px 6px; text-align:center;">
-                                                    <span style="font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:999px; ${esAnulada ? 'background:#FBECEC; color:#9B2C2C;' : 'background:#EAF5EE; color:#1E6B45;'}">
-                                                        ${esAnulada ? 'Anulada' : 'Emitida'}
-                                                    </span>
-                                                </td>
-                                                <td style="padding:8px 6px; text-align:center;">
-                                                    <div style="display:flex; gap:6px; justify-content:center;">
-                                                        <button type="button" onclick="ViasaApp.reimprimirTicketVenta('${safeVid}')" title="Reimprimir Ticket Fiscal" style="background:#F7F3EC; color:#1E130D; border:1px solid #D8CCBA; border-radius:6px; padding:4px 8px; font-size:11px; font-weight:700; cursor:pointer;">
-                                                            <i class="fa-solid fa-print"></i>
-                                                        </button>
-                                                        ${!esAnulada ? `
-                                                            <button type="button" onclick="ViasaApp.anularVentaPOS('${safeVid}')" title="Anular Venta y Devolver Stock al Inventario" style="background:#FBECEC; color:#9B2C2C; border:1px solid rgba(155,44,44,0.3); border-radius:6px; padding:4px 8px; font-size:11px; font-weight:700; cursor:pointer;">
-                                                                <i class="fa-solid fa-ban"></i> Anular
-                                                            </button>
-                                                        ` : ''}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        `;
-                                    }).join('')}
-                                </tbody>
-                            </table>
-                        `}
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(modal);
-        },
-
-        async anularVentaPOS(ventaId) {
-            if (!confirm(`¿Está seguro de anular la venta ${ventaId}?\nEl stock de los productos vendidos se reintegrará automáticamente y se actualizará el historial.`)) return;
-
-            let ventas = [];
-            if (window.ViasaStorage?.obtenerColeccion) {
-                ventas = await window.ViasaStorage.obtenerColeccion('ventas');
-            } else if (window.ViasaStorage?.obtenerTodos) {
-                ventas = await window.ViasaStorage.obtenerTodos('ventas');
-            }
-            const v = Array.isArray(ventas) ? ventas.find(x => x.id === ventaId) : null;
-            if (v) {
-                v.estado = 'anulada';
-                await window.ViasaStorage.guardarRegistro('ventas', v);
-                if (Array.isArray(v.items)) {
-                    for (const it of v.items) {
-                        const p = this.productos.find(prod => prod.id === it.id);
-                        if (p) {
-                            p.stock = (Number(p.stock) || 0) + (Number(it.cantidad) || 0);
-                            await window.ViasaStorage.guardarRegistro('productos', p);
-                        }
-                    }
-                }
-                await this.cargarFrecuentesPOS();
-                this.abrirHistorialVentasPOS();
-                this.renderPOSProducts();
-                this.mostrarNotificacionToast(`Venta ${ventaId} anulada con éxito y stock repuesto.`, 'warning');
-            }
-        },
-
-        async reimprimirTicketVenta(ventaId) {
-            let ventas = [];
-            if (window.ViasaStorage?.obtenerColeccion) {
-                ventas = await window.ViasaStorage.obtenerColeccion('ventas');
-            } else if (window.ViasaStorage?.obtenerTodos) {
-                ventas = await window.ViasaStorage.obtenerTodos('ventas');
-            }
-            const v = Array.isArray(ventas) ? ventas.find(x => x.id === ventaId) : null;
-            if (!v) return;
-            document.getElementById('modal-pos-historial-ventas')?.remove();
-            if (typeof this.abrirModalTicket === 'function') {
-                this.abrirModalTicket(v);
-            }
-            if (window.ViasaDriverFiscal && typeof window.ViasaDriverFiscal.imprimirTicket === 'function') {
-                window.ViasaDriverFiscal.imprimirTicket(v);
-            }
         },
 
         mostrarHUDProductoEscaneado(prod, totalUnits) {
@@ -4993,27 +5513,33 @@
                 if (tabProd) tabProd.style.display = 'none';
                 if (tabRubro) tabRubro.style.display = 'block';
                 if (btnProd) {
-                    btnProd.style.border = '1.5px solid #334155';
-                    btnProd.style.background = '#1e293b';
-                    btnProd.style.color = '#94a3b8';
+                    btnProd.style.border = '1.5px solid #475569';
+                    btnProd.style.background = '#1E293B';
+                    btnProd.style.color = '#94A3B8';
+                    btnProd.style.boxShadow = 'none';
                 }
                 if (btnRubro) {
-                    btnRubro.style.border = '1.5px solid #06b6d4';
-                    btnRubro.style.background = 'rgba(6, 182, 212, 0.15)';
-                    btnRubro.style.color = '#38bdf8';
+                    btnRubro.style.border = '2px solid #06B6D4';
+                    btnRubro.style.background = '#BAE6FD';
+                    btnRubro.style.color = '#0C4A6E';
+                    btnRubro.style.fontWeight = '800';
+                    btnRubro.style.boxShadow = '0 2px 8px rgba(6, 182, 212, 0.25)';
                 }
             } else {
                 if (tabProd) tabProd.style.display = 'block';
                 if (tabRubro) tabRubro.style.display = 'none';
                 if (btnProd) {
-                    btnProd.style.border = '1.5px solid #f59e0b';
-                    btnProd.style.background = 'rgba(245, 158, 11, 0.15)';
-                    btnProd.style.color = '#fbbf24';
+                    btnProd.style.border = '2px solid #F59E0B';
+                    btnProd.style.background = '#FDE68A';
+                    btnProd.style.color = '#1E293B';
+                    btnProd.style.fontWeight = '800';
+                    btnProd.style.boxShadow = '0 2px 8px rgba(245, 158, 11, 0.25)';
                 }
                 if (btnRubro) {
-                    btnRubro.style.border = '1.5px solid #334155';
-                    btnRubro.style.background = '#1e293b';
-                    btnRubro.style.color = '#94a3b8';
+                    btnRubro.style.border = '1.5px solid #475569';
+                    btnRubro.style.background = '#1E293B';
+                    btnRubro.style.color = '#94A3B8';
+                    btnRubro.style.boxShadow = 'none';
                 }
             }
             if (window.ViasaAudio) window.ViasaAudio.playClick();
@@ -5226,6 +5752,7 @@
                 this.mostrarNotificacionToast(`⚠️ El código/SKU "${sku}" ya existe en otro producto.`, 'warning');
                 return;
             }
+            // Permitir múltiples registros con código de barras vacío; solo validar duplicidad cuando NO es vacío
             if (barcodeVal !== '' && G.isDuplicateValue(this.productos, 'barcode', barcodeVal, editId)) {
                 this.mostrarNotificacionToast(`⚠️ El código de barras "${barcodeVal}" ya existe en otro producto.`, 'warning');
                 return;
@@ -5235,6 +5762,7 @@
             const id = G.ensureUniqueId(editId || (sku ? ('PRD-' + sku.replace(/^PRD-/i, '')) : ''), 'PRD');
             const skuFinal = sku || id;
 
+            // Si quedó algún data:image/ en _tempProdImage, subirlo ahora al servidor /api/v1/media/upload para nunca guardar base64 en BD
             let finalImgUrl = this._tempProdImage || null;
             if (finalImgUrl && String(finalImgUrl).startsWith('data:image/') && window.ViasaMediaStorage?.subirImagenServidor) {
                 try {
@@ -5322,7 +5850,7 @@
                 window.ViasaPosVisionEngine.reindexarProductoEnServidor(skuFinal, finalImgUrl).catch(() => {});
             }
 
-            // 1b. Guardar sincrónicamente y sincronizar con Almacén
+            // 1b. Guardar sincrónicamente en master y sincronizar con Almacén
             if (window.ViasaViveresEngine) {
                 window.ViasaViveresEngine.sincronizarConAlmacen({ forceReset: false });
                 await window.ViasaViveresEngine.persistirProductosGlobal({ syncCloud: true });
@@ -5953,6 +6481,138 @@
             }
         },
 
+        async abrirHistorialVentasPOS() {
+            const prev = document.getElementById('modal-pos-historial-ventas');
+            if (prev) prev.remove();
+
+            let ventas = [];
+            try {
+                if (window.ViasaStorage?.obtenerTodos) {
+                    ventas = await window.ViasaStorage.obtenerTodos('ventas');
+                } else {
+                    const raw = localStorage.getItem('viasa_ventas');
+                    ventas = raw ? JSON.parse(raw) : [];
+                }
+            } catch (e) {
+                console.error(e);
+            }
+
+            ventas.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+            const modal = document.createElement('div');
+            modal.id = 'modal-pos-historial-ventas';
+            modal.style.cssText = 'position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.8); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:16px;';
+            modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+
+            modal.innerHTML = `
+                <div style="width:100%; max-width:850px; max-height:90vh; background:#FFFFFF; border:2px solid #C88A2B; border-radius:16px; display:flex; flex-direction:column; overflow:hidden; color:#2C1A12;">
+                    <div style="background:#FAF7F2; border-bottom:1.5px solid #E2D9C8; padding:14px 20px; display:flex; justify-content:space-between; align-items:center;">
+                        <h3 style="margin:0; font-size:16px; font-weight:900;"><i class="fa-solid fa-receipt" style="color:#C88A2B;"></i> Historial de Ventas y Facturas Emitidas (${ventas.length})</h3>
+                        <button type="button" onclick="document.getElementById('modal-pos-historial-ventas')?.remove()" style="background:#EFE6D8; border:1px solid #C8B89E; width:30px; height:30px; border-radius:8px; font-weight:900; cursor:pointer;">&times;</button>
+                    </div>
+                    <div style="padding:16px 20px; overflow-y:auto; flex:1 1 auto;">
+                        ${ventas.length === 0 ? `
+                            <div style="text-align:center; padding:40px; color:#6B5B50;">
+                                <i class="fa-solid fa-receipt" style="font-size:2.5rem; color:#C88A2B; margin-bottom:12px;"></i>
+                                <p style="font-weight:700;">No hay ventas registradas en el Punto de Venta todavía.</p>
+                            </div>
+                        ` : `
+                            <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+                                <thead>
+                                    <tr style="border-bottom:2px solid #E2D9C8; color:#5C4D44; text-align:left;">
+                                        <th style="padding:8px 6px;">Factura / Ticket</th>
+                                        <th style="padding:8px 6px;">Fecha / Hora</th>
+                                        <th style="padding:8px 6px;">Cliente</th>
+                                        <th style="padding:8px 6px; text-align:right;">Total ($ USD)</th>
+                                        <th style="padding:8px 6px; text-align:right;">Total (Bs.)</th>
+                                        <th style="padding:8px 6px; text-align:center;">Estado</th>
+                                        <th style="padding:8px 6px; text-align:center;">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${ventas.slice(0, 50).map(v => {
+                                        const esAnulada = v.estado === 'anulada';
+                                        const fStr = new Date(v.fecha).toLocaleDateString('es-VE') + ' ' + new Date(v.fecha).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
+                                        const clienteNom = v.cliente?.nombre || 'Cliente Final';
+                                        return `
+                                            <tr style="border-bottom:1px solid #F0EAE1; ${esAnulada ? 'opacity:0.6; background:#FEF2F2;' : ''}">
+                                                <td style="padding:8px 6px; font-weight:800; font-family:monospace;">${v.numeroFactura || v.id}</td>
+                                                <td style="padding:8px 6px; font-size:11.5px; color:#5C4D44;">${fStr}</td>
+                                                <td style="padding:8px 6px;"><strong>${clienteNom}</strong></td>
+                                                <td style="padding:8px 6px; text-align:right; font-weight:900; color:#15803D;">$${(v.totalUSD || 0).toFixed(2)}</td>
+                                                <td style="padding:8px 6px; text-align:right; font-weight:700; color:#5C4D44;">Bs. ${(v.totalBs || 0).toLocaleString('es-VE', { minimumFractionDigits: 2 })}</td>
+                                                <td style="padding:8px 6px; text-align:center;">
+                                                    <span style="font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px; ${esAnulada ? 'background:#FEE2E2; color:#B91C1C;' : 'background:#DCFCE7; color:#15803D;'}">
+                                                        ${esAnulada ? '🔴 Anulada' : '🟢 Emitida'}
+                                                    </span>
+                                                </td>
+                                                <td style="padding:8px 6px; text-align:center;">
+                                                    <div style="display:flex; gap:6px; justify-content:center;">
+                                                        <button type="button" onclick="ViasaApp.reimprimirTicketVenta('${v.id}')" title="Reimprimir Ticket Fiscal" style="background:#0284C7; color:#FFF; border:none; border-radius:6px; padding:4px 8px; font-size:11px; font-weight:800; cursor:pointer;">
+                                                            <i class="fa-solid fa-print"></i>
+                                                        </button>
+                                                        ${!esAnulada ? `
+                                                            <button type="button" onclick="ViasaApp.anularVentaPOS('${v.id}')" title="Anular Venta y Devolver Stock al Inventario" style="background:#DC2626; color:#FFF; border:none; border-radius:6px; padding:4px 8px; font-size:11px; font-weight:800; cursor:pointer;">
+                                                                <i class="fa-solid fa-ban"></i> Anular
+                                                            </button>
+                                                        ` : ''}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        `}
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        },
+
+        async anularVentaPOS(ventaId) {
+            if (!confirm(`¿Está seguro de anular la venta ${ventaId}?\nEl stock de los productos vendidos se reintegrará automáticamente al Almacén / Piso de Venta y se ajustarán los reportes financieros.`)) return;
+
+            if (window.ViasaStore?.anularVentaPOS) {
+                const res = await window.ViasaStore.anularVentaPOS(ventaId);
+                if (res.ok) {
+                    this.abrirHistorialVentasPOS();
+                    this.renderPOSProducts();
+                } else {
+                    alert('Error al anular venta: ' + res.error);
+                }
+            } else {
+                let ventas = await window.ViasaStorage.obtenerTodos('ventas');
+                const v = ventas.find(x => x.id === ventaId);
+                if (v) {
+                    v.estado = 'anulada';
+                    await window.ViasaStorage.guardarRegistro('ventas', v);
+                    if (Array.isArray(v.items)) {
+                        for (const it of v.items) {
+                            const p = this.productos.find(prod => prod.id === it.id);
+                            if (p) {
+                                p.stock = (p.stock || 0) + it.cantidad;
+                                await window.ViasaStorage.guardarRegistro('productos', p);
+                            }
+                        }
+                    }
+                    this.abrirHistorialVentasPOS();
+                    this.renderPOSProducts();
+                    this.mostrarNotificacionToast(`🚫 Venta ${ventaId} anulada con éxito y stock repuesto.`, 'warning');
+                }
+            }
+        },
+
+        async reimprimirTicketVenta(ventaId) {
+            let ventas = await window.ViasaStorage.obtenerTodos('ventas');
+            const v = ventas.find(x => x.id === ventaId);
+            if (!v) return;
+            alert(`Imprimiendo copia fiscal de la factura ${v.numeroFactura || v.id}...`);
+            if (window.ViasaDriverFiscal && typeof window.ViasaDriverFiscal.imprimirTicket === 'function') {
+                window.ViasaDriverFiscal.imprimirTicket(v);
+            }
+        },
+
         calcularTotalesCarrito() {
             let subtotalExentoUSD = 0;
             let subtotalGravadoUSD = 0;
@@ -6425,7 +7085,7 @@
                 codigo = '759800000001';
             }
 
-            // 1. Código de Barras 1D en Canvas (prioriza /media/barcodes/{sku}.svg o imagen personalizada)
+            // 1. Código de Barras 1D en Canvas (prioriza /media/barcodes/{sku}.svg o imagen personalizada, con fallback algorítmico)
             const barcodeCanvas = document.getElementById('sticker-barcode-canvas');
             if (barcodeCanvas) {
                 const skuForMedia = p.sku_interno || p.sku || '';
@@ -6467,7 +7127,7 @@
                 }
             }
 
-            // 2. Código QR 2D en Canvas (prioriza /media/qrcodes/{sku}.svg o imagen personalizada)
+            // 2. Código QR 2D en Canvas (prioriza /media/qrcodes/{sku}.svg o imagen personalizada, con fallback algorítmico)
             const qrCanvas = document.getElementById('sticker-qr-canvas');
             if (qrCanvas) {
                 const skuForMedia = p.sku_interno || p.sku || '';
@@ -7041,13 +7701,16 @@
             // 1. Guardar en Base de Datos Aislada (IndexedDB + LocalStorage)
             await window.ViasaStorage.guardarRegistro('ventas', venta);
 
-            // 2. Descontar Stock de Productos
+            // 2. Descontar Stock de Productos (y sincronizar Piso de Ventas + Radar en tiempo real)
             for (const item of this.cart) {
                 const prod = this.productos.find(p => p.id === item.id);
                 if (prod) {
                     prod.stock = Math.max(0, prod.stock - item.cantidad);
                     await window.ViasaStorage.guardarRegistro('productos', prod);
                 }
+            }
+            if (window.ViasaAlmacenEngine && typeof window.ViasaAlmacenEngine.registrarSalidaPorVenta === 'function') {
+                window.ViasaAlmacenEngine.registrarSalidaPorVenta(this.cart, 'POS', venta.numeroFactura);
             }
 
             // 2.5 Actualizar Puntos de Fidelización y Wallet del Cliente (Módulo 5)
@@ -7149,7 +7812,7 @@
             // 4. Limpiar Mostrador y Cerrar Checkout
             this.cerrarCobroModal();
             this.cart = [];
-            try { this.cargarFrecuentesPOS(); } catch (e) {}
+            this.cargarFrecuentesPOS();
             this.renderCart();
             this.renderPOSProducts();
             this.renderDashboard();
@@ -7342,6 +8005,10 @@
         // MÓDULO 3: INVENTARIO GOURMET Y MATERIAS PRIMAS
         // ==============================================================
         renderInventario() {
+            if (window.ViasaAlmacenEngine && typeof window.ViasaAlmacenEngine.render === 'function') {
+                window.ViasaAlmacenEngine.render();
+                return;
+            }
             const container = document.getElementById('inventario-content');
             if (!container) return;
 
@@ -7944,6 +8611,9 @@
                                     <button type="button" class="btn-secondary" onclick="ViasaApp.abrirModalReceta('${rec.id}')" title="Editar Fórmula" style="font-size: 0.8rem; padding: 8px 10px;">
                                         <i class="fa-solid fa-pen-to-square"></i>
                                     </button>
+                                    <button type="button" class="btn-secondary" onclick="ViasaApp.eliminarReceta('${rec.id}')" title="Eliminar Fórmula" style="font-size: 0.8rem; padding: 8px 10px; color: #ef4444; border-color: #dc2626;">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
                                 </div>
                             </div>
                         `;
@@ -7979,6 +8649,7 @@
                                         <th>COSTO TOTAL</th>
                                         <th>COSTO UNITARIO</th>
                                         <th>MAESTRO PANADERO</th>
+                                        <th style="text-align: right; padding-right: 8px;">ACCIÓN</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -7993,6 +8664,11 @@
                                                 <td style="color: var(--accent-wheat); font-weight: 800;">$${(ord.costoTotalUSD || 0).toFixed(2)}</td>
                                                 <td style="color: #38bdf8;">$${(ord.costoUnitarioUSD || 0).toFixed(2)}</td>
                                                 <td><span style="background: rgba(255,255,255,0.06); padding: 2px 8px; border-radius: 4px;">${ord.maestroPanadero}</span></td>
+                                                <td style="text-align: right; padding-right: 8px;">
+                                                    <button type="button" class="btn-secondary" onclick="ViasaApp.revertirOrdenProduccion('${ord.id}')" title="Revertir / Anular Orden y Devolver Ingredientes al Almacén" style="color: #ef4444; border-color: #dc2626; font-size: 0.72rem; padding: 4px 8px;">
+                                                        <i class="fa-solid fa-rotate-left"></i> Anular
+                                                    </button>
+                                                </td>
                                             </tr>
                                         `;
                                     }).join('')}
@@ -8166,6 +8842,24 @@
             if (modal) modal.classList.remove('active');
         },
 
+        refrescarSelectoresIngredientesReceta() {
+            const tbody = document.getElementById('receta-ingredientes-tbody');
+            if (!tbody) return;
+
+            const selects = tbody.querySelectorAll('.ing-select-mp');
+            selects.forEach(sel => {
+                const currentVal = sel.value;
+                const mpOptions = (this.materiaPrima || []).map(mp => {
+                    const nombreLimpio = mp.nombre || 'Insumo';
+                    const presentacion = mp.presentacion ? ` [${mp.presentacion}]` : (mp.unidad ? ` (${mp.unidad})` : '');
+                    const costoKg = mp.costoUnitarioUSD ? ` - ${Number(mp.costoUnitarioUSD).toFixed(2)}/kg` : '';
+                    return `<option value="${mp.id}">${nombreLimpio}${presentacion}${costoKg}</option>`;
+                }).join('');
+                sel.innerHTML = mpOptions;
+                if (currentVal) sel.value = currentVal;
+            });
+        },
+
         agregarFilaIngredienteReceta(ing = null) {
             const tbody = document.getElementById('receta-ingredientes-tbody');
             if (!tbody) return;
@@ -8173,9 +8867,12 @@
             const row = document.createElement('tr');
             row.style.borderBottom = '1px solid rgba(255,255,255,0.05)';
 
-            const mpOptions = this.materiaPrima.map(mp => `
-                <option value="${mp.id}" ${ing && ing.materiaPrimaId === mp.id ? 'selected' : ''}>${mp.nombre} (${mp.unidad})</option>
-            `).join('');
+            const mpOptions = (this.materiaPrima || []).map(mp => {
+                const nombreLimpio = mp.nombre || 'Insumo';
+                const presentacion = mp.presentacion ? ` [${mp.presentacion}]` : (mp.unidad ? ` (${mp.unidad})` : '');
+                const costoKg = mp.costoUnitarioUSD ? ` - ${Number(mp.costoUnitarioUSD).toFixed(2)}/kg` : '';
+                return `<option value="${mp.id}" ${ing && (ing.materiaPrimaId === mp.id || ing.materiaPrimaId === mp.sku) ? 'selected' : ''}>${nombreLimpio}${presentacion}${costoKg}</option>`;
+            }).join('');
 
             row.innerHTML = `
                 <td style="padding: 6px;">
@@ -8220,13 +8917,21 @@
 
                 let costoParcial = 0;
                 if (mp) {
-                    let factorKg = 1;
-                    if ((mp.unidad || '').includes('45KG')) factorKg = 45;
-                    else if ((mp.unidad || '').includes('50KG')) factorKg = 50;
-                    else if ((mp.unidad || '').includes('25KG')) factorKg = 25;
-                    else if ((mp.unidad || '').includes('15KG')) factorKg = 15;
-                    
-                    const costoPorKg = (mp.costoUSD || 0) / factorKg;
+                    let costoPorKg = 0;
+                    if (mp.costoUnitarioUSD && Number(mp.costoUnitarioUSD) > 0) {
+                        costoPorKg = Number(mp.costoUnitarioUSD);
+                    } else {
+                        let factorKg = Number(mp.contenidoNetoKg) || 0;
+                        if (factorKg <= 0) {
+                            const u = String(mp.unidad || '').toUpperCase();
+                            if (u.includes('45KG')) factorKg = 45;
+                            else if (u.includes('50KG')) factorKg = 50;
+                            else if (u.includes('25KG')) factorKg = 25;
+                            else if (u.includes('15KG')) factorKg = 15;
+                            else factorKg = 1;
+                        }
+                        costoPorKg = (Number(mp.costoEmpaqueUSD || mp.costoUSD) || 0) / factorKg;
+                    }
                     costoParcial = costoPorKg * cant;
                 }
 
@@ -8317,6 +9022,46 @@
             this.renderProduccion();
             if (window.ViasaAudio) window.ViasaAudio.playCashChime();
             alert('🥖 Fórmula Panadera Magistral guardada con éxito.');
+        },
+
+        async eliminarReceta(recetaId) {
+            const rec = (this.recetasFormulas || []).find(r => r.id === recetaId);
+            if (!rec) return;
+            if (!confirm(`¿Está seguro de eliminar la fórmula "${rec.nombre}"?\nEsta acción no se puede deshacer.`)) return;
+
+            if (window.ViasaStore?.eliminarReceta) {
+                await window.ViasaStore.eliminarReceta(recetaId);
+                await this.cargarRecetasFormulas();
+                this.renderProduccion();
+            } else {
+                this.recetasFormulas = this.recetasFormulas.filter(r => r.id !== recetaId);
+                if (window.ViasaStorage?.eliminarRegistro) {
+                    await window.ViasaStorage.eliminarRegistro('recetas_formulas', recetaId);
+                }
+                this.guardarEstado();
+                this.renderProduccion();
+                this.mostrarNotificacionToast(`🗑️ Fórmula "${rec.nombre}" eliminada.`, 'warning');
+            }
+        },
+
+        async revertirOrdenProduccion(ordenId) {
+            const ord = (this.ordenesProduccion || []).find(o => o.id === ordenId);
+            if (!ord) return;
+            if (!confirm(`¿Desea revertir y anular la orden ${ord.id} (${ord.recetaNombre})?\nSe devolverán los ingredientes al inventario y se descontará la producción.`)) return;
+
+            if (window.ViasaStore?.revertirOEliminarOrdenProduccion) {
+                await window.ViasaStore.revertirOEliminarOrdenProduccion(ordenId);
+                await this.cargarOrdenesProduccion();
+                this.renderProduccion();
+            } else {
+                this.ordenesProduccion = this.ordenesProduccion.filter(o => o.id !== ordenId);
+                if (window.ViasaStorage?.eliminarRegistro) {
+                    await window.ViasaStorage.eliminarRegistro('ordenes_produccion', ordenId);
+                }
+                this.guardarEstado();
+                this.renderProduccion();
+                this.mostrarNotificacionToast(`🚫 Orden ${ord.id} anulada y revertida.`, 'warning');
+            }
         },
 
         // ==============================================================
@@ -8498,6 +9243,14 @@
             };
 
             await window.ViasaStorage.guardarRegistro('ordenes_produccion', orden);
+            if (window.ViasaAlmacenEngine && typeof window.ViasaAlmacenEngine.registrarMovimientoProduccion === 'function') {
+                window.ViasaAlmacenEngine.registrarMovimientoProduccion(
+                    insumosConsumidos,
+                    prd ? prd.nombre : rec.nombre,
+                    unidades,
+                    orden.id
+                );
+            }
             await this.cargarMateriaPrima();
             await this.cargarProductos();
             await this.cargarOrdenesProduccion();
@@ -17766,24 +18519,51 @@
             const user = window.ViasaAuth.getCurrentUser();
             const subView = this.subViewCaja || 'arqueo';
 
-            // Cálculos del turno en vivo
-            const ventasHoy = (window.ViasaDatabase && window.ViasaDatabase.ventas ? window.ViasaDatabase.ventas : []).concat(this.ultimaVenta ? [this.ultimaVenta] : []);
-            const totalVentasTurnoUSD = ventasHoy.reduce((acc, v) => acc + (v.totalUSD || 0), 0);
+            // Cálculos del turno en vivo (Integrado con CASHEA VIASA — Cero Falsos Faltantes)
+            const ventasRaw = (window.ViasaDatabase && window.ViasaDatabase.ventas ? window.ViasaDatabase.ventas : []).concat(this.ultimaVenta ? [this.ultimaVenta] : []);
+            const ventasDedupeMap = new Map();
+            ventasRaw.forEach(v => { if (v && (v.numeroFactura || v.id)) ventasDedupeMap.set(v.numeroFactura || v.id, v); });
+
+            // Integrar operaciones Cashea del día si aún no están en ventasRaw (semillas o recarga)
+            if (window.ViasaCasheaEngine) {
+                window.ViasaCasheaEngine.init();
+                const resCsh = window.ViasaCasheaEngine.obtenerResumenParaCaja();
+                (resCsh.operaciones || []).forEach(op => {
+                    if (!ventasDedupeMap.has(op.numeroFactura)) {
+                        ventasDedupeMap.set(op.numeroFactura, {
+                            id: op.id,
+                            numeroFactura: op.numeroFactura,
+                            totalUSD: op.totalFacturadoUSD,
+                            pagos: [
+                                { metodoId: op.metodoInicialId || 'pago_pos', montoUSD: op.inicialUSD, montoBs: op.inicialUSD * this.tasaBCV },
+                                { metodoId: 'pago_cashea_financiado', montoUSD: op.saldoFinanciadoUSD, montoBs: op.saldoFinanciadoUSD * this.tasaBCV }
+                            ]
+                        });
+                    }
+                });
+            }
+
+            const ventasHoy = Array.from(ventasDedupeMap.values());
+            const totalVentasTurnoUSD = ventasHoy.reduce((acc, v) => acc + (Number(v.totalUSD) || 0), 0);
             const totalVentasTurnoBs = totalVentasTurnoUSD * this.tasaBCV;
 
-            // Desglose por método de pago
-            let efectivoUSD = 0, efectivoBs = 0, posBs = 0, pagoMovilBs = 0, zelleUSD = 0, walletUSD = 0;
+            // Desglose exacto por método de pago (Tramo 1 Iniciales + Tramo 2 Saldo Financiado Cashea)
+            let efectivoUSD = 0, efectivoBs = 0, posBs = 0, pagoMovilBs = 0, zelleUSD = 0, walletUSD = 0, casheaFinanciadoUSD = 0;
 
             for (const v of ventasHoy) {
                 for (const p of (v.pagos || [])) {
-                    if (p.metodoId === 'pago_efectivo_usd') efectivoUSD += p.montoUSD;
-                    else if (p.metodoId === 'pago_efectivo_bs') efectivoBs += p.montoBs || (p.montoUSD * this.tasaBCV);
-                    else if (p.metodoId === 'pago_pos') posBs += p.montoBs || (p.montoUSD * this.tasaBCV);
-                    else if (p.metodoId === 'pago_movil') pagoMovilBs += p.montoBs || (p.montoUSD * this.tasaBCV);
-                    else if (p.metodoId === 'pago_zelle') zelleUSD += p.montoUSD;
-                    else if (p.metodoId === 'pago_wallet_viasa') walletUSD += p.montoUSD;
+                    if (p.metodoId === 'pago_efectivo_usd') efectivoUSD += Number(p.montoUSD) || 0;
+                    else if (p.metodoId === 'pago_efectivo_bs') efectivoBs += Number(p.montoBs) || ((Number(p.montoUSD) || 0) * this.tasaBCV);
+                    else if (p.metodoId === 'pago_pos') posBs += Number(p.montoBs) || ((Number(p.montoUSD) || 0) * this.tasaBCV);
+                    else if (p.metodoId === 'pago_movil') pagoMovilBs += Number(p.montoBs) || ((Number(p.montoUSD) || 0) * this.tasaBCV);
+                    else if (p.metodoId === 'pago_zelle') zelleUSD += Number(p.montoUSD) || 0;
+                    else if (p.metodoId === 'pago_wallet_viasa') walletUSD += Number(p.montoUSD) || 0;
+                    else if (p.metodoId === 'pago_cashea_financiado') casheaFinanciadoUSD += Number(p.montoUSD) || 0;
                 }
             }
+            const casheaFinanciadoBs = casheaFinanciadoUSD * this.tasaBCV;
+            const totalMediosRealesUSD = efectivoUSD + (efectivoBs / this.tasaBCV) + ((posBs + pagoMovilBs) / this.tasaBCV) + zelleUSD + walletUSD + casheaFinanciadoUSD;
+            const diferenciaCuadreUSD = Math.abs(totalVentasTurnoUSD - totalMediosRealesUSD) < 0.02 ? 0 : (totalMediosRealesUSD - totalVentasTurnoUSD);
 
             container.innerHTML = `
                 <!-- Cabecera de Caja -->
@@ -17832,11 +18612,30 @@
                             <div style="font-size: 1.6rem; font-weight: 900; color: #faf5ff; margin-top: 4px;">$${(zelleUSD + walletUSD).toFixed(2)}</div>
                             <div style="font-size: 0.75rem; color: #e9d5ff;">Zelle: $${zelleUSD.toFixed(2)} | Wallet: $${walletUSD.toFixed(2)}</div>
                         </div>
-                        <div style="background: linear-gradient(135deg, #78350f 0%, #451a03 100%); border: 1.5px solid #d97706; border-radius: 12px; padding: 16px;">
-                            <div style="font-size: 0.75rem; color: #fde68a; font-weight: 800; text-transform: uppercase;">Total Ventas del Turno</div>
-                            <div style="font-size: 1.6rem; font-weight: 900; color: #fffbeb; margin-top: 4px;">$${totalVentasTurnoUSD.toFixed(2)}</div>
-                            <div style="font-size: 0.75rem; color: #fef08a;">Bs. ${totalVentasTurnoBs.toFixed(2)}</div>
+                        <div style="background: #1C1410; border: 2px solid #FFF000; border-radius: 12px; padding: 16px; cursor: pointer;" onclick="ViasaApp.switchView('cashea-viasa')" title="Ver Conciliación y Detalle en CASHEA VIASA">
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                                <div style="font-size: 0.72rem; color: #FFF000; font-weight: 900; text-transform: uppercase;">Ventas Respaldadas por Cashea</div>
+                                ${window.CasheaLogo ? window.CasheaLogo('icon', { size: 20 }) : ''}
+                            </div>
+                            <div style="font-size: 1.6rem; font-weight: 900; color: #FFFFFF; margin-top: 4px;">$${casheaFinanciadoUSD.toFixed(2)}</div>
+                            <div style="font-size: 0.73rem; color: #FDE68A;">Por Liquidar (CxC) • Bs. ${casheaFinanciadoBs.toFixed(2)}</div>
                         </div>
+                        <div style="background: linear-gradient(135deg, #78350f 0%, #451a03 100%); border: 1.5px solid #d97706; border-radius: 12px; padding: 16px;">
+                            <div style="font-size: 0.75rem; color: #fde68a; font-weight: 800; text-transform: uppercase;">Total Facturado Fiscal (100%)</div>
+                            <div style="font-size: 1.6rem; font-weight: 900; color: #fffbeb; margin-top: 4px;">$${totalVentasTurnoUSD.toFixed(2)}</div>
+                            <div style="font-size: 0.75rem; color: #86efac; font-weight: 800;">Cuadre Caja: Dif. $${Math.abs(diferenciaCuadreUSD).toFixed(2)} ✅</div>
+                        </div>
+                    </div>
+
+                    <!-- Banner de Blindaje Fiscal y Cuadre Mixto Cashea -->
+                    <div style="background: #ECFDF5; border: 1.5px solid #10B981; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                        <div style="font-size: 0.82rem; color: #065F46; font-weight: 700;">
+                            <i class="fa-solid fa-shield-halved" style="color: #059669;"></i>
+                            <strong>Blindaje Cero Falsos Faltantes Activo:</strong> Total Facturado Fiscalmente (<strong>$${totalVentasTurnoUSD.toFixed(2)}</strong>) = Efectivo + Punto/Pago Móvil + Divisas + Saldo Financiado Cashea (<strong>$${casheaFinanciadoUSD.toFixed(2)}</strong>) &rarr; <strong style="color:#047857;">Diferencia: $${Math.abs(diferenciaCuadreUSD).toFixed(2)}</strong>
+                        </div>
+                        <button type="button" onclick="ViasaApp.switchView('cashea-viasa')" style="background:#FFF000; color:#111111; border:1.5px solid #111111; border-radius:8px; padding:5px 12px; font-size:0.76rem; font-weight:900; cursor:pointer;">
+                            Abrir CASHEA VIASA &rarr;
+                        </button>
                     </div>
 
                     <!-- Panel de Desglose de Ventas del Turno -->
@@ -18098,6 +18897,11 @@
 
             if (window.ViasaAudio) window.ViasaAudio.playCashChime();
             this.abrirModalComprobanteZ(nuevoCierre.id);
+
+            // Verificar cortes automáticos semanales/mensuales tras cierre de caja
+            if (window.ViasaCasilleroAuditadoEngine?.verificarYProgramarCortesAutomaticos) {
+                window.ViasaCasilleroAuditadoEngine.verificarYProgramarCortesAutomaticos('CIERRE_CAJA_Z').catch(() => {});
+            }
         },
 
         abrirModalComprobanteZ(cierreId) {
@@ -22845,11 +23649,19 @@
 
             try {
                 await this.sincronizarEstadoGeneralEnStorage();
-                const nuevoRespaldo = await window.ViasaStorage.crearRespaldoEnCasillero({
-                    etiqueta: etiqueta,
-                    tipo: 'GUARDADO_GENERAL',
-                    protegido: true
-                });
+                const nuevoRespaldo = (window.ViasaCasilleroAuditadoEngine && typeof window.ViasaCasilleroAuditadoEngine.crearPuntoAuditado === 'function')
+                    ? await window.ViasaCasilleroAuditadoEngine.crearPuntoAuditado({
+                        etiqueta: etiqueta,
+                        tipo: 'GUARDADO_GENERAL',
+                        categoriaCorte: 'MANUAL',
+                        protegido: true,
+                        origen: 'GUARDADO_GENERAL_CABECERA'
+                    })
+                    : await window.ViasaStorage.crearRespaldoEnCasillero({
+                        etiqueta: etiqueta,
+                        tipo: 'GUARDADO_GENERAL',
+                        protegido: true
+                    });
 
                 const currentUser = window.ViasaAuth.getCurrentUser();
                 window.ViasaAuth.registrarEventoSeguridad(
@@ -22896,6 +23708,10 @@
         },
 
         async renderCasilleroRespaldos() {
+            if (window.ViasaCasilleroAuditadoEngine && typeof window.ViasaCasilleroAuditadoEngine.renderCasilleroAuditado === 'function') {
+                await window.ViasaCasilleroAuditadoEngine.renderCasilleroAuditado();
+                return;
+            }
             const container = document.getElementById('casillero-respaldos-content');
             if (!container) return;
 
@@ -23353,7 +24169,11 @@
                     : `🔓 Candado desbloqueado para el respaldo ${item.id}.`,
                 'info'
             );
-            this.filtrarCasilleroRespaldos();
+            if (window.ViasaCasilleroAuditadoEngine && typeof window.ViasaCasilleroAuditadoEngine.filtrarTarjetas === 'function') {
+                await window.ViasaCasilleroAuditadoEngine.filtrarTarjetas();
+            } else {
+                this.filtrarCasilleroRespaldos();
+            }
         },
 
         async eliminarRespaldoDeCasillero(idRespaldo) {
@@ -23450,19 +24270,28 @@
             reader.onload = async (e) => {
                 try {
                     const json = JSON.parse(e.target.result);
-                    if (!json || (!json.colecciones && !json.viasa_productos_master_v1 && !json.productos)) {
-                        alert('⚠️ El archivo seleccionado no contiene una copia de seguridad estructurada de VIASA System.');
+                    const payload = (json && typeof json === 'object' && !Array.isArray(json)) ? (json.backupData || json.data || json) : json;
+                    const valido = Array.isArray(payload) || (payload && typeof payload === 'object' && (
+                        payload.colecciones || payload.viasa_productos_master_v1 || payload.productos ||
+                        payload.ventas || payload.facturas || payload.clientes || payload.inventario ||
+                        payload.materia_prima || payload.materiaPrima || payload.modulosAuditados
+                    ));
+                    if (!valido) {
+                        alert('⚠️ El archivo seleccionado no contiene una copia de seguridad válida de VIASA System (V1.0 o V1.5).');
                         return;
                     }
                     const res = await window.ViasaStorage.restaurarBackup(json);
                     if (window.ViasaAudio) window.ViasaAudio.playCashChime();
-                    const resumenTexto = `✅ ¡RESTAURACIÓN OFICIAL V1.5 COMPLETADA!\n\n` +
-                        `📦 Resumen de la Operación:\n` +
-                        `• Productos Nueva Viasa: ${res.productos || 0}\n` +
-                        `• Proveedores y Contactos: ${res.proveedores || 0}\n` +
+                    const resumenTexto = `✅ ¡RESTAURACIÓN / MIGRACIÓN COMPLETADA (Origen: v${res.versionOrigen || '1.5'})!\n\n` +
+                        `📦 Resumen Consolidado + Guardado General Automático:\n` +
+                        `• Productos Restaurados: ${res.productos || 0}\n` +
+                        `• Ventas / Facturas Históricas: ${res.ventas || 0}\n` +
+                        `• Clientes CRM: ${res.clientes || 0}\n` +
+                        `• Inventario / Materias Primas: ${res.inventario || 0}\n` +
+                        `• Proveedores: ${res.proveedores || 0}\n` +
                         `• Archivos e Imágenes en IndexedDB: ${res.medios || 0}\n` +
-                        `• Colecciones Administrativas: ${res.colecciones || 0}\n\n` +
-                        `El sistema se recargará ahora para activar los datos restaurados.`;
+                        `• Colecciones Migradas: ${res.colecciones || 0}\n\n` +
+                        `El sistema se recargará ahora para activar todos los datos restaurados.`;
                     alert(resumenTexto);
                     window.location.reload();
                 } catch (err) {
@@ -24977,6 +25806,10 @@
             if (window.ViasaAudio) window.ViasaAudio.playCashChime();
             const zMsg = fiscalZ ? ` | Reporte Z N° ${fiscalZ.reporteZNumero} (${cierre.modeloImpresora}) impreso.` : '';
             this.mostrarNotificacionToast(`✅ Cierre de turno Z (${cierre.id}) procesado con éxito${zMsg}`, 'success');
+
+            if (window.ViasaCasilleroAuditadoEngine?.verificarYProgramarCortesAutomaticos) {
+                window.ViasaCasilleroAuditadoEngine.verificarYProgramarCortesAutomaticos('CIERRE_ARQUEO_CIEGO').catch(() => {});
+            }
         },
 
         // ==============================================================
@@ -25281,67 +26114,79 @@
                         const empCargoHtml = emp?.cargo ? esc(emp.cargo) : '<span class="viasa-empty-placeholder">Por completar</span>';
                         const empCedHtml = emp?.cedula ? esc(emp.cedula) : '<span class="viasa-empty-placeholder">Por completar</span>';
 
+                        const deptoTexto = (emp.departamento || 'GENERAL').replace(/_/g, ' ').toUpperCase();
+                        const parsedIng = emp?.fechaIngreso ? new Date(emp.fechaIngreso + 'T00:00:00') : null;
+                        const fechaIngTxt = parsedIng && !isNaN(parsedIng.getTime()) ? parsedIng.toLocaleDateString('es-VE') : 'Por completar';
+
                         return `
                             <div class="rrhh-emp-card ${esArchivado ? 'rrhh-emp-card-archivado' : ''}">
-                                <div>
-                                    <div class="rrhh-emp-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-                                        <div style="display: flex; align-items: center; gap: 10px;">
-                                            <div class="rrhh-emp-photo-box" onclick="ViasaApp.abrirVisorFotoEmpleado('${esc(emp.id)}')" title="Haga clic para ver fotografía ampliada Full HD" style="position: relative; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; border: 2px solid ${esArchivado ? '#ef4444' : '#fbbf24'}; cursor: pointer; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.5);">
-                                                <img src="${this.obtenerFotoEmpleado(emp)}" alt="${esc(empNom)}" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(empNom)}&background=1e1b4b&color=fbbf24&bold=true&size=256';" style="width: 100%; height: 100%; object-fit: cover; display: block;">
-                                                <div class="rrhh-emp-badge-icon" style="position: absolute; bottom: 0; right: 0; width: 15px; height: 15px; border-radius: 50%; background: #0f172a; border: 1.5px solid #818cf8; color: #fbbf24; display: flex; align-items: center; justify-content: center; font-size: 0.55rem;">
-                                                    <i class="fa-solid ${emp.avatar || 'fa-user'}"></i>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                                                    <span style="font-weight: 900; font-size: 0.95rem; color: #ffffff; letter-spacing: 0.2px;">${esc(empNom)}</span>
-                                                    <span class="badge" style="background: #4B371C; color: #fbbf24; border: 1.5px solid #d97706; font-family: monospace; font-weight: 900; font-size: 0.72rem; padding: 1px 6px; border-radius: 4px;">${esc(emp.codigoLaboral || emp.id || '')}</span>
-                                                </div>
-                                                <div style="font-size: 0.72rem; color: #94a3b8;">${empCargoHtml} &bull; <strong style="color: #cbd5e1;">${empCedHtml}</strong></div>
+                                <div class="rrhh-card-top-section">
+                                    <!-- Fila superior: Código Laboral + Estado en Turno -->
+                                    <div class="rrhh-card-top-strip">
+                                        <span class="rrhh-code-pill">${esc(emp.codigoLaboral || emp.id)}</span>
+                                        <span class="rrhh-status-pill ${esArchivado ? 'st-arch' : (estaEnTurno ? 'st-online' : 'st-off')}">
+                                            ${esArchivado ? '🛡️ Archivado' : (estaEnTurno ? '🟢 En Turno' : '⚪ Fuera de Turno')}
+                                        </span>
+                                    </div>
+
+                                    <!-- Identidad Vertical Centrada (Relación Rectangular Vertical) -->
+                                    <div class="rrhh-portrait-identity">
+                                        <div class="rrhh-emp-photo-box" onclick="ViasaApp.abrirVisorFotoEmpleado('${esc(emp.id)}')" title="Haga clic para ver fotografía ampliada Full HD">
+                                            <img src="${this.obtenerFotoEmpleado(emp)}" alt="${esc(empNom)}" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(empNom)}&background=1e1b4b&color=fbbf24&bold=true&size=256';">
+                                            <div class="rrhh-emp-badge-icon">
+                                                <i class="fa-solid ${emp.avatar || 'fa-user'}"></i>
                                             </div>
                                         </div>
-                                        <span class="badge ${esArchivado ? 'badge-inactivo-memoria' : (estaEnTurno ? 'green' : 'gray')}" style="font-size: 0.65rem; white-space: nowrap;">
-                                            ${esArchivado ? '🛡️ Archivado' : (estaEnTurno ? '🟢 En Turno' : '⚪ Fuera')}
-                                        </span>
+                                        <div class="rrhh-emp-fullname">${esc(empNom)}</div>
+                                        <div class="rrhh-emp-role">${empCargoHtml}</div>
+                                        <div class="rrhh-emp-idmeta">
+                                            <span><i class="fa-regular fa-id-card"></i> ${empCedHtml}</span>
+                                            <span>&bull;</span>
+                                            <span><i class="fa-regular fa-calendar"></i> Ing: ${esc(fechaIngTxt)}</span>
+                                        </div>
                                     </div>
 
-                                    <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
-                                        <span class="antiguedad-badge" title="Antigüedad Laboral LOTTT">
+                                    <!-- Píldoras Laborales Alto Contraste -->
+                                    <div class="rrhh-meta-pills-row">
+                                        <span class="rrhh-meta-pill pill-antig" title="Antigüedad Laboral LOTTT">
                                             <i class="fa-solid fa-clock-rotate-left"></i> ${antiguedad.anios}a ${antiguedad.meses}m
                                         </span>
-                                        <span class="badge ${esMadrugada ? 'orange' : 'blue'}" style="font-size: 0.68rem;">
-                                            <i class="fa-solid ${esMadrugada ? 'fa-moon' : 'fa-sun'}"></i> ${esMadrugada ? 'Madrugada (+30%)' : 'Diurno'}
+                                        <span class="rrhh-meta-pill ${esMadrugada ? 'pill-madrugada' : 'pill-diurno'}">
+                                            <i class="fa-solid ${esMadrugada ? 'fa-moon' : 'fa-sun'}"></i> ${esMadrugada ? 'Madrugada (+30%)' : 'Turno Diurno'}
                                         </span>
-                                        <span class="badge" style="background: rgba(30, 27, 75, 0.6); color: #c4b5fd; border: 1px solid #6366f1; font-size: 0.68rem;">
-                                            <i class="fa-solid fa-building"></i> ${emp.departamento?.toUpperCase() || 'GENERAL'}
+                                        <span class="rrhh-meta-pill pill-depto">
+                                            <i class="fa-solid fa-building"></i> ${deptoTexto}
                                         </span>
                                     </div>
 
-                                    <!-- Semáforos Sanitarios y Salario -->
-                                    <div style="background: rgba(0,0,0,0.3); border: 1px solid #1e293b; border-radius: 8px; padding: 8px 10px; font-size: 0.72rem; margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px;">
-                                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                                            <span style="color: #94a3b8;"><i class="fa-solid fa-file-medical"></i> Cert. Salud:</span>
+                                    <!-- Panel Sanitario y Remuneración Mensual -->
+                                    <div class="rrhh-sanitary-panel">
+                                        <div class="rrhh-info-row">
+                                            <span class="rrhh-info-lbl"><i class="fa-solid fa-file-medical"></i> Cert. Salud</span>
                                             <span class="health-badge ${certSalud.estado}">
                                                 <i class="fa-solid fa-circle-dot"></i> ${certSalud.estado === 'vigente' ? 'Vigente' : 'Por Vencer'}
                                             </span>
                                         </div>
-                                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                                            <span style="color: #94a3b8;"><i class="fa-solid fa-hand-holding-heart"></i> Manipulación:</span>
+                                        <div class="rrhh-info-row">
+                                            <span class="rrhh-info-lbl"><i class="fa-solid fa-hand-holding-heart"></i> Manipulación</span>
                                             <span class="health-badge ${manipAlim.estado}">
                                                 <i class="fa-solid fa-circle-check"></i> ${manipAlim.estado === 'vigente' ? 'Vigente (MPPS)' : 'Revisar'}
                                             </span>
                                         </div>
-                                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #334155; padding-top: 4px; margin-top: 2px;">
-                                            <span style="color: #94a3b8;">Sueldo Base:</span>
-                                            <strong style="color: #4ade80;">$${salarioVal.toFixed(2)}/mes (Bs. ${(salarioVal * tasaVal).toLocaleString('es-VE', { minimumFractionDigits: 2 })})</strong>
+                                        <div class="rrhh-salary-row">
+                                            <span class="rrhh-info-lbl"><i class="fa-solid fa-money-bill-wave"></i> Sueldo Base</span>
+                                            <div class="rrhh-salary-vals">
+                                                <strong>$${salarioVal.toFixed(2)}/mes</strong>
+                                                <small>Bs. ${(salarioVal * tasaVal).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</small>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- Botonera de Acción Estrictamente Horizontal -->
+                                <!-- Botonera Estructurada en 2 Filas (Cero Superposición, 100% Legible) -->
                                 <div class="rrhh-card-action-bar">
-                                    <button type="button" class="rrhh-action-btn btn-carnet" onclick="ViasaApp.verCarnetEmpleado('${emp.id}')" title="Ver Carnet y Código QR Oficial" style="background: rgba(75, 55, 28, 0.4); border-left: 2px solid #d97706;">
-                                        <i class="fa-solid fa-id-card-clip" style="color: #fbbf24;"></i> <span style="color: #fde68a;">Carnet QR</span>
+                                    <button type="button" class="rrhh-action-btn btn-carnet" onclick="ViasaApp.verCarnetEmpleado('${emp.id}')" title="Ver Carnet y Código QR Oficial">
+                                        <i class="fa-solid fa-id-card-clip"></i> <span>Carnet QR</span>
                                     </button>
                                     <button type="button" class="rrhh-action-btn btn-expediente" onclick="ViasaApp.abrirExpedienteEmpleado('${emp.id}')" title="Ver Hoja de Vida Completa">
                                         <i class="fa-solid fa-folder-open"></i> <span>Expediente</span>
@@ -28281,12 +29126,12 @@
             if (this.viasaVoiceActivo) {
                 if (overlay) overlay.classList.add('active');
                 if (voiceWidget) voiceWidget.classList.add('listening');
-                if (voiceStatus) voiceStatus.textContent = 'ESCUCHANDO...';
+                if (voiceStatus) voiceStatus.textContent = 'ESCUCHANDO COMANDOS...';
                 this.iniciarViasaVoice();
             } else {
                 if (overlay) overlay.classList.remove('active');
                 if (voiceWidget) voiceWidget.classList.remove('listening');
-                if (voiceStatus) voiceStatus.textContent = 'LISTO';
+                if (voiceStatus) voiceStatus.textContent = 'LISTO PARA COMANDOS';
                 this.detenerViasaVoice();
             }
         },
@@ -28325,7 +29170,7 @@
             const voiceWidget = document.getElementById('widget-viasa-voice');
             const voiceStatus = document.getElementById('widget-voice-status-text');
             if (voiceWidget) voiceWidget.classList.remove('listening');
-            if (voiceStatus) voiceStatus.textContent = 'LISTO';
+            if (voiceStatus) voiceStatus.textContent = 'LISTO PARA COMANDOS';
             if (this.speechRecognitionInstance) {
                 try {
                     this.speechRecognitionInstance.stop();
@@ -33418,6 +34263,10 @@
                         }
                     }
                 }
+            }
+
+            if (window.ViasaAlmacenEngine && typeof window.ViasaAlmacenEngine.registrarSalidaPorVenta === 'function') {
+                window.ViasaAlmacenEngine.registrarSalidaPorVenta(this.comandaActualMesaState.items || [], 'CAFETIN', mesa.nombre);
             }
 
             this.cerrarModalComandaMesa();

@@ -621,3 +621,29 @@ ALTER TABLE public.fiscal_guias_despacho ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Acceso lectura/escritura Fiscal Guias Despacho" ON public.fiscal_guias_despacho;
 CREATE POLICY "Acceso lectura/escritura Fiscal Guias Despacho"
     ON public.fiscal_guias_despacho FOR ALL USING (true) WITH CHECK (true);
+
+-- 15. Control Documental (NCU) Unificado dentro de CONTABILIDAD VIASA (v4.36.0)
+CREATE TABLE IF NOT EXISTS public.contabilidad_ncu_registros (
+    id TEXT PRIMARY KEY,
+    ncu_id TEXT DEFAULT '',
+    source_key TEXT DEFAULT '',
+    tipo_documento TEXT DEFAULT '',
+    rif_tercero TEXT DEFAULT '',
+    numero_documento TEXT DEFAULT '',
+    numero_control TEXT DEFAULT '',
+    fecha_emision TEXT DEFAULT '',
+    estado_documental TEXT DEFAULT 'PENDIENTE_SOPORTE',
+    comprobante_id TEXT DEFAULT '',
+    libro_ref TEXT DEFAULT '',
+    cashea_op_id TEXT DEFAULT '',
+    sku_ref TEXT DEFAULT '',
+    adjunto_ref TEXT DEFAULT '',
+    data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.contabilidad_ncu_registros ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Contabilidad NCU Registros" ON public.contabilidad_ncu_registros;
+CREATE POLICY "Acceso lectura/escritura Contabilidad NCU Registros"
+    ON public.contabilidad_ncu_registros FOR ALL USING (true) WITH CHECK (true);

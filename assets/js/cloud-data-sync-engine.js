@@ -58,7 +58,8 @@
         'contabilidad_bancos_extractos',
         'contabilidad_cierres_periodo',
         'contabilidad_inv_art177_movs',
-        'contabilidad_inv_art177_config'
+        'contabilidad_inv_art177_config',
+        'contabilidad_ncu_registros'
     ]);
 
     class ViasaCloudDataSyncEngine {
@@ -545,6 +546,9 @@
                 if (storeName.startsWith('contabilidad_inv_art177_') && window.ViasaContabilidadInventariosLegalEngine?.recargarDesdeStorage) {
                     window.ViasaContabilidadInventariosLegalEngine.recargarDesdeStorage().catch(() => {});
                 }
+                if (storeName === 'contabilidad_ncu_registros' && window.ViasaContabilidadNCUEngine?.recargarDesdeStorage) {
+                    window.ViasaContabilidadNCUEngine.recargarDesdeStorage().catch(() => {});
+                }
                 if (window.ViasaContabilidadViasaEngine && typeof window.ViasaContabilidadViasaEngine.recargarDesdeStorage === 'function') {
                     window.ViasaContabilidadViasaEngine.recargarDesdeStorage().catch(() => {});
                 }
@@ -722,6 +726,9 @@
                     }
                     if (storeName.startsWith('contabilidad_inv_art177_') && window.ViasaContabilidadInventariosLegalEngine?.recargarDesdeStorage) {
                         window.ViasaContabilidadInventariosLegalEngine.recargarDesdeStorage().catch(() => {});
+                    }
+                    if (storeName === 'contabilidad_ncu_registros' && window.ViasaContabilidadNCUEngine?.recargarDesdeStorage) {
+                        window.ViasaContabilidadNCUEngine.recargarDesdeStorage().catch(() => {});
                     }
                     if (window.ViasaContabilidadViasaEngine && typeof window.ViasaContabilidadViasaEngine.recargarDesdeStorage === 'function') {
                         window.ViasaContabilidadViasaEngine.recargarDesdeStorage({ renderIfActive: true }).catch(() => {});

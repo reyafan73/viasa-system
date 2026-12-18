@@ -1419,6 +1419,7 @@
             if (contabilizar) {
                 await this.contabilizarReporteZ(z.id);
             }
+            window.ViasaContabilidadNCUEngine?.upsertDesdeFiscal?.('REPORTE_Z', z);
             document.getElementById('cv-modal-reporte-z')?.remove();
             this._draftZ = null;
             window.ViasaContabilidadViasaEngine?.render?.();
@@ -1655,6 +1656,7 @@
                     lineas
                 });
             }
+            window.ViasaContabilidadNCUEngine?.upsertDesdeFiscal?.('COMPRA_IVA', c);
 
             document.getElementById('cv-modal-compra-iva')?.remove();
             this._draftCompra = null;
@@ -1930,6 +1932,7 @@
             }
 
             document.getElementById('cv-modal-ret-islr')?.remove();
+            window.ViasaContabilidadNCUEngine?.upsertDesdeFiscal?.('RET_ISLR', item);
             this._draftRet = null;
             window.ViasaContabilidadViasaEngine?.render?.();
             window.ViasaApp?.mostrarNotificacionToast?.(`✅ Retención ISLR #${item.numeroComprobante} registrada (${fmtBs(item.impuestoRetenidoBs)}).`, 'success');
@@ -2416,6 +2419,7 @@
             };
             this.guiasDespacho.unshift(g);
             await this._guardarCol(STORE_GUIAS, 'guias_despacho', this.guiasDespacho);
+            window.ViasaContabilidadNCUEngine?.upsertDesdeFiscal?.('GUIA', g);
             document.getElementById('cv-modal-guia-desp')?.remove();
             window.ViasaContabilidadViasaEngine?.render?.();
             window.ViasaApp?.mostrarNotificacionToast?.(`✅ Guía de Despacho ${g.numeroGuia} registrada.`, 'success');

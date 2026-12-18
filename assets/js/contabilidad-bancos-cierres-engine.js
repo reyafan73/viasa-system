@@ -38,7 +38,8 @@
         { id: 'parafiscales', label: 'Parafiscales y Pensiones 9%' },
         { id: 'conciliacion_bancaria', label: 'Conciliación Bancaria' },
         { id: 'libro_art_177', label: 'Libro Art. 177 LISLR (Inventarios)' },
-        { id: 'inventarios_balances', label: 'Inventarios y Balances (Art. 32/35 C.Co.)' }
+        { id: 'inventarios_balances', label: 'Inventarios y Balances (Art. 32/35 C.Co.)' },
+        { id: 'indice_ncu', label: 'Índice Control Documental (NCU)' }
     ];
 
     function round2(n) {
@@ -1092,11 +1093,13 @@
             const borrMes = compsMes.filter(c => c.estado === 'Borrador');
             const descuadradosMes = contabMes.filter(c => Math.abs(round2(c.totalDebeUSD) - round2(c.totalHaberUSD)) >= 0.01);
             const f30 = this._getFEng()?.calcularForma30Mes?.(pTarget);
+            const covNcu = window.ViasaContabilidadNCUEngine?.obtenerCoberturaPeriodo?.(pTarget) || { totalComprobantes: contabMes.length, conNcuVerificado: contabMes.length, sinNcuVerificado: 0, observadosEnMes: 0, coberturaPct: 100 };
             const bitacora = (cEng?.bitacora || []).slice(0, 20);
 
             const checks = [
                 { ok: descuadradosMes.length === 0, txt: `Comprobantes contabilizados cuadrados en ${pTarget} (${contabMes.length} asientos)` },
                 { ok: borrMes.length === 0, txt: borrMes.length === 0 ? 'Sin borradores pendientes en el mes' : `${borrMes.length} borrador(es) pendiente(s) en ${pTarget}` },
+                { ok: covNcu.sinNcuVerificado === 0, txt: covNcu.sinNcuVerificado === 0 ? `Cobertura Documental NCU al 100% (${covNcu.conNcuVerificado}/${covNcu.totalComprobantes} asientos)` : `Cobertura Documental (NCU) ${covNcu.coberturaPct.toFixed(0)}%: ${covNcu.sinNcuVerificado} asiento(s) sin NCU verificado${covNcu.observadosEnMes > 0 ? ` (${covNcu.observadosEnMes} observado(s))` : ''}` },
                 { ok: true, txt: 'Sincronización CASHEA VIASA y POS verificada (0 duplicados)' },
                 { ok: f30 ? (f30.debitoMesBs === 0 || !!cEng.comprobantes.find(c => c.sourceEventId === `FISCAL:CIERRE_IVA:${pTarget}`) || f30.estatus !== 'Borrador') : true, txt: 'Pre-liquidación IVA Forma 30 revisada' }
             ];
@@ -1118,6 +1121,12 @@
                         <div class="cv-alerts-box" style="margin-bottom:14px;">
                             ${checks.map(ch => `<div class="cv-alert-row ${ch.ok ? 'ok' : 'amber'}"><i class="fa-solid ${ch.ok ? 'fa-circle-check' : 'fa-triangle-exclamation'}"></i><span>${esc(ch.txt)}</span></div>`).join('')}
                         </div>
+                        ${!esCerrado && covNcu.sinNcuVerificado > 0 ? `
+                            <div style="margin-bottom:10px;">
+                                <label class="cv-lbl">Motivo autorización Master Senior (Cobertura NCU parcial — se registra en bitácora)</label>
+                                <input type="text" id="cv-cierre-ncu-motivo" class="cv-input" style="width:100%;" placeholder="Ej: Soportes físicos en archivo pendiente de digitalización">
+                            </div>
+                        ` : ''}
                         <div class="cv-panel-actions">
                             ${!esCerrado
                                 ? `<button type="button" class="cv-btn-primary" id="cv-btn-cerrar-mes" onclick="ViasaContabilidadBancosCierresEngine.cerrarPeriodoMensual('${esc(pTarget)}')"><i class="fa-solid fa-lock"></i> Cerrar y Bloquear Período Mensual</button>`
@@ -1172,6 +1181,12 @@
                 window.ViasaApp?.mostrarNotificacionToast?.(`No se puede cerrar ${periodo}: existen ${descuadrados.length} comprobante(s) descuadrado(s).`, 'danger');
                 return { ok: false };
             }
+            const covNcu = window.ViasaContabilidadNCUEngine?.obtenerCoberturaPeriodo?.(periodo) || { sinNcuVerificado: 0, coberturaPct: 100 };
+            const motivoInput = String(document.getElementById('cv-cierre-ncu-motivo')?.value || '').trim();
+            if (covNcu.sinNcuVerificado > 0 && !this.esUsuarioMasterSenior()) {
+                window.ViasaApp?.mostrarNotificacionToast?.(`⚠ Existen ${covNcu.sinNcuVerificado} asiento(s) sin NCU verificado. Solo MASTER SENIOR puede autorizar el cierre con cobertura parcial.`, 'warning');
+                return { ok: false };
+            }
             const er = this.calcularEstadoResultados({ desde: `${periodo}-01`, hasta: `${periodo}-31` });
             const idx = this.cierres.findIndex(c => c.tipo === 'mensual' && c.periodo === periodo);
             const rec = {
@@ -1182,11 +1197,13 @@
                 fechaCierreISO: new Date().toISOString(),
                 snapshotResultadoUSD: er.actual.utilNetaUSD,
                 snapshotResultadoBs: er.actual.utilNetaBs,
-                asientosCount: compsMes.length
+                asientosCount: compsMes.length,
+                coberturaNcuPct: covNcu.coberturaPct,
+                motivoCoberturaParcial: covNcu.sinNcuVerificado > 0 ? (motivoInput || 'Autorización directa MASTER SENIOR') : ''
             };
             if (idx >= 0) this.cierres[idx] = rec; else this.cierres.push(rec);
             await this._guardarCol(STORE_CIERRES, 'cierres', this.cierres);
-            await cEng.registrarBitacora('CIERRE_MENSUAL', 'Periodo', periodo, `Período ${periodo} cerrado y bloqueado (${compsMes.length} asientos)`);
+            await cEng.registrarBitacora('CIERRE_MENSUAL', 'Periodo', periodo, `Período ${periodo} cerrado y bloqueado (${compsMes.length} asientos • Cobertura NCU: ${covNcu.coberturaPct}%${rec.motivoCoberturaParcial ? ' • Aut: ' + rec.motivoCoberturaParcial : ''})`);
             cEng.render();
             window.ViasaApp?.mostrarNotificacionToast?.(`🔒 Período ${periodo} cerrado y bloqueado correctamente.`, 'success');
             return { ok: true, rec };
@@ -1571,6 +1588,10 @@
             if (f4 && this.paqueteSeleccion.has('inventarios_balances')) {
                 sheets['Inventarios_y_Balances'] = f4.generarFilasInventariosBalancesSheet(m);
             }
+            const fNcu = window.ViasaContabilidadNCUEngine;
+            if (fNcu && this.paqueteSeleccion.has('indice_ncu')) {
+                sheets['Indice_Control_NCU'] = fNcu.generarFilasIndiceNCUSheet();
+            }
             return { sheets, sheetNames: Object.keys(sheets) };
         },
 
@@ -1656,6 +1677,14 @@
                             <table><thead><tr><th>Detalle de Rubros Valorados</th><th class="num">Bolívares (Bs.)</th><th class="num">Ref. USD</th></tr></thead><tbody>
                                 ${ib.inventariosDetalle.map(i => `<tr><td>${esc(i.categoria)}</td><td class="num">${fmtBs(i.bs)}</td><td class="num">${fmtUSD(i.usd)}</td></tr>`).join('')}
                                 <tr><td><strong>TOTAL INVENTARIO FINAL VALORADO (ART. 177)</strong></td><td class="num"><strong>${fmtBs(ib.inventarioTotalBs)}</strong></td><td class="num"><strong>${fmtUSD(ib.inventarioTotalUSD)}</strong></td></tr>
+                            </tbody></table>`;
+                    })() : ''}
+                    ${this.paqueteSeleccion.has('indice_ncu') && window.ViasaContabilidadNCUEngine ? (() => {
+                        const ncuS = window.ViasaContabilidadNCUEngine.obtenerResumenDashboard();
+                        const topDocs = (window.ViasaContabilidadNCUEngine.registros || []).slice(0, 40);
+                        return `<h3>Índice de Control Documental (NCU) — Total: ${ncuS.total} • Verificados: ${ncuS.verificados} (${ncuS.coberturaPct}%)</h3>
+                            <table><thead><tr><th>NCU</th><th>Tipo</th><th>Fecha</th><th>Tercero</th><th>Doc / Control</th><th class="num">Monto Bs.</th><th>Comprobante</th><th>Estado</th></tr></thead><tbody>
+                                ${topDocs.map(r => `<tr><td>${esc(r.ncu_id)}</td><td>${esc(r.tipo_documento)}</td><td>${fmtFechaVE(r.fecha_emision)}</td><td>${esc(r.nombre_tercero)}</td><td>${esc(r.numero_documento)}</td><td class="num">${fmtBs(r.monto_bs)}</td><td>${esc(r.comprobante_numero || '—')}</td><td>${esc(r.estado_documental)}</td></tr>`).join('')}
                             </tbody></table>`;
                     })() : ''}
                     <div class="signs">

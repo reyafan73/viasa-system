@@ -242,6 +242,9 @@
             if (window.ViasaContabilidadSyncBridge && typeof window.ViasaContabilidadSyncBridge.init === 'function') {
                 await window.ViasaContabilidadSyncBridge.init();
             }
+            if (window.ViasaContabilidadNCUEngine && typeof window.ViasaContabilidadNCUEngine.init === 'function') {
+                await window.ViasaContabilidadNCUEngine.init();
+            }
         },
 
         async cargarDesdeStorage() {
@@ -296,6 +299,9 @@
             }
             if (window.ViasaContabilidadInventariosLegalEngine && typeof window.ViasaContabilidadInventariosLegalEngine.cargarDesdeStorage === 'function') {
                 await window.ViasaContabilidadInventariosLegalEngine.cargarDesdeStorage();
+            }
+            if (window.ViasaContabilidadNCUEngine && typeof window.ViasaContabilidadNCUEngine.cargarDesdeStorage === 'function') {
+                await window.ViasaContabilidadNCUEngine.cargarDesdeStorage();
             }
             if (renderIfActive && window.ViasaApp?.currentView === 'contabilidad') {
                 this.render();
@@ -408,6 +414,9 @@
             else this.comprobantes.unshift(comp);
             await this.persistirComprobantes();
             await this.registrarBitacora(existingIdx >= 0 ? 'ACTUALIZAR_FISCAL' : 'ASIENTO_FISCAL', 'Comprobante', comp.numero, comp.descripcion);
+            if (window.ViasaContabilidadNCUEngine?.upsertDesdeComprobante) {
+                window.ViasaContabilidadNCUEngine.upsertDesdeComprobante(comp);
+            }
             if (window.ViasaApp?.currentView === 'contabilidad') this.render();
             return comp;
         },
@@ -906,6 +915,9 @@
             if (window.ViasaContabilidadInventariosLegalEngine?.cargarDesdeStorage) {
                 await window.ViasaContabilidadInventariosLegalEngine.cargarDesdeStorage();
             }
+            if (window.ViasaContabilidadNCUEngine?.sincronizarDesdeModulos) {
+                await window.ViasaContabilidadNCUEngine.sincronizarDesdeModulos({ persist: true, silent: true });
+            }
             this.render();
             window.ViasaApp?.mostrarNotificacionToast?.(
                 `🔄 Sincronización contable completada: ${nuevos} nuevo(s) asiento(s) generado(s) • 0 duplicados.`,
@@ -927,6 +939,8 @@
 
             const m = this.calcularMetricasDashboard();
 
+            const ncuRes = window.ViasaContabilidadNCUEngine?.obtenerResumenDashboard?.() || { total: 0, verificados: 0, pendientes: 0, observados: 0, anulados: 0, coberturaPct: 100 };
+
             const tabs = [
                 { id: 'dashboard', icon: 'fa-chart-line', label: 'Dashboard' },
                 { id: 'comprobantes', icon: 'fa-file-invoice', label: 'Comprobantes', badge: m.submodulos.borradoresCount > 0 ? m.submodulos.borradoresCount : null },
@@ -934,7 +948,8 @@
                 { id: 'libros_iva', icon: 'fa-book-open', label: 'Libros IVA' },
                 { id: 'islr_seniat', icon: 'fa-landmark', label: 'ISLR / SENIAT' },
                 { id: 'estados_financieros', icon: 'fa-scale-balanced', label: 'Estados Financieros' },
-                { id: 'bancos_cierres', icon: 'fa-building-columns', label: 'Bancos y Cierres' }
+                { id: 'bancos_cierres', icon: 'fa-building-columns', label: 'Bancos y Cierres' },
+                { id: 'ncu', icon: 'fa-folder-open', label: 'Control Documental (NCU)', badge: (ncuRes.observados + ncuRes.pendientes) > 0 ? (ncuRes.observados + ncuRes.pendientes) : null }
             ];
 
             let tabHtml = '';
@@ -945,6 +960,7 @@
             else if (this.activeTab === 'islr_seniat') tabHtml = this.renderTabISLR(m);
             else if (this.activeTab === 'estados_financieros') tabHtml = this.renderTabEstadosFinancieros(m);
             else if (this.activeTab === 'bancos_cierres') tabHtml = this.renderTabBancosCierres(m);
+            else if (this.activeTab === 'ncu') tabHtml = this.renderTabNCU(m);
 
             const fiscCfg = window.ViasaContabilidadFiscalEngine?.empresaConfig || EMPRESA_INFO;
 
@@ -1125,6 +1141,15 @@
                     icon: 'fa-file-circle-exclamation',
                     text: `Talonario de contingencia SNAT/2026/00093 con ${fis.contingencia.disponibles} formato(s) disponible(s)`,
                     action: `ViasaContabilidadViasaEngine.irAConfigFiscal()`
+                });
+            }
+            const ncuSummary = window.ViasaContabilidadNCUEngine?.obtenerResumenDashboard?.() || { total: 0, verificados: 0, pendientes: 0, observados: 0, anulados: 0, coberturaPct: 100 };
+            if (ncuSummary.observados > 0) {
+                alertas.push({
+                    cls: 'red',
+                    icon: 'fa-folder-open',
+                    text: `${ncuSummary.observados} documento(s) NCU OBSERVADO(s) requieren revisión o reverso contable`,
+                    action: `ViasaContabilidadViasaEngine.irANcuConFiltro('OBSERVADO')`
                 });
             }
 
@@ -1367,6 +1392,19 @@
                         <div class="cv-sub-num">${fmtUSD(sub.prodPropiaUSD)} <small>vs. ${fmtUSD(sub.reventaUSD)}</small></div>
                         <div class="cv-sub-detail">Ver Estado Resultados • Balance General • Flujo Efectivo</div>
                     </div>
+
+                    <div class="cv-sub-card cv-sub-card-ncu" id="cv-dash-ncu-card" onclick="ViasaContabilidadViasaEngine.irANcuConFiltro('TODOS')">
+                        <div class="cv-sub-head">
+                            <span>Control Documental (NCU)</span>
+                            <span class="cv-kpi-badge ${ncuSummary.observados > 0 ? 'err' : (ncuSummary.pendientes > 0 ? 'warn' : 'ok')}">${ncuSummary.coberturaPct.toFixed(0)}% verif.</span>
+                        </div>
+                        <div class="cv-sub-num">${ncuSummary.total} <small>NCU totales</small></div>
+                        <div class="cv-ncu-mini-pills">
+                            <button type="button" class="cv-kpi-badge ok" onclick="event.stopPropagation(); ViasaContabilidadViasaEngine.irANcuConFiltro('VERIFICADO')">✓ ${ncuSummary.verificados} Verif.</button>
+                            <button type="button" class="cv-kpi-badge warn" onclick="event.stopPropagation(); ViasaContabilidadViasaEngine.irANcuConFiltro('PENDIENTE_SOPORTE')">⏳ ${ncuSummary.pendientes} Pend.</button>
+                            <button type="button" class="cv-kpi-badge err" onclick="event.stopPropagation(); ViasaContabilidadViasaEngine.irANcuConFiltro('OBSERVADO')">⚠ ${ncuSummary.observados} Obs.</button>
+                        </div>
+                    </div>
                 </section>
 
                 <section class="cv-charts-grid">
@@ -1561,8 +1599,10 @@
                                 ` : list.map(c => {
                                     const cuadrado = Math.abs(round2(c.totalDebeUSD) - round2(c.totalHaberUSD)) < 0.01;
                                     const stClass = c.estado === 'Contabilizado' ? 'ok' : (c.estado === 'Borrador' ? 'warn' : 'err');
+                                    const ncuLink = window.ViasaContabilidadNCUEngine?.obtenerNCUPorComprobante?.(c) || null;
+                                    const ncuObs = ncuLink && (ncuLink.estado_documental === 'OBSERVADO' || ncuLink.estado_documental === 'ANULADO_REVERSADO');
                                     return `
-                                        <tr data-comp-id="${esc(c.id)}" data-source-event="${esc(c.sourceEventId || '')}">
+                                        <tr data-comp-id="${esc(c.id)}" data-source-event="${esc(c.sourceEventId || '')}" class="${ncuObs ? 'cv-row-warn' : ''}">
                                             <td><strong>${esc(c.numero)}</strong></td>
                                             <td>${fmtFechaVE(c.fecha)}</td>
                                             <td><span class="cv-pill-neutral">${esc(c.tipo)}</span></td>
@@ -1570,6 +1610,8 @@
                                             <td>
                                                 <div class="cv-desc-main">${esc(c.descripcion || 'Sin descripción')}</div>
                                                 ${c.referencia ? `<small class="cv-desc-ref">Ref: ${esc(c.referencia)}</small>` : ''}
+                                                ${ncuLink ? `<div><button type="button" class="cv-ncu-link-btn" onclick="ViasaContabilidadViasaEngine.irANcuConFiltro('TODOS', '${esc(ncuLink.ncu_id)}')"><i class="fa-solid fa-folder-open"></i> ${esc(ncuLink.ncu_id)} (${esc(ncuLink.estado_documental)})</button></div>` : ''}
+                                                ${ncuObs ? `<div class="cv-ncu-comp-alert">⚠ NCU ${esc(ncuLink.ncu_id)} ${esc(ncuLink.estado_documental)}: se sugiere reverso o ajuste contable</div>` : ''}
                                             </td>
                                             <td class="num">${fmtNum(c.tasaBCV || this.getTasaBCV())}</td>
                                             <td class="num">${this.fmtValor(c.totalDebeUSD, c.totalDebeBs)}</td>
@@ -1583,7 +1625,7 @@
                                                     <i class="fa-solid ${c.estado === 'Contabilizado' ? 'fa-eye' : 'fa-pen'}"></i>
                                                 </button>
                                                 ${c.estado === 'Contabilizado' && !String(c.sourceEventId || '').includes(':REVERSO:') ? `
-                                                    <button type="button" class="cv-icon-btn warn" title="Generar Asiento de Reverso" onclick="ViasaContabilidadViasaEngine.reversarComprobante('${esc(c.id)}')">
+                                                    <button type="button" class="cv-icon-btn ${ncuObs ? 'err' : 'warn'}" title="${ncuObs ? 'Sugerido por NCU Observado/Anulado: Generar Asiento de Reverso' : 'Generar Asiento de Reverso'}" onclick="ViasaContabilidadViasaEngine.reversarComprobante('${esc(c.id)}')">
                                                         <i class="fa-solid fa-rotate-left"></i>
                                                     </button>
                                                 ` : ''}
@@ -1962,6 +2004,9 @@
 
             await this.persistirComprobantes();
             await this.registrarBitacora(estadoDestino === 'Contabilizado' ? 'CONTABILIZAR' : 'BORRADOR', 'Comprobante', c.numero, `${c.descripcion || c.tipo} (${fmtUSD(c.totalDebeUSD)})`);
+            if (estadoDestino === 'Contabilizado' && window.ViasaContabilidadNCUEngine?.upsertDesdeComprobante) {
+                window.ViasaContabilidadNCUEngine.upsertDesdeComprobante(c);
+            }
 
             this.cerrarModalComprobante();
             this.render();
@@ -2657,6 +2702,22 @@
             await this.persistirConfig();
             this.render();
             window.ViasaApp?.mostrarNotificacionToast?.('✅ Parámetros fiscales guardados y recalculados.', 'success');
+        },
+
+        irANcuConFiltro(estado = 'TODOS', texto = '') {
+            this.activeTab = 'ncu';
+            if (window.ViasaContabilidadNCUEngine) {
+                window.ViasaContabilidadNCUEngine.filtros.estado = estado || 'TODOS';
+                window.ViasaContabilidadNCUEngine.filtros.texto = texto || '';
+            }
+            this.render();
+        },
+
+        renderTabNCU(m) {
+            if (window.ViasaContabilidadNCUEngine && typeof window.ViasaContabilidadNCUEngine.renderTabNCU === 'function') {
+                return window.ViasaContabilidadNCUEngine.renderTabNCU(m);
+            }
+            return `<div class="cv-panel-card"><div class="cv-empty-box">Cargando Motor de Control Documental (NCU)...</div></div>`;
         },
 
         renderTabBancosCierres(m) {
