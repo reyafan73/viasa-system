@@ -205,11 +205,6 @@
                         <i class="fa-solid fa-gauge-high"></i>
                         <span>Panel Principal</span>
                     </div>
-                    <div class="nav-item" data-view="kpi-financiero" id="nav-item-kpi-financiero" style="border-left: 2px solid #10b981; background: rgba(16, 185, 129, 0.08);">
-                        <i class="fa-solid fa-table-columns" style="color: #34d399;"></i>
-                        <span style="color: #d1fae5; font-weight: 800;">📊 Tablas KPI Mensuales</span>
-                        <span class="badge-kpi-live" id="badge-kpi-neto-hoy" style="margin-left: auto; background: #10b981; color: #052e16 !important; font-size: 0.63rem; padding: 2px 7px; border-radius: 10px; font-weight: 900; text-shadow: none;" title="Balance Neto Hoy">$0</span>
-                    </div>
                     <div class="nav-item" data-view="agenda-operaciones" id="nav-item-agenda-operaciones" style="border-left: 2px solid #f59e0b; background: rgba(245, 158, 11, 0.08);">
                         <i class="fa-solid fa-calendar-days" style="color: #f59e0b;"></i>
                         <span style="color: #fde68a; font-weight: 800;">Agenda Viasa</span>
@@ -403,11 +398,6 @@
             <!-- VISTA: CASHEA VIASA (CENTRO FINANCIERO, FISCAL Y CONCILIACIÓN) -->
             <section class="view-container" id="view-cashea-viasa">
                 <div id="cashea-viasa-root"></div>
-            </section>
-
-            <!-- VISTA: CENTRO KPI FINANCIERO (INGRESOS, EGRESOS Y BALANCE MENSUAL) -->
-            <section class="view-container" id="view-kpi-financiero">
-                <div id="kpi-financiero-root"></div>
             </section>
 
             <!-- VISTA: GESTIÓN DE GUARDIAS, CAMPO Y VANGUARDIA OPERATIVA -->
@@ -658,7 +648,7 @@
                         <!-- FILA 1: 4 INDICADORES OPERATIVOS Y FINANCIEROS PRINCIPALES -->
                         <div class="kpi-grid dash-kpi-row-primary">
                             <!-- Tarjeta 1: Ingresos y Ventas del Día (Tríada Financiera KPI -> Pestaña 1) -->
-                            <div class="kpi-card dash-exec-kpi-card dash-kpi-triad-ing" onclick="ViasaKpiFinancieroEngine.abrirEnTab('tab1_ingresos')" title="Abrir Centro KPI Financiero — 1. Tabla KPI Ingresos y Ventas">
+                            <div class="kpi-card dash-exec-kpi-card dash-kpi-triad-ing" onclick="ViasaContabilidadMetasKpiEngine.abrir()" title="Abrir CONTABILIDAD VIASA — Metas y KPIs">
                                 <div class="kpi-icon-box gold">
                                     <i class="fa-solid fa-hand-holding-dollar"></i>
                                 </div>
@@ -666,7 +656,7 @@
                                     <div class="kpi-info-lbl">💰 Ingresos y Ventas del Día</div>
                                     <div class="kpi-info-val" id="kpi-ventas-usd">$0.00</div>
                                     <div class="dash-kpi-sub" id="kpi-ventas-bs-sub">Bs. 0,00 • 0 ingresos hoy</div>
-                                    <div class="dash-kpi-cta-link">Ver Tabla KPI &rarr;</div>
+                                    <div class="dash-kpi-cta-link">Ver Metas y KPIs &rarr;</div>
                                 </div>
                             </div>
 
@@ -699,7 +689,7 @@
                             </div>
 
                             <!-- Tarjeta 4: Egresos y Gastos del Día (Tríada Financiera KPI -> Pestaña 2) -->
-                            <div class="kpi-card dash-exec-kpi-card kpi-card-egresos dash-kpi-triad-egr" onclick="ViasaKpiFinancieroEngine.abrirEnTab('tab2_egresos')" title="Abrir Centro KPI Financiero — 2. Tabla KPI Egresos y Gastos">
+                            <div class="kpi-card dash-exec-kpi-card kpi-card-egresos dash-kpi-triad-egr" onclick="ViasaContabilidadMetasKpiEngine.abrir()" title="Abrir CONTABILIDAD VIASA — Metas y KPIs">
                                 <div class="kpi-icon-box red">
                                     <i class="fa-solid fa-arrow-trend-down"></i>
                                 </div>
@@ -709,7 +699,7 @@
                                     <div class="dash-kpi-sub">
                                         <span id="kpi-gastos-bs">Bs. 0,00</span> &bull; <span id="kpi-gastos-count">0 gastos hoy</span>
                                     </div>
-                                    <div class="dash-kpi-cta-link red">Ver Tabla KPI &rarr;</div>
+                                    <div class="dash-kpi-cta-link red">Ver Metas y KPIs &rarr;</div>
                                 </div>
                             </div>
                         </div>
@@ -756,7 +746,7 @@
 
                             <!-- Tarjeta 7: Balance Neto del Día (Quedó en Caja) + Radar Stock/Turno -->
                             <div class="kpi-card dash-intel-card dash-balance-radar-card">
-                                <div class="dash-balance-half" onclick="ViasaKpiFinancieroEngine.abrirEnTab('tab3_confrontacion')" title="Abrir Centro KPI Financiero — 3. Confrontación Diaria y Archivo Mensual">
+                                <div class="dash-balance-half" onclick="ViasaContabilidadMetasKpiEngine.abrir()" title="Abrir CONTABILIDAD VIASA — Metas y KPIs">
                                     <div class="dash-intel-header">
                                         <span class="dash-intel-title"><i class="fa-solid fa-scale-balanced" style="color: #78350F;"></i> ⚖️ BALANCE NETO DEL DÍA</span>
                                         <span class="dash-balance-tag superavit" id="kpi-balance-estado-tag">+SUPERÁVIT NETO</span>
@@ -767,7 +757,7 @@
                                     </div>
                                     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:2px;">
                                         <span id="kpi-balance-margen-pct" style="font-size:10.5px; font-weight:800; color:#5C4D44;">Margen: 0.0%</span>
-                                        <span class="dash-kpi-cta-link">Ver Tabla KPI &rarr;</span>
+                                        <span class="dash-kpi-cta-link">Ver Metas y KPIs &rarr;</span>
                                     </div>
                                 </div>
                                 <div class="dash-radar-divider"></div>
@@ -8622,8 +8612,7 @@
     <script src="assets/js/carnets-personal-engine.js?v=4.23.0"></script>
     <script src="assets/js/agenda-operaciones-engine.js?v=4.23.0"></script>
     <script src="assets/js/cashea-viasa-engine.js?v=4.23.0"></script>
-    <script src="assets/js/kpi-financiero-engine.js?v=4.34.1"></script>
-    <script src="assets/js/casillero-auditado-engine.js?v=4.23.0"></script>
+        <script src="assets/js/casillero-auditado-engine.js?v=4.23.0"></script>
     <script src="assets/js/casillero-respaldo-engine.js?v=4.23.0"></script>
     <script src="assets/js/cloud-data-sync-engine.js?v=4.36.0"></script>
     <script src="assets/js/contabilidad-fiscal-engine.js?v=4.36.0"></script>
@@ -8631,6 +8620,7 @@
     <script src="assets/js/contabilidad-ncu-engine.js?v=4.36.0"></script>
     <script src="assets/js/contabilidad-bancos-cierres-engine.js?v=4.36.0"></script>
     <script src="assets/js/contabilidad-viasa-engine.js?v=4.36.0"></script>
+    <script src="assets/js/contabilidad-metas-kpi-engine.js?v=4.37.0"></script>
     <script src="assets/js/contabilidad-sync-bridge.js?v=4.35.0"></script>
     <script src="assets/js/cloud-ota-updater-engine.js?v=4.23.0"></script>
     <script src="assets/js/viasa-store-crud-engine.js?v=4.23.0"></script>

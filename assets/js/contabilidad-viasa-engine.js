@@ -245,6 +245,9 @@
             if (window.ViasaContabilidadNCUEngine && typeof window.ViasaContabilidadNCUEngine.init === 'function') {
                 await window.ViasaContabilidadNCUEngine.init();
             }
+            if (window.ViasaContabilidadMetasKpiEngine && typeof window.ViasaContabilidadMetasKpiEngine.init === 'function') {
+                await window.ViasaContabilidadMetasKpiEngine.init();
+            }
         },
 
         async cargarDesdeStorage() {
@@ -302,6 +305,9 @@
             }
             if (window.ViasaContabilidadNCUEngine && typeof window.ViasaContabilidadNCUEngine.cargarDesdeStorage === 'function') {
                 await window.ViasaContabilidadNCUEngine.cargarDesdeStorage();
+            }
+            if (window.ViasaContabilidadMetasKpiEngine && typeof window.ViasaContabilidadMetasKpiEngine.recargarDesdeStorage === 'function') {
+                await window.ViasaContabilidadMetasKpiEngine.recargarDesdeStorage();
             }
             if (renderIfActive && window.ViasaApp?.currentView === 'contabilidad') {
                 this.render();
@@ -579,8 +585,10 @@
             return saldos;
         },
 
-        calcularMetricasDashboard() {
-            const rango = this.getRangoFechas();
+        // rangoOverride permite que otras pestañas (p. ej. Metas y KPIs) consulten un mes
+        // específico sin recalcular cifras por su cuenta: la fuente sigue siendo este motor.
+        calcularMetricasDashboard(rangoOverride = null) {
+            const rango = rangoOverride || this.getRangoFechas();
             const tasaBCV = this.getTasaBCV();
 
             const compTodos = Array.isArray(this.comprobantes) ? this.comprobantes : [];
@@ -746,7 +754,8 @@
                 }
                 bucket.netoUSD = round2(bucket.ingresosUSD - bucket.egresosUSD);
             }
-            const serieDiaria = Array.from(serieMap.values()).sort((a, b) => a.fecha.localeCompare(b.fecha)).slice(-10);
+            const serieDiariaCompleta = Array.from(serieMap.values()).sort((a, b) => a.fecha.localeCompare(b.fecha));
+            const serieDiaria = serieDiariaCompleta.slice(-10);
 
             // 7. Flujo por método de pago
             const flujoMetodos = [
@@ -842,6 +851,7 @@
                 saldosPeriodo,
                 saldosAcumulados,
                 serieDiaria,
+                serieDiariaCompleta,
                 flujoMetodos
             };
         },
@@ -849,8 +859,11 @@
         // ======================================================================
         // CAMBIO DE PESTAÑAS Y FILTROS
         // ======================================================================
+        // Identificadores legados de "Tablas KPI Mensuales" que ahora se resuelven a Metas y KPIs
+        ALIAS_TABS_KPI_LEGADO: ['kpi-financiero', 'kpi', 'tablas-kpi', 'metas-kpis', 'metas_kpi', 'metas', 'tab1_ingresos', 'tab2_egresos', 'tab3_confrontacion'],
+
         cambiarTab(tabId) {
-            this.activeTab = tabId;
+            this.activeTab = this.ALIAS_TABS_KPI_LEGADO.includes(tabId) ? 'metas_kpis' : tabId;
             this.render();
         },
 
@@ -943,6 +956,7 @@
 
             const tabs = [
                 { id: 'dashboard', icon: 'fa-chart-line', label: 'Dashboard' },
+                { id: 'metas_kpis', icon: 'fa-bullseye', label: 'Metas y KPIs' },
                 { id: 'comprobantes', icon: 'fa-file-invoice', label: 'Comprobantes', badge: m.submodulos.borradoresCount > 0 ? m.submodulos.borradoresCount : null },
                 { id: 'plan_cuentas', icon: 'fa-sitemap', label: 'Plan de Cuentas' },
                 { id: 'libros_iva', icon: 'fa-book-open', label: 'Libros IVA' },
@@ -961,6 +975,7 @@
             else if (this.activeTab === 'estados_financieros') tabHtml = this.renderTabEstadosFinancieros(m);
             else if (this.activeTab === 'bancos_cierres') tabHtml = this.renderTabBancosCierres(m);
             else if (this.activeTab === 'ncu') tabHtml = this.renderTabNCU(m);
+            else if (this.activeTab === 'metas_kpis') tabHtml = this.renderTabMetasKpis(m);
 
             const fiscCfg = window.ViasaContabilidadFiscalEngine?.empresaConfig || EMPRESA_INFO;
 
@@ -2711,6 +2726,13 @@
                 window.ViasaContabilidadNCUEngine.filtros.texto = texto || '';
             }
             this.render();
+        },
+
+        renderTabMetasKpis(m) {
+            if (window.ViasaContabilidadMetasKpiEngine && typeof window.ViasaContabilidadMetasKpiEngine.renderTab === 'function') {
+                return window.ViasaContabilidadMetasKpiEngine.renderTab(m);
+            }
+            return `<div class="cv-panel-card"><div class="cv-empty-box">Cargando Metas y KPIs...</div></div>`;
         },
 
         renderTabNCU(m) {

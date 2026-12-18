@@ -646,9 +646,13 @@
             // Soporte para Shortcuts del Manifiesto PWA (?view=pos, ?view=inventario, etc.)
             try {
                 const params = new URLSearchParams(window.location.search);
-                const targetShortcutView = params.get('view');
+                const targetShortcutView = params.get('view') || this.resolverVistaDesdeHash();
                 if (targetShortcutView && window.ViasaAuth.getCurrentUser()) {
                     setTimeout(() => this.switchView(targetShortcutView), 400);
+                }
+                if (!this._hashListenerKpi) {
+                    this._hashListenerKpi = true;
+                    window.addEventListener('hashchange', () => { try { this.aplicarRutaDesdeHash(); } catch (_) {} });
                 }
             } catch (e) {}
         },
@@ -1195,7 +1199,7 @@
                 }
 
                 this.aplicarPermisosUsuario(activeUser);
-                this.switchView('dashboard');
+                this.switchView(this.resolverVistaDesdeHash() || 'dashboard');
             } catch (errAuth) {
                 console.error('[finalizarIntroVideo] Error durante apertura del dashboard:', errAuth);
                 this.forzarAperturaDashboard();
@@ -1531,7 +1535,7 @@
                 };
 
                 this.aplicarPermisosUsuario(activeUser);
-                this.switchView('dashboard');
+                this.switchView(this.resolverVistaDesdeHash() || 'dashboard');
 
                 if (window.ViasaAudio) window.ViasaAudio.playCashChime();
                 this.mostrarNotificacionToast(`👋 Bienvenido al sistema, ${activeUser.nombreCompleto}`, 'success');
@@ -2163,11 +2167,6 @@
                         ? `${guardiasActivas} activos • Turno ${turnoLabel}`
                         : `Turno ${turnoLabel} operativo`;
                 }
-                // Sincronizar Tríada Financiera KPI Consolidada (Ingresos, Egresos y Balance Neto)
-                if (window.ViasaKpiFinancieroEngine && typeof window.ViasaKpiFinancieroEngine.actualizarTriadaDashboard === 'function') {
-                    window.ViasaKpiFinancieroEngine.init();
-                    await window.ViasaKpiFinancieroEngine.actualizarTriadaDashboard();
-                }
             } catch (errExec) {
                 console.warn('[actualizarPanelEjecutivoTiempoReal] Error no bloqueante:', errExec);
             }
@@ -2331,14 +2330,6 @@
                     roles: ['admin', 'caja']
                 },
                 {
-                    id: 'kpi-financiero',
-                    title: 'Tablas KPI Mensuales',
-                    desc: 'Ingresos, egresos deductivos y confrontación diaria día 01 al 31 con archivo histórico por meses.',
-                    icon: 'fa-table-columns',
-                    color: '#10b981',
-                    roles: ['admin', 'caja']
-                },
-                {
                     id: 'produccion',
                     title: 'Fórmulas y Horneado',
                     desc: 'Cálculo de rendimiento por saco de harina y porcentaje panadero.',
@@ -2380,8 +2371,8 @@
                 },
                 {
                     id: 'contabilidad',
-                    title: 'Contabilidad y SENIAT',
-                    desc: 'Libros de compra/venta, asientos contables automáticos, P&L y conciliación bancaria.',
+                    title: 'CONTABILIDAD VIASA',
+                    desc: 'Libros de compra/venta, asientos automáticos, estados financieros, conciliación bancaria y Metas y KPIs mensuales.',
                     icon: 'fa-book-bookmark',
                     color: '#3b82f6',
                     roles: ['admin']
@@ -3042,6 +3033,44 @@
             });
         },
 
+        // Identificadores históricos del módulo "Tablas KPI Mensuales" (retirado del menú lateral).
+        ALIAS_RUTAS_KPI_LEGADAS: [
+            'kpi-financiero', 'kpi', 'kpis', 'kpi-mensual', 'kpi-mensuales', 'tablas-kpi', 'tablas-kpi-mensuales',
+            'tablas_kpi_mensuales', 'centro-kpi', 'centro-kpi-financiero', 'metas-kpis', 'metas-kpi', 'metas_kpis', 'metas'
+        ],
+
+        esRutaKpiLegada(valor) {
+            const v = String(valor || '').trim().toLowerCase().replace(/^#\/?/, '');
+            return this.ALIAS_RUTAS_KPI_LEGADAS.includes(v);
+        },
+
+        // Interpreta location.hash: #kpi-financiero, #/tablas-kpi-mensuales, #contabilidad/metas-kpis, #pos ...
+        resolverVistaDesdeHash() {
+            try {
+                const raw = decodeURIComponent(String(window.location.hash || '')).replace(/^#\/?/, '').trim().toLowerCase();
+                if (!raw) return '';
+                const [vista, sub] = raw.split(/[\/?&]/);
+                if (vista === 'contabilidad' && this.esRutaKpiLegada(sub)) return 'metas-kpis';
+                if (this.esRutaKpiLegada(vista)) return 'metas-kpis';
+                const existe = document.getElementById(`view-${vista}`);
+                return existe ? vista : '';
+            } catch (_) {
+                return '';
+            }
+        },
+
+        aplicarRutaDesdeHash() {
+            const vista = this.resolverVistaDesdeHash();
+            if (!vista) return false;
+            const hayUsuario = window.ViasaAuth && typeof window.ViasaAuth.getCurrentUser === 'function' && window.ViasaAuth.getCurrentUser();
+            if (!hayUsuario) return false;
+            this.switchView(vista);
+            if (vista === 'metas-kpis' && window.history && typeof window.history.replaceState === 'function') {
+                try { window.history.replaceState(null, '', '#contabilidad/metas-kpis'); } catch (_) {}
+            }
+            return true;
+        },
+
         switchView(viewName) {
             if (viewName === 'panel-principal') viewName = 'dashboard';
             if (viewName === 'productos-nueva-viasa') {
@@ -3053,6 +3082,14 @@
             if (viewName === 'documentos' || viewName === 'control-documental' || viewName === 'ncu') {
                 if (window.ViasaContabilidadViasaEngine) {
                     window.ViasaContabilidadViasaEngine.activeTab = 'ncu';
+                }
+                viewName = 'contabilidad';
+            }
+            // "Tablas KPI Mensuales" ya no es un módulo independiente: todo acceso legado
+            // (menú en caché, hash, ?view=, llamadas directas) aterriza en CONTABILIDAD VIASA → Metas y KPIs.
+            if (this.esRutaKpiLegada(viewName)) {
+                if (window.ViasaContabilidadViasaEngine) {
+                    window.ViasaContabilidadViasaEngine.activeTab = 'metas_kpis';
                 }
                 viewName = 'contabilidad';
             }
@@ -3154,7 +3191,6 @@
                 if (viewName === 'carnets-personal') { if (window.ViasaCarnetsEngine) window.ViasaCarnetsEngine.render(); }
                 if (viewName === 'agenda-operaciones') { if (window.ViasaAgendaEngine) window.ViasaAgendaEngine.render(); }
                 if (viewName === 'cashea-viasa') { if (window.ViasaCasheaEngine) window.ViasaCasheaEngine.render(); }
-                if (viewName === 'kpi-financiero') { if (window.ViasaKpiFinancieroEngine) window.ViasaKpiFinancieroEngine.render(); }
             } catch (errView) {
                 console.error(`[switchView] Error al renderizar vista "${viewName}":`, errView);
                 if (window.ViasaErrorBoundary) {
@@ -3356,11 +3392,6 @@
                 // Actualizar Widget Ejecutivo de Flujo Cashea en tiempo real
                 if (window.ViasaCasheaEngine && typeof window.ViasaCasheaEngine.actualizarBadgesYDashboard === 'function') {
                     window.ViasaCasheaEngine.actualizarBadgesYDashboard();
-                }
-
-                // Actualizar Tríada Financiera KPI del Panel Principal
-                if (window.ViasaKpiFinancieroEngine && typeof window.ViasaKpiFinancieroEngine.actualizarTriadaDashboard === 'function') {
-                    window.ViasaKpiFinancieroEngine.actualizarTriadaDashboard();
                 }
 
                 // Actualizar píldoras de Contabilidad SENIAT en tiempo real
