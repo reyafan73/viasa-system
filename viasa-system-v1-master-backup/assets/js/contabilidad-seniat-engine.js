@@ -2651,7 +2651,7 @@
                         <i class="fa-solid fa-shield-halved"></i> 3. Auditor Fiscal Preventivo (${auditoria.alertas.length} Alertas)
                     </button>
                     <button type="button" class="cnt-subtab-pill ${this.subTabContadora === 'cierre_exportador' ? 'active' : ''}" onclick="ViasaContabilidadEngine.cambiarSubTab('contadora', 'cierre_exportador')">
-                        <i class="fa-solid fa-file-zipper"></i> 4. Exportador (Galac / Saint / Profit / A2) y Cierre 1-Click
+                        <i class="fa-solid fa-file-zipper"></i> 4. Exportador (CONTABILIDAD VIASA / Saint / Profit / A2) y Cierre 1-Click
                     </button>
                 </div>
 
@@ -2677,8 +2677,8 @@
                         </button>
                     </div>
                     <div style="display:flex; gap:8px;">
-                        <button type="button" class="cnt-btn cnt-btn-outline" onclick="ViasaContabilidadEngine.exportarAsientosSoftwareContable('Galac')">
-                            <i class="fa-solid fa-file-csv"></i> Exportar para Galac / Profit / Saint
+                        <button type="button" class="cnt-btn cnt-btn-outline" onclick="ViasaContabilidadEngine.exportarAsientosSoftwareContable('VIASA_VEN_NIF')">
+                            <i class="fa-solid fa-file-csv"></i> Exportar Asientos VEN-NIF (.CSV)
                         </button>
                     </div>
                 </div>
@@ -3197,8 +3197,8 @@
                         </div>
                     </div>
                     <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                        <button type="button" class="cnt-btn cnt-btn-outline" onclick="ViasaContabilidadEngine.exportarAsientosSoftwareContable('Galac')">
-                            <i class="fa-solid fa-file-export" style="color:#2563EB;"></i> Exportar Formato Gálac Software (.CSV)
+                        <button type="button" class="cnt-btn cnt-btn-outline" onclick="ViasaContabilidadEngine.exportarAsientosSoftwareContable('VIASA_VEN_NIF')">
+                            <i class="fa-solid fa-file-export" style="color:#2563EB;"></i> Exportar Formato CONTABILIDAD VIASA (.CSV)
                         </button>
                         <button type="button" class="cnt-btn cnt-btn-outline" onclick="ViasaContabilidadEngine.exportarAsientosSoftwareContable('ProfitPlus')">
                             <i class="fa-solid fa-file-export" style="color:#059669;"></i> Exportar Formato Profit Plus (.CSV)

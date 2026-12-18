@@ -1,7 +1,7 @@
 /**
  * ==============================================================================
  * VIASA SYSTEM V1.5 - MÓDULO CONTABILIDAD VIASA (FASE 1)
- * Estándar Operativo Gálac / VEN-NIF Venezuela / Contribuyente Ordinario SENIAT
+ * Motor Contable VIASA • Estándar VEN-NIF Venezuela / Contribuyente Ordinario SENIAT
  * Panadería y Pastelería Nueva Viasa, C.A. • RIF: J-31163165-8
  * ==============================================================================
  */
@@ -930,7 +930,7 @@
                             <div>
                                 <div class="cv-title-row">
                                     <h2 class="cv-main-title">CONTABILIDAD VIASA</h2>
-                                    <span class="cv-pill-neutral">VEN-NIF • Gálac Core</span>
+                                    <span class="cv-pill-neutral">VEN-NIF</span>
                                     <span class="cv-pill-ok"><i class="fa-solid fa-circle-check"></i> Contribuyente ${esc(fiscCfg.tipoContribuyente || 'Ordinario')}</span>
                                 </div>
                                 <div class="cv-subtitle">
@@ -1411,7 +1411,7 @@
         },
 
         // ======================================================================
-        // PESTAÑA 2: COMPROBANTES ESTILO GÁLAC
+        // PESTAÑA 2: COMPROBANTES CONTABLES VIASA
         // ======================================================================
         obtenerComprobantesFiltrados() {
             const rango = this.getRangoFechas();
@@ -1585,7 +1585,7 @@
                         <div>
                             <h3 class="cv-modal-title">
                                 <i class="fa-solid fa-file-invoice"></i>
-                                ${soloLectura ? 'Detalle de Comprobante Contabilizado' : 'Comprobante Contable (Estilo Gálac)'}
+                                ${soloLectura ? 'Detalle de Comprobante Contabilizado' : 'Comprobante Contable VIASA'}
                                 <span class="cv-pill-neutral">${esc(c.numero)}</span>
                             </h3>
                             <div class="cv-modal-sub">Guardado libre en Borrador • Partida doble estricta (Debe = Haber) requerida únicamente para Contabilizar</div>

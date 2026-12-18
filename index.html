@@ -6,10 +6,17 @@
     <title>VIASA SYSTEM | Panadería y Pastelería Nueva Viasa</title>
     
     <!-- PWA Manifest y Meta Tags Estándar Nativo (iOS, Android, Desktop) -->
-    <link rel="manifest" href="manifest.json">
-    <meta name="application-name" content="VIASA SYSTEM">
-    <meta name="theme-color" content="#d97706">
-    <meta name="background-color" content="#0d1117">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="application-name" content="VIASA System V1.5 — Edición Corporativa">
+    <meta name="theme-color" content="#2C1A12">
+    <meta name="background-color" content="#FAF7F2">
+    <script>
+        window.__viasaDeferredPWAPrompt = null;
+        window.addEventListener('beforeinstallprompt', function (e) {
+            e.preventDefault();
+            window.__viasaDeferredPWAPrompt = e;
+        });
+    </script>
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="VIASA">
@@ -52,23 +59,30 @@
                 <h1 class="viasa-welcome-title">PANADERÍA Y PASTELERÍA NUEVA VIASA</h1>
                 <p class="viasa-welcome-subtitle">VIASA System V1.5 &bull; Edición Corporativa Multi-Sede</p>
 
-                <!-- Selector de Operador Activo en Estación de Trabajo -->
-                <div class="viasa-welcome-operator-card" id="viasa-welcome-operator-card" style="margin: 16px 0 20px 0; padding: 12px 18px; background: rgba(255,255,255,0.06); border: 1.5px solid rgba(245,158,11,0.4); border-radius: 12px; display: flex; align-items: center; gap: 14px; text-align: left;">
-                    <div class="viasa-avatar-circle" id="welcome-op-avatar" style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #c88a2b, #7c4d2b); display: flex; align-items: center; justify-content: center; border: 2px solid #f59e0b; box-shadow: 0 4px 10px rgba(0,0,0,0.3); flex-shrink: 0;">
-                        <i class="fa-solid fa-crown" style="color: #ffffff; font-size: 1.25rem;"></i>
+                <!-- Tarjeta Reestructurada de Operador Activo (2 Filas Limpias - Cero Fragmentación) -->
+                <div class="viasa-welcome-operator-card" id="viasa-welcome-operator-card">
+                    <!-- FILA SUPERIOR: Identidad del Operador Activo (Flex horizontal con align-items: center, gap: 16px) -->
+                    <div class="viasa-op-top-row" style="display: flex; align-items: center; gap: 16px; width: 100%;">
+                        <!-- Izquierda: Ícono circular dorado de la corona (flex-shrink: 0, 48px x 48px) -->
+                        <div class="viasa-avatar-circle" id="welcome-op-avatar" style="width: 48px; height: 48px; min-width: 48px; flex-shrink: 0; border-radius: 50%; background: linear-gradient(135deg, #c88a2b, #7c4d2b); display: flex; align-items: center; justify-content: center; border: 2px solid #f59e0b; box-shadow: 0 4px 12px rgba(0,0,0,0.45), 0 0 15px rgba(245,158,11,0.25);">
+                            <i class="fa-solid fa-crown" style="color: #ffffff; font-size: 1.25rem;"></i>
+                        </div>
+                        <!-- Derecha: Columna de texto con flex: 1 y min-width: 0, cada dato en UNA SOLA LÍNEA sin cortarse -->
+                        <div class="viasa-op-info-col" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: left;">
+                            <div class="viasa-op-tag" style="font-size: 11px; font-weight: 700; color: #f59e0b; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; line-height: 1.2;">OPERADOR ACTIVO EN ESTA LAPTOP</div>
+                            <div id="welcome-op-name" class="viasa-op-fullname" style="font-size: 18px; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25;">DESARROLLADOR (Master Senior)</div>
+                            <div id="welcome-op-role" class="viasa-op-rolebadge" style="font-size: 12.5px; font-weight: 600; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">👑 Master Senior • Acceso Total 100%</div>
+                        </div>
                     </div>
-                    <div style="flex: 1; min-width: 0;">
-                        <div style="font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.5px; color: #f59e0b; font-weight: 800;">Operador Activo en Esta Laptop:</div>
-                        <div id="welcome-op-name" style="font-size: 0.96rem; font-weight: 900; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">DESARROLLADOR (Master Senior)</div>
-                        <div id="welcome-op-role" style="font-size: 0.74rem; color: #d1d5db; font-weight: 600;">👑 Master Senior &bull; Acceso Total 100%</div>
-                    </div>
-                    <div>
-                        <select id="welcome-op-select" onchange="ViasaApp.cambiarOperadorEnWelcome(this.value)" style="background: #1e1a17; color: #fbbf24; border: 1px solid #c88a2b; border-radius: 8px; padding: 6px 10px; font-size: 0.78rem; font-weight: 800; cursor: pointer; outline: none;">
-                            <option value="USR-001" selected>👑 Master Senior</option>
-                            <option value="USR-002">📊 Valentina Mendoza (Gerente General)</option>
-                            <option value="USR-007">📊 Carmen Bastardo (Gerente Planta)</option>
-                            <option value="USR-004">🏪 María Contreras (Cajera / POS)</option>
-                            <option value="USR-003">🌾 Carlos Rodríguez (Supervisor)</option>
+
+                    <!-- FILA INFERIOR: Selector desplegable de rol/operador (100% ancho, 44px altura, bordes redondeados 10px) -->
+                    <div class="viasa-op-bottom-row" style="width: 100%;">
+                        <select id="welcome-op-select" class="viasa-operator-select-full" onchange="ViasaApp.cambiarOperadorEnWelcome(this.value)" style="width: 100%; height: 44px; background: #0f172a; color: #fbbf24; border: 1.5px solid rgba(217, 119, 6, 0.45); border-radius: 10px; padding: 0 14px; font-size: 14px; font-weight: 700; cursor: pointer; outline: none; box-sizing: border-box;">
+                            <option value="USR-001" selected>👑 Master Senior (Acceso Total 100%)</option>
+                            <option value="USR-002">📊 Valentina Mendoza (Gerente General / Dirección)</option>
+                            <option value="USR-007">📊 Carmen Bastardo (Gerente de Planta / Administración)</option>
+                            <option value="USR-004">🏪 María Contreras (Cajera Principal / Front-Desk)</option>
+                            <option value="USR-003">🌾 Carlos Rodríguez (Supervisor de Producción)</option>
                         </select>
                     </div>
                 </div>
@@ -80,7 +94,7 @@
                 </button>
                 
                 <div class="viasa-welcome-badge">
-                    <i class="fa-solid fa-shield-halved"></i> Edición Corporativa V1.5 &bull; Multi-Sede Offline-First
+                    <i class="fa-solid fa-shield-halved" style="color: #f59e0b; margin-right: 4px;"></i> Edición Corporativa V1.5 &bull; Multi-Sede Offline-First
                 </div>
             </div>
         </div>
@@ -194,10 +208,11 @@
                     <div class="nav-item" data-view="kpi-financiero" id="nav-item-kpi-financiero" style="border-left: 2px solid #10b981; background: rgba(16, 185, 129, 0.08);">
                         <i class="fa-solid fa-table-columns" style="color: #34d399;"></i>
                         <span style="color: #d1fae5; font-weight: 800;">📊 Tablas KPI Mensuales</span>
+                        <span class="badge-kpi-live" id="badge-kpi-neto-hoy" style="margin-left: auto; background: #10b981; color: #052e16 !important; font-size: 0.63rem; padding: 2px 7px; border-radius: 10px; font-weight: 900; text-shadow: none;" title="Balance Neto Hoy">$0</span>
                     </div>
                     <div class="nav-item" data-view="agenda-operaciones" id="nav-item-agenda-operaciones" style="border-left: 2px solid #f59e0b; background: rgba(245, 158, 11, 0.08);">
                         <i class="fa-solid fa-calendar-days" style="color: #f59e0b;"></i>
-                        <span style="color: #fde68a; font-weight: 800;">Agenda y Operaciones</span>
+                        <span style="color: #fde68a; font-weight: 800;">Agenda Viasa</span>
                         <span class="badge-agenda-live" id="badge-agenda-hoy-count" style="margin-left: auto; background: linear-gradient(135deg, #d97706, #b45309); color: #fff; font-size: 0.65rem; padding: 2px 7px; border-radius: 10px; font-weight: 800; border: 1px solid #f59e0b;" title="Compromisos Programados para Hoy">Hoy: 4</span>
                     </div>
                     <div class="nav-item" data-view="pos">
@@ -222,9 +237,10 @@
                         <span style="color: #fdba74; font-weight: 700;">Cafetín Viasa</span>
                         <span class="badge-cafetin-count" id="badge-mesas-activas-count" style="margin-left: auto; background: #ea580c; color: #fff; font-size: 0.65rem; padding: 2px 7px; border-radius: 10px; font-weight: 800;" title="Mesas Activas en Salón">3</span>
                     </div>
-                    <div class="nav-item" data-view="inventario">
+                    <div class="nav-item" data-view="inventario" id="nav-item-almacen-inventarios">
                         <i class="fa-solid fa-boxes-stacked"></i>
-                        <span>Inventario y Harinas</span>
+                        <span>📦 Almacén e Inventarios</span>
+                        <span class="badge-almacen-alertas alm-badge-amber" id="badge-almacen-alertas" title="Alertas de Stock (Agotados + Por Agotarse)">0</span>
                     </div>
                     <div class="nav-item" data-view="produccion">
                         <i class="fa-solid fa-fire-burner"></i>
@@ -333,12 +349,26 @@
             
             <!-- HEADER SUPERIOR (FILA 1: BARRA DE UTILIDADES DEL SISTEMA UNIFICADA) -->
             <header class="app-header">
-                <div class="header-utilities-bar">
-                    <!-- Grupo Izquierdo: Identidad y Estado Fiscal -->
-                    <div class="hdr-left-status-group">
-                        <span id="hdr-master-role-badge" class="hdr-master-badge" title="Rol Administrativo Activo">
+                <div class="header-utilities-bar hdr-has-cloud-controls">
+                    <!-- Grupo Izquierdo: Identidad, Estado de Nube, Nodos, Publicación e Impresora Fiscal -->
+                    <div id="hdr-master-cloud-sync-group" class="hdr-master-sync-group hdr-left-status-group">
+                        <span id="hdr-master-role-badge" class="hdr-master-badge" title="Nodo Maestro de Rey (Autoridad Total de Escritura y Publicación)">
                             <i class="fa-solid fa-crown" style="color: #fbbf24;"></i> <span>MASTER SENIOR</span>
                         </span>
+
+                        <button type="button" class="hdr-exec-pill cloud-sync-pill is-connected" id="hdr-cloud-sync-status-pill" onclick="window.ViasaCloudDataSync && window.ViasaCloudDataSync.flushOutbox()" title="Estado de la Nube Central (Clic para forzar sincronización)">
+                            <i class="fa-solid fa-cloud-arrow-up fa-fade" id="ico-cloud-sync-status"></i>
+                            <span id="lbl-cloud-sync-status">Nube Sincronizada</span>
+                        </button>
+
+                        <span id="lbl-terminals-count" class="hdr-terminals-count" title="Máquinas conectadas en tiempo real">
+                            <i class="fa-solid fa-network-wired" style="color: #10b981;"></i> <span>1 Nodo</span>
+                        </span>
+
+                        <button type="button" class="hdr-exec-pill btn-master-cloud-publish" id="btn-header-publicar-nube" onclick="window.ViasaCloudOtaUpdater && window.ViasaCloudOtaUpdater.publicarMejorasNube()" title="Publicar Mejoras y Sincronizar Nube Ahora: Empaqueta y distribuye código y datos a todas las terminales conectadas">
+                            <i class="fa-solid fa-tower-broadcast"></i>
+                            <span>Publicar Mejoras Nube</span>
+                        </button>
 
                         <button type="button" class="hdr-exec-pill fiscal-pill online" id="viasa-aclas-status-pill" onclick="ViasaApp.abrirModalDiagnosticoAclas()" title="Impresora Fiscal SENIAT Multi-Marca (Clic para Cambiar Marca o Diagnóstico)">
                             <i class="fa-solid fa-print" id="viasa-aclas-status-icon"></i>
@@ -351,7 +381,7 @@
                     <!-- Grupo Derecho: Persistencia Unificada (Único Botón Guardado General + Hora + Casillero) -->
                     <div id="hdr-backup-actions-group" class="hdr-backup-group">
                         <div class="hdr-save-wrapper">
-                            <button type="button" class="hdr-exec-pill btn-save-pill" id="btn-header-guardado-general" onclick="window.handleGlobalSave ? window.handleGlobalSave(false) : ViasaApp.ejecutarGuardadoGeneralYRespaldo()" title="Guardado General (Ctrl+S): Guarda todos los datos de VIASA System en IndexedDB y archiva un respaldo en el Casillero General">
+                            <button type="button" class="hdr-exec-pill btn-save-pill" id="btn-header-guardado-general" onclick="window.handleGlobalSave ? window.handleGlobalSave(false) : ViasaApp.ejecutarGuardadoGeneralYRespaldo()" title="Guardado General (Ctrl+S): Respalda todos los módulos activos de VIASA System V1.5 en IndexedDB y nube">
                                 <span id="hdr-save-label">💾 Guardado General</span>
                             </button>
                             <span class="hdr-last-save-time" id="hdr-last-save-time" title="Hora exacta del último Guardado General">Últ. guardado: --:--</span>
@@ -365,7 +395,7 @@
                 </div>
             </header>
 
-            <!-- VISTA: AGENDA Y OPERACIONES (AGENDA MAESTRA Y CRONOGRAMA CORPORATIVO) -->
+            <!-- VISTA: AGENDA VIASA (GESTIÓN OPERATIVA Y COMPROMISOS) -->
             <section class="view-container" id="view-agenda-operaciones">
                 <div id="agenda-operaciones-root"></div>
             </section>
@@ -398,35 +428,30 @@
                         <span id="viasa-sync-pill-lasttime" class="viasa-telemetry-badge is-time"><i class="fa-regular fa-clock"></i> Últ. sinc.: hace 1 min (Tiempo Real)</span>
                     </div>
 
-                    <!-- FILA 2: WIDGETS OPERATIVOS DE ALTA PRECISIÓN + BARRA COMPACTA DE BIENVENIDA CON AVATAR -->
+                    <!-- FILA 2: BARRA INSTRUMENTAL DE TELEMETRÍA 2026 (4 WIDGETS NIVELADOS 84PX) + BIENVENIDA -->
                     <div class="dash-exec-row-widgets-welcome">
-                        <!-- 4 WIDGETS EJECUTIVOS A LA IZQUIERDA -->
+                        <!-- BARRA CONTINUA DE 4 WIDGETS EJECUTIVOS (HEIGHT: 84PX EXACTA) -->
                         <div class="dash-exec-left-widgets">
-                            <!-- Widget 1: Reloj Digital Multi-Estilo (Hora, Día y Fecha en un solo cuadro con Selector de Diseño) -->
-                            <div class="dash-widget-card widget-clock theme-design-1" id="dash-multi-clock-widget" title="Reloj Ejecutivo Multi-Estilo (Clic en Diseño para Alternar Estilos)">
-                                <!-- Botón Selector de Diseño -->
-                                <button type="button" class="clock-design-switcher-btn" onclick="ViasaApp.cambiarDisenoReloj()" title="Cambiar diseño visual del reloj (Alternar entre 4 estilos)">
-                                    <span>Diseño</span> <i class="fa-solid fa-arrows-rotate"></i>
-                                </button>
-
-                                <!-- Vista Digital Completa (Diseños 1, 2 y 3) -->
+                            <!-- Widget 1: Reloj Atómico y Fecha Ejecutiva 2026 -->
+                            <div class="dash-widget-card widget-clock theme-design-1" id="dash-multi-clock-widget" ondblclick="ViasaApp.cambiarDisenoReloj()" title="Reloj Atómico y Fecha Ejecutiva 2026 (Doble clic para alternar vista)">
+                                <!-- Vista Digital Ejecutiva 2026 -->
                                 <div class="clock-digital-view" id="clock-digital-view">
                                     <div class="clock-day-row">
-                                        <span class="clock-full-day" id="dash-widget-clock-day">DOMINGO</span>
-                                        <span class="clock-shift-pill" id="dash-widget-clock-shift">TURNO ACTIVO</span>
+                                        <span class="clock-full-day" id="dash-widget-clock-day">MARTES</span>
+                                        <span class="clock-shift-pill" id="dash-widget-clock-shift"><span class="clock-shift-dot"></span> TURNO ACTIVO</span>
                                     </div>
                                     <div class="clock-time-display">
-                                        <span class="clock-digits-main" id="dash-widget-clock-digits">01:01:56</span>
-                                        <span class="clock-ampm-tag" id="dash-widget-clock-ampm">A. M.</span>
-                                        <span id="live-clock" style="display: none;">01:01:56 AM</span>
+                                        <span class="clock-digits-main" id="dash-widget-clock-digits">03:35<span class="clock-sec-sep">:</span><span class="clock-sec-gold">23</span></span>
+                                        <span class="clock-ampm-tag" id="dash-widget-clock-ampm">P.M.</span>
+                                        <span id="live-clock" style="display: none;">03:35:23 PM</span>
                                     </div>
                                     <div class="clock-date-row">
                                         <i class="fa-regular fa-calendar-days clock-date-ico"></i>
-                                        <span class="clock-full-date" id="dash-widget-clock-date">15 DE NOVIEMBRE DE 2026</span>
+                                        <span class="clock-full-date" id="dash-widget-clock-date">17 DE NOVIEMBRE DE 2026</span>
                                     </div>
                                 </div>
 
-                                <!-- Vista Analógica Clásica (Diseño 4) -->
+                                <!-- Vista Analógica Clásica (Opcional por doble clic) -->
                                 <div class="clock-analog-view" id="clock-analog-view" style="display: none;">
                                     <div class="analog-dial-box">
                                         <svg viewBox="0 0 100 100" class="analog-clock-svg">
@@ -443,55 +468,65 @@
                                         </svg>
                                     </div>
                                     <div class="analog-info-box">
-                                        <div class="analog-day-text" id="analog-clock-day">DOMINGO</div>
-                                        <div class="analog-time-text" id="analog-clock-time">01:01:56 a. m.</div>
-                                        <div class="analog-date-text" id="analog-clock-date">15 NOV 2026</div>
+                                        <div class="analog-day-text" id="analog-clock-day">MARTES</div>
+                                        <div class="analog-time-text" id="analog-clock-time">03:35:23 p. m.</div>
+                                        <div class="analog-date-text" id="analog-clock-date">17 NOV 2026</div>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Widget 2: Botón Interactivo VIASA VOICE con Arte Exclusivo Holográfico -->
-                            <div class="dash-widget-card widget-voice" id="widget-viasa-voice" onclick="ViasaApp.toggleViasaVoice()" title="Viasa Voice: Asistente Operativo Manos Libres (Clic para Activar/Desactivar)">
-                                <img src="assets/img/viasa_voice_art.png" alt="Viasa Voice Arte" class="voice-art-bg-img" />
-                                <div class="voice-art-gradient-overlay"></div>
+                            <!-- Widget 2: Asistente Neural VIASA VOICE 2026 -->
+                            <div class="dash-widget-card widget-voice" id="widget-viasa-voice" onclick="ViasaApp.toggleViasaVoice()" title="Viasa Voice Neural 2026: Asistente Operativo Manos Libres (Clic para Activar/Desactivar)">
                                 <div class="voice-card-top-header">
                                     <span class="voice-brand-title">VIASA VOICE</span>
-                                    <i class="fa-solid fa-microphone-lines voice-hdr-mic-ico"></i>
+                                    <span class="voice-neural-led" title="Motor Neural Activo"></span>
+                                </div>
+                                <div class="voice-neural-center">
+                                    <div class="voice-eq-visualizer" aria-hidden="true">
+                                        <span class="voice-eq-bar bar-1"></span>
+                                        <span class="voice-eq-bar bar-2"></span>
+                                        <span class="voice-eq-bar bar-3"></span>
+                                        <span class="voice-eq-bar bar-4"></span>
+                                        <span class="voice-eq-bar bar-5"></span>
+                                    </div>
+                                    <span class="voice-mic-orb" aria-hidden="true">
+                                        <i class="fa-solid fa-microphone-lines"></i>
+                                    </span>
                                 </div>
                                 <div class="voice-card-bottom-bar">
                                     <div class="voice-status-salvia-pill" id="widget-voice-status-pill">
                                         <span class="voice-status-dot"></span>
-                                        <span id="widget-voice-status-text">• LISTO</span>
+                                        <span id="widget-voice-status-text">LISTO PARA COMANDOS</span>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Widget 3: Monitor de Divisas Corporativo de Alta Gama (Prestige Light) -->
-                            <div class="dash-widget-card widget-rates-prestige" onclick="ViasaApp.sincronizarTasasEnTiempoReal(true)" title="Monitor de Divisas (Clic para Sincronizar en Tiempo Real)">
-                                <div class="rates-prestige-header">
-                                    <span class="rates-prestige-title">MONITOR DE DIVISAS</span>
-                                    <i class="fa-solid fa-chart-line rates-prestige-ico"></i>
+                            <!-- Widget 3: Compromiso Más Próximo (Conectado en tiempo real a Agenda Viasa) -->
+                            <div class="dash-widget-card widget-next-commitment" id="widget-proximo-compromiso" onclick="ViasaApp.switchView('agenda-operaciones')" title="Compromiso Más Próximo del Día (Clic para abrir Agenda Viasa)">
+                                <div class="next-cmp-header">
+                                    <span class="next-cmp-label"><i class="fa-regular fa-clock"></i> PRÓXIMO COMPROMISO</span>
+                                    <span class="next-cmp-time-badge" id="dash-next-cmp-hora">AL DÍA</span>
                                 </div>
-                                <div class="rates-prestige-row">
-                                    <span class="rate-corp-badge bcv">BCV:</span>
-                                    <strong class="rate-corp-val" id="rate-bcv-val">Bs. 911,62</strong>
-                                    <span class="rate-trend-arrow-clean up">▲</span>
-                                </div>
-                                <div class="rates-prestige-row">
-                                    <span class="rate-corp-badge usdt">USDT:</span>
-                                    <strong class="rate-corp-val" id="rate-paralelo-val">Bs. 1.074,09</strong>
-                                    <span class="rate-trend-arrow-clean up">▲</span>
-                                </div>
+                                <div class="next-cmp-title" id="dash-next-cmp-titulo">Agenda del día completada</div>
+                                <div class="next-cmp-meta" id="dash-next-cmp-meta">Sin pendientes próximos • Clic para ver Agenda Viasa</div>
                             </div>
 
-                            <!-- Widget 4: Indicador de Estado de Sincronización (SYNK OK) -->
-                            <div class="dash-widget-card widget-sync" id="viasa-network-status-pill" onclick="ViasaApp.sincronizarTasasEnTiempoReal(true)" title="Estado de Sincronización (Clic para Sincronizar Inmediatamente)">
-                                <div class="sync-top-label">SYNK</div>
-                                <div class="sync-main-status" id="dash-widget-sync-main">OK</div>
-                                <div class="sync-time-capsule">
-                                    <i class="fa-solid fa-cloud-arrow-up" id="viasa-network-status-icon"></i>
-                                    <span id="viasa-network-status-text">02:42 a. m.</span>
+                            <!-- Widget 4: Pulso de Producción y Despacho (Conectado a Producción y Fórmulas / CRM Pedidos) -->
+                            <div class="dash-widget-card widget-prod-pulse" id="widget-pulso-produccion" onclick="ViasaApp.switchView('produccion')" title="Pulso de Producción y Despacho en Tiempo Real (Clic para gestionar fórmulas, amasijo y rutas)">
+                                <div class="prod-pulse-header">
+                                    <span class="prod-pulse-title">🥖 PRODUCCIÓN Y DESPACHOS</span>
+                                    <span class="prod-pulse-status-badge" id="dash-pulso-badge">PLANTA ACTIVA</span>
                                 </div>
+                                <div class="prod-pulse-metrics">
+                                    <div class="prod-pulse-col">
+                                        <span class="prod-pulse-val-lotes" id="dash-pulso-lotes">0 Lotes Activos</span>
+                                    </div>
+                                    <span class="prod-pulse-sep" aria-hidden="true"></span>
+                                    <div class="prod-pulse-col">
+                                        <span class="prod-pulse-val-entregas" id="dash-pulso-entregas">0 Entregas Hoy</span>
+                                    </div>
+                                </div>
+                                <div class="prod-pulse-sub">Clic para gestionar fórmulas, amasijo y rutas</div>
                             </div>
                         </div>
 
@@ -543,11 +578,7 @@
                             </div>
                             
                             <div style="display: flex; align-items: center; gap: 8px;">
-                                <span class="rate-badge sync-status online" id="dash-rates-sync-badge" style="font-size: 0.72rem; padding: 4px 10px; cursor: pointer;" onclick="ViasaApp.sincronizarTasasEnTiempoReal(true)">
-                                    <i class="fa-solid fa-cloud-arrow-up" id="dash-rates-sync-icon"></i>
-                                    <span id="dash-rates-sync-text">Sincronizado</span>
-                                </span>
-                                <button type="button" class="btn-secondary" onclick="ViasaApp.abrirModalHistorialTasas()" style="font-size: 0.76rem; padding: 6px 12px; background: #1e293b; color: #38bdf8; border-color: #0284c7; display: flex; align-items: center; gap: 5px;" title="Ver Historial de Tasas y Auditoría">
+                                <button type="button" class="btn-secondary" onclick="ViasaApp.abrirModalHistorialTasas()" style="font-size: 0.76rem; padding: 6px 12px; background: #1e293b; color: #38bdf8; border-color: #0284c7; display: flex; align-items: center; gap: 5px; cursor: pointer;" title="Ver Historial de Tasas y Auditoría">
                                     <i class="fa-solid fa-clock-rotate-left"></i> Historial
                                 </button>
                                 <button type="button" class="btn-gold" id="btn-dash-sync-tasas" onclick="ViasaApp.sincronizarTasasEnTiempoReal(true)" style="font-size: 0.78rem; font-weight: 800; padding: 6px 14px; display: flex; align-items: center; gap: 6px; box-shadow: 0 0 10px rgba(251,191,36,0.3); cursor: pointer;" title="Forzar Sincronización Inmediata con BCV y USDT">
@@ -570,8 +601,8 @@
                                         SENIAT / Legal
                                     </span>
                                 </div>
-                                <div style="font-size: 1.75rem; font-weight: 900; color: #ffffff; font-family: monospace; letter-spacing: 0.5px; margin: 4px 0;" id="dash-rate-bcv-val">
-                                    Bs. 36.85
+                                <div style="font-size: 26px; font-weight: 900; color: #FFFFFF; font-family: monospace; font-variant-numeric: tabular-nums; letter-spacing: 0.5px; margin: 4px 0; line-height: 1.15;" id="dash-rate-bcv-val">
+                                    Bs. 915.75
                                 </div>
                                 <div style="font-size: 0.7rem; color: #94a3b8; display: flex; flex-direction: column; gap: 2px;">
                                     <span><i class="fa-solid fa-globe" style="color: #38bdf8;"></i> Fuente: <strong style="color: #cbd5e1;" id="dash-rate-bcv-fuente">bcv.org.ve (Oficial)</strong></span>
@@ -591,8 +622,8 @@
                                         P2P / Referencial
                                     </span>
                                 </div>
-                                <div style="font-size: 1.75rem; font-weight: 900; color: #fde047; font-family: monospace; letter-spacing: 0.5px; margin: 4px 0;" id="dash-rate-usdt-val">
-                                    Bs. 39.50
+                                <div style="font-size: 26px; font-weight: 900; color: #FBBF24; font-family: monospace; font-variant-numeric: tabular-nums; letter-spacing: 0.5px; margin: 4px 0; line-height: 1.15;" id="dash-rate-usdt-val">
+                                    Bs. 1075.10
                                 </div>
                                 <div style="font-size: 0.7rem; color: #94a3b8; display: flex; flex-direction: column; gap: 2px;">
                                     <span><i class="fa-solid fa-globe" style="color: #fbbf24;"></i> Fuente: <strong style="color: #cbd5e1;" id="dash-rate-usdt-fuente">usdt.com.ve / Binance P2P</strong></span>
@@ -622,55 +653,177 @@
                         </div>
                     </div>
 
-                    <!-- Estadísticas Rápidas (KPIs) -->
-                    <div class="kpi-grid">
-                        <div class="kpi-card">
-                            <div class="kpi-icon-box gold">
-                                <i class="fa-solid fa-hand-holding-dollar"></i>
+                    <!-- GRILLA EJECUTIVA DE KPIS OPERATIVOS EN TIEMPO REAL (2 FILAS SIMÉTRICAS WCAG AAA) -->
+                    <div class="dash-exec-kpi-suite">
+                        <!-- FILA 1: 4 INDICADORES OPERATIVOS Y FINANCIEROS PRINCIPALES -->
+                        <div class="kpi-grid dash-kpi-row-primary">
+                            <!-- Tarjeta 1: Ingresos y Ventas del Día (Tríada Financiera KPI -> Pestaña 1) -->
+                            <div class="kpi-card dash-exec-kpi-card dash-kpi-triad-ing" onclick="ViasaKpiFinancieroEngine.abrirEnTab('tab1_ingresos')" title="Abrir Centro KPI Financiero — 1. Tabla KPI Ingresos y Ventas">
+                                <div class="kpi-icon-box gold">
+                                    <i class="fa-solid fa-hand-holding-dollar"></i>
+                                </div>
+                                <div class="dash-kpi-body">
+                                    <div class="kpi-info-lbl">💰 Ingresos y Ventas del Día</div>
+                                    <div class="kpi-info-val" id="kpi-ventas-usd">$0.00</div>
+                                    <div class="dash-kpi-sub" id="kpi-ventas-bs-sub">Bs. 0,00 • 0 ingresos hoy</div>
+                                    <div class="dash-kpi-cta-link">Ver Tabla KPI &rarr;</div>
+                                </div>
                             </div>
-                            <div>
-                                <div class="kpi-info-val" id="kpi-ventas-usd">$185.50</div>
-                                <div class="kpi-info-lbl">Ventas del Día</div>
+
+                            <!-- Tarjeta 2: Panes Horneados Hoy -->
+                            <div class="kpi-card dash-exec-kpi-card" onclick="ViasaApp.switchView('produccion')" title="Ver Producción y Lotes Horneados">
+                                <div class="kpi-icon-box green">
+                                    <i class="fa-solid fa-bread-slice"></i>
+                                </div>
+                                <div class="dash-kpi-body">
+                                    <div class="kpi-info-lbl">Panes Horneados Hoy</div>
+                                    <div class="kpi-info-val" id="kpi-panes-hoy">0 Uds</div>
+                                    <div class="dash-kpi-sub" id="kpi-panes-lotes-sub">Producción diaria activa</div>
+                                </div>
+                            </div>
+
+                            <!-- Tarjeta 3: Widget Ejecutivo RADAR DE STOCK Y ALMACÉN (Centinela Viasa) -->
+                            <div class="kpi-card dash-exec-kpi-card dash-radar-stock-card radar-sev-amber" id="dash-radar-stock-card" onclick="ViasaAlmacenEngine.abrirEnAlertas()" title="Abrir Almacén e Inventarios filtrado en Alertas Críticas y Sugerencias">
+                                <div class="dash-radar-body">
+                                    <div class="dash-radar-top">
+                                        <span class="kpi-info-lbl">📦 RADAR DE STOCK Y ALMACÉN</span>
+                                        <span class="dash-kpi-cta-link">Alertas &rarr;</span>
+                                    </div>
+                                    <div class="dash-radar-pills">
+                                        <span class="radar-pill r-red" id="kpi-radar-agotados">🔴 0 Agotados</span>
+                                        <span class="radar-pill r-amber" id="kpi-radar-bajos">🟡 0 Por Agotarse</span>
+                                        <span class="radar-pill r-green" id="kpi-radar-optimos">🟢 0 Óptimos</span>
+                                    </div>
+                                    <div class="dash-radar-urgencias" id="kpi-radar-urgencias">Analizando existencias en Depósito y Piso de Ventas...</div>
+                                </div>
+                            </div>
+
+                            <!-- Tarjeta 4: Egresos y Gastos del Día (Tríada Financiera KPI -> Pestaña 2) -->
+                            <div class="kpi-card dash-exec-kpi-card kpi-card-egresos dash-kpi-triad-egr" onclick="ViasaKpiFinancieroEngine.abrirEnTab('tab2_egresos')" title="Abrir Centro KPI Financiero — 2. Tabla KPI Egresos y Gastos">
+                                <div class="kpi-icon-box red">
+                                    <i class="fa-solid fa-arrow-trend-down"></i>
+                                </div>
+                                <div class="dash-kpi-body">
+                                    <div class="kpi-info-lbl">📉 Egresos y Gastos del Día</div>
+                                    <div class="kpi-info-val dash-val-egresos" id="kpi-gastos-usd">$0.00</div>
+                                    <div class="dash-kpi-sub">
+                                        <span id="kpi-gastos-bs">Bs. 0,00</span> &bull; <span id="kpi-gastos-count">0 gastos hoy</span>
+                                    </div>
+                                    <div class="dash-kpi-cta-link red">Ver Tabla KPI &rarr;</div>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="kpi-card">
-                            <div class="kpi-icon-box green">
-                                <i class="fa-solid fa-bread-slice"></i>
+                        <!-- FILA 2: 3 WIDGETS EJECUTIVOS DE INTELIGENCIA OPERATIVA EN TIEMPO REAL -->
+                        <div class="dash-kpi-row-intel">
+                            <!-- Tarjeta 5: Operaciones: Ejecutadas vs. Pendientes -->
+                            <div class="kpi-card dash-intel-card" onclick="ViasaApp.switchView('agenda-operaciones')" title="Ver Agenda Viasa, Producción y Pedidos en Tiempo Real">
+                                <div class="dash-intel-header">
+                                    <span class="dash-intel-title"><i class="fa-solid fa-bolt" style="color: #C88A2B;"></i> OPERACIONES DEL DÍA</span>
+                                    <span class="dash-intel-pct-badge" id="kpi-ops-progress-pct">0%</span>
+                                </div>
+                                <div class="dash-ops-counters">
+                                    <div class="dash-ops-pill done">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                        <span id="kpi-ops-ejecutadas">0 Completadas</span>
+                                    </div>
+                                    <div class="dash-ops-pill pending">
+                                        <i class="fa-solid fa-hourglass-half"></i>
+                                        <span id="kpi-ops-pendientes">0 Pendientes</span>
+                                    </div>
+                                </div>
+                                <div class="dash-ops-progress-track" aria-label="Avance operativo del día">
+                                    <div class="dash-ops-progress-fill" id="kpi-ops-progress-fill" style="width: 0%;"></div>
+                                </div>
+                                <div class="dash-intel-footnote" id="kpi-ops-footnote">Agenda Viasa, Producción, POS y Pedidos sincronizados</div>
                             </div>
-                            <div>
-                                <div class="kpi-info-val" id="kpi-panes-hoy">480 Uds</div>
-                                <div class="kpi-info-lbl">Panes Horneados Hoy</div>
+
+                            <!-- Tarjeta 6: Último Email Recibido (Clientes / Proveedores) -->
+                            <div class="kpi-card dash-intel-card" onclick="ViasaApp.abrirCentroEmailsDashboard()" title="Abrir Centro de Despacho de Correos y Comunicaciones">
+                                <div class="dash-intel-header">
+                                    <span class="dash-intel-title"><i class="fa-solid fa-envelope-open-text" style="color: #1D4ED8;"></i> ÚLTIMO EMAIL RECIBIDO</span>
+                                    <span class="dash-email-entity-badge proveedor" id="kpi-email-badge">PROVEEDOR</span>
+                                </div>
+                                <div class="dash-email-sender-row">
+                                    <strong class="dash-email-sender" id="kpi-email-remitente">Sin correos recientes</strong>
+                                    <span class="dash-email-time" id="kpi-email-hora">--:--</span>
+                                </div>
+                                <div class="dash-email-subject" id="kpi-email-asunto">Haz clic para abrir el Centro de Despacho Emails</div>
+                                <div class="dash-intel-footnote dash-email-cta">
+                                    <i class="fa-solid fa-paper-plane"></i> Centro de Despacho Emails &bull; CRM / Proveedores
+                                </div>
+                            </div>
+
+                            <!-- Tarjeta 7: Balance Neto del Día (Quedó en Caja) + Radar Stock/Turno -->
+                            <div class="kpi-card dash-intel-card dash-balance-radar-card">
+                                <div class="dash-balance-half" onclick="ViasaKpiFinancieroEngine.abrirEnTab('tab3_confrontacion')" title="Abrir Centro KPI Financiero — 3. Confrontación Diaria y Archivo Mensual">
+                                    <div class="dash-intel-header">
+                                        <span class="dash-intel-title"><i class="fa-solid fa-scale-balanced" style="color: #78350F;"></i> ⚖️ BALANCE NETO DEL DÍA</span>
+                                        <span class="dash-balance-tag superavit" id="kpi-balance-estado-tag">+SUPERÁVIT NETO</span>
+                                    </div>
+                                    <div class="dash-balance-nums">
+                                        <span class="dash-balance-usd positive" id="kpi-balance-neto-usd">$0.00</span>
+                                        <span class="dash-balance-bs" id="kpi-balance-neto-bs">Bs. 0,00</span>
+                                    </div>
+                                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:2px;">
+                                        <span id="kpi-balance-margen-pct" style="font-size:10.5px; font-weight:800; color:#5C4D44;">Margen: 0.0%</span>
+                                        <span class="dash-kpi-cta-link">Ver Tabla KPI &rarr;</span>
+                                    </div>
+                                </div>
+                                <div class="dash-radar-divider"></div>
+                                <div class="dash-radar-half">
+                                    <div class="dash-radar-row" onclick="ViasaApp.switchView('inventario')" title="Ver Alertas de Inventario y Reposición">
+                                        <span class="dash-radar-lbl"><i class="fa-solid fa-boxes-stacked"></i> Stock:</span>
+                                        <span class="dash-radar-chips">
+                                            <span class="radar-chip ok" id="kpi-stock-optimo">0 Óptimos</span>
+                                            <span class="radar-chip warn" id="kpi-stock-alerta">0 Alerta</span>
+                                        </span>
+                                    </div>
+                                    <div class="dash-radar-row" onclick="ViasaApp.switchView('guardias-hub')" title="Ver Personal de Guardia en Turno Activo">
+                                        <span class="dash-radar-lbl"><i class="fa-solid fa-user-shield"></i> Turno Activo:</span>
+                                        <span class="dash-radar-guardia" id="kpi-guardia-activa">Cargando guardia...</span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="kpi-card">
-                            <div class="kpi-icon-box blue">
-                                <i class="fa-solid fa-wheat-awn"></i>
+                        <!-- WIDGET EJECUTIVO PERMANENTE: FLUJO CASHEA VIASA (TIEMPO REAL) -->
+                        <div class="kpi-card dash-cashea-exec-widget" id="dash-widget-flujo-cashea" onclick="ViasaApp.switchView('cashea-viasa')" title="Abrir Módulo Corporativo CASHEA VIASA (Flujo, Conciliador y Simulador)">
+                            <div class="dash-cashea-brand-col">
+                                <svg class="cashea-logo-icon" width="38" height="38" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Cashea Logo">
+                                    <rect x="4" y="4" width="92" height="92" rx="22" fill="#FFF000" stroke="#111111" stroke-width="6"/>
+                                    <path d="M 77 50 A 27 27 0 1 1 50 23" stroke="#111111" stroke-width="16" stroke-linecap="butt" fill="none"/>
+                                </svg>
+                                <div>
+                                    <div class="dash-cashea-title-row">
+                                        <span class="dash-cashea-title">FLUJO CASHEA VIASA</span>
+                                        <span class="dash-cashea-ops-pill" id="dash-cashea-ops-hoy">0 ops hoy</span>
+                                    </div>
+                                    <div class="dash-cashea-sub">100% Fiscal SENIAT &bull; Cero Falsos Faltantes en Caja</div>
+                                </div>
                             </div>
-                            <div>
-                                <div class="kpi-info-val" id="kpi-sacos-harina">42 Sacos</div>
-                                <div class="kpi-info-lbl">Harina en Almacén</div>
-                            </div>
-                        </div>
 
-                        <div class="kpi-card">
-                            <div class="kpi-icon-box purple" style="background: #FEF3C7; color: #78350F; border: 1px solid #C88A2B;">
-                                <i class="fa-solid fa-building-columns"></i>
-                            </div>
-                            <div>
-                                <div class="kpi-info-val" id="kpi-tasa-bcv" style="color: #2C1A12; font-weight: 900;">Bs. 36.85</div>
-                                <div class="kpi-info-lbl">Tasa Oficial BCV</div>
-                            </div>
-                        </div>
-
-                        <div class="kpi-card">
-                            <div class="kpi-icon-box gold" style="background: #F3EDE2; color: #5C4D44; border: 1px solid #8C5A32;">
-                                <i class="fa-solid fa-coins"></i>
-                            </div>
-                            <div>
-                                <div class="kpi-info-val" id="kpi-tasa-usdt" style="color: #2C1A12; font-weight: 900;">Bs. 39.50</div>
-                                <div class="kpi-info-lbl">Cotización USDT</div>
+                            <div class="dash-cashea-metrics-grid">
+                                <div class="dash-cashea-metric">
+                                    <span class="dcm-lbl">Facturado Cashea Hoy (100%)</span>
+                                    <strong class="dcm-val" id="dash-cashea-facturado-usd">$0.00</strong>
+                                    <span class="dcm-sub" id="dash-cashea-facturado-bs">Bs. 0,00</span>
+                                </div>
+                                <div class="dash-cashea-metric">
+                                    <span class="dcm-lbl">Iniciales Cobradas en Caja Hoy</span>
+                                    <strong class="dcm-val ok" id="dash-cashea-iniciales-hoy">$0.00</strong>
+                                    <span class="dcm-sub">Liquidez inmediata mostrador</span>
+                                </div>
+                                <div class="dash-cashea-metric">
+                                    <span class="dcm-lbl">Saldo en Tránsito (Por Liquidar)</span>
+                                    <strong class="dcm-val warn" id="dash-cashea-transito">$0.00</strong>
+                                    <span class="dcm-sub">CxC Aliado Cashea</span>
+                                </div>
+                                <div class="dash-cashea-metric">
+                                    <span class="dcm-lbl">Próxima Liquidación Estimada</span>
+                                    <strong class="dcm-val bank" id="dash-cashea-prox-liq">--/--/---- • $0.00 neto</strong>
+                                    <span class="dcm-sub">Descontando comisión comercial</span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -798,6 +951,13 @@
                             <button type="button" class="btn-checkout-pos" id="btn-checkout-pos" onclick="ViasaApp.abrirCobroModal()" disabled>
                                 <span class="pos-checkout-btn-label"><i class="fa-solid fa-cash-register" aria-hidden="true"></i> Cobrar / Procesar Pago</span>
                                 <kbd class="pos-kbd-hint">F9</kbd>
+                            </button>
+                            <button type="button" class="btn-checkout-cashea-pos" id="btn-checkout-cashea" onclick="ViasaCasheaEngine.abrirModalCobroPOS()" disabled title="Cobro Mixto Oficial con Cashea (100% Fiscal SENIAT + Cuadre Exacto en Caja)">
+                                <svg class="cashea-logo-icon" width="18" height="18" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <rect x="6" y="6" width="88" height="88" rx="22" fill="#1E130D"/>
+                                    <path d="M 74 50 A 24 24 0 1 1 50 26" stroke="#F5EFE4" stroke-width="15" stroke-linecap="butt" fill="none"/>
+                                </svg>
+                                <span>Cobrar con Cashea</span>
                             </button>
                         </div>
                     </div>
@@ -1092,88 +1252,168 @@
     </div>
 
     <!-- MODAL 3: REGISTRO / EDICIÓN DE MATERIA PRIMA E INSUMOS -->
-    <div class="viasa-modal" id="modal-materia-prima">
-        <div class="viasa-modal-container viasa-modal-card" style="max-width: 650px; width: 95%;">
-            <div class="viasa-modal-header">
-                <h3 style="color: #2C1A12; font-size: 1.1rem; font-weight: 800; display: flex; align-items: center; gap: 8px; margin: 0;">
-                    <i class="fa-solid fa-boxes-stacked" style="color: #C88A2B;"></i> <span id="modal-mp-title">Registrar Materia Prima / Insumo</span>
-                </h3>
-                <button type="button" onclick="ViasaApp.cerrarModalMP()" class="viasa-modal-close" aria-label="Cerrar">&times;</button>
+    <div class="viasa-modal" id="modal-materia-prima" style="z-index: 2500; backdrop-filter: blur(8px); background: rgba(15, 23, 42, 0.88);">
+        <div class="viasa-modal-card" style="max-width: 840px; width: 95vw; max-height: 94vh; background: #0f172a; border: 1.5px solid #f59e0b; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 25px 60px -15px rgba(0,0,0,0.95), 0 0 35px rgba(245, 158, 11, 0.2);">
+            
+            <div class="viasa-modal-header" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); border-bottom: 1.5px solid #334155; padding: 16px 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1.5px solid #f59e0b; width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                            <i class="fa-solid fa-wheat-awn"></i>
+                        </span>
+                        <div>
+                            <h3 id="modal-mp-title" style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #ffffff; letter-spacing: 0.3px;">
+                                Catálogo Maestro: Materia Prima e Insumos
+                            </h3>
+                            <p style="margin: 2px 0 0; font-size: 0.75rem; color: #94a3b8;">
+                                Conectado en tiempo real con Fórmulas de Producción, Almacén Central y Escandallos
+                            </p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="ViasaAlmacenEngine.cerrarModalMP()" style="background: transparent; border: none; color: #94a3b8; font-size: 1.4rem; cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: all 0.2s;" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='#94a3b8'">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
             </div>
-            <form id="form-materia-prima" onsubmit="ViasaApp.guardarMateriaPrima(event)" class="viasa-modal-form-wrapper" novalidate>
-                <div class="viasa-modal-body">
+
+            <form id="form-materia-prima" onsubmit="ViasaAlmacenEngine.guardarInsumoMP(event)" style="margin: 0; display: flex; flex-direction: column; overflow-y: auto;" novalidate>
+                <div class="viasa-modal-body" style="padding: 20px; overflow-y: auto; max-height: calc(94vh - 130px); background: #0b1120; display: flex; flex-direction: column; gap: 16px;">
                     <input type="hidden" id="mp-id">
-                    
-                    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px;">
-                        <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Nombre del Insumo / Materia Prima:</label>
-                            <input type="text" id="mp-nombre" class="pos-search-input" placeholder="Ej: Harina de Trigo Panadera Fuerte (000)" style="width: 100%;">
+
+                    <!-- SECCIÓN 1: Identificación y Categoría -->
+                    <div style="background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px;">
+                        <div style="font-size: 0.85rem; font-weight: 800; color: #fbbf24; text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-barcode"></i> 1. Identificación y Categoría del Insumo
                         </div>
-                        <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Categoría:</label>
-                            <select id="mp-categoria" class="pos-search-input" style="width: 100%;">
-                                <option value="harinas">🌾 Harinas y Trigo</option>
-                                <option value="grasas">🧈 Grasas y Mantequillas</option>
-                                <option value="levaduras">🍞 Levaduras y Cultivos</option>
-                                <option value="azucares">🍯 Azúcares y Endulzantes</option>
-                                <option value="lacteos">🧀 Lácteos y Quesos</option>
-                                <option value="embutidos">🥓 Jamones y Embutidos</option>
-                                <option value="frutos_secos">🌰 Frutos Secos y Semillas</option>
-                                <option value="conservas">🫒 Conservas y Aceitunas</option>
-                                <option value="dulces">🍬 Dulces y Bocadillos</option>
-                                <option value="aditivos">🧪 Mejoradores y Sal</option>
-                            </select>
+                        <div style="display: grid; grid-template-columns: 1.2fr 2.6fr 1.6fr; gap: 12px;">
+                            <div>
+                                <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
+                                    Código / SKU :
+                                </label>
+                                <input type="text" id="mp-sku" class="pos-search-input" placeholder="Ej. MP-001" style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; font-weight: 800; font-family: monospace; letter-spacing: 0.5px; background: #0f172a; border: 1.5px solid #475569; color: #F8FAFC; border-radius: 8px; padding: 0 12px;">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
+                                    Nombre Completo del Insumo :
+                                </label>
+                                <input type="text" id="mp-nombre" class="pos-search-input" placeholder="Ej: Harina de Trigo Panadera Fuerte (000)" style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; font-weight: 700; background: #0f172a; border: 1.5px solid #475569; color: #F8FAFC; border-radius: 8px; padding: 0 12px;">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
+                                    Categoría :
+                                </label>
+                                <select id="mp-categoria" class="pos-search-input" style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; background: #0f172a; border: 1.5px solid #475569; color: #F8FAFC; font-weight: 700; border-radius: 8px; padding: 0 12px;">
+                                    <option value="harinas">🌾 Harinas y Trigo</option>
+                                    <option value="grasas">🧈 Grasas y Mantequillas</option>
+                                    <option value="levaduras_mejoradores">🍞 Levaduras y Mejoradores</option>
+                                    <option value="azucares_sal">🧂 Azúcares y Sal</option>
+                                    <option value="rellenos_charcuteria">🧀 Rellenos, Charcutería y Lácteos</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
-                        <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Unidad de Medida:</label>
-                            <select id="mp-unidad" class="pos-search-input" style="width: 100%;">
-                                <option value="SACO 45KG">SACO 45KG</option>
-                                <option value="SACO 50KG">SACO 50KG</option>
-                                <option value="SACO 25KG">SACO 25KG</option>
-                                <option value="KG">KILOGRAMO (KG)</option>
-                                <option value="G">GRAMOS (G)</option>
-                                <option value="L">LITRO (L)</option>
-                                <option value="CAJA 15KG">CAJA 15KG</option>
-                                <option value="LATA">LATA / ENVASE</option>
-                            </select>
+                    <!-- SECCIÓN 2: Presentación Comercial, Contenido Neto y Costos -->
+                    <div style="background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px;">
+                        <div style="font-size: 0.85rem; font-weight: 800; color: #38bdf8; text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-scale-balanced"></i> 2. Presentación Comercial, Contenido Neto y Costos
                         </div>
-                        <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Stock Actual:</label>
-                            <input type="number" step="0.01" id="mp-stock-actual" class="pos-search-input" placeholder="0.00" style="width: 100%;">
-                        </div>
-                        <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Stock Mínimo (Alerta):</label>
-                            <input type="number" step="0.01" id="mp-stock-minimo" class="pos-search-input" placeholder="5.00" style="width: 100%;">
+                        <div style="display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.3fr 1.4fr; gap: 12px; align-items: end;">
+                            <div>
+                                <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
+                                    Presentación Comercial:
+                                </label>
+                                <input type="text" id="mp-presentacion" class="pos-search-input" placeholder="Ej: Saco 45 kg, Caja 15 kg..." style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; font-weight: 700; background: #0f172a; border: 1.5px solid #475569; color: #F8FAFC; border-radius: 8px; padding: 0 12px;">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
+                                    Unidad Empaque:
+                                </label>
+                                <select id="mp-empaque" class="pos-search-input" style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; background: #0f172a; border: 1.5px solid #475569; color: #F8FAFC; font-weight: 700; border-radius: 8px; padding: 0 12px;">
+                                    <option value="Saco">Saco</option>
+                                    <option value="Caja">Caja</option>
+                                    <option value="Bloque">Bloque</option>
+                                    <option value="Paquete">Paquete</option>
+                                    <option value="Pieza">Pieza / Barra</option>
+                                    <option value="Bolsa">Bolsa</option>
+                                    <option value="Envase">Envase / Lata</option>
+                                    <option value="Kg">Kilogramo (Kg)</option>
+                                    <option value="Litro">Litro (L)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
+                                    Peso Neto (KG / L) :
+                                </label>
+                                <input type="number" step="0.01" min="0.01" id="mp-contenido-neto" class="pos-search-input" placeholder="45" value="45" oninput="ViasaAlmacenEngine.recalcularCostosModalMP()" style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; font-size: 1.05rem; font-weight: 800; background: #0f172a; border: 1.5px solid #475569; color: #F8FAFC; border-radius: 8px; padding: 0 12px;">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: #FACC15; font-weight: 800; display: block; margin-bottom: 6px;">
+                                    Costo Empaque ($ USD) :
+                                </label>
+                                <input type="number" step="0.01" min="0.01" id="mp-costo-empaque" class="pos-search-input" placeholder="36.00" value="36.00" oninput="ViasaAlmacenEngine.recalcularCostosModalMP()" style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; font-size: 1.05rem; font-weight: 900; color: #f59e0b; background: #0f172a; border: 2px solid #f59e0b; border-radius: 8px; padding: 0 12px;">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: #34D399; font-weight: 800; display: block; margin-bottom: 6px;">
+                                    Costo Neto (1 KG / L):
+                                </label>
+                                <div id="mp-calc-unit-preview" style="height: 42px; min-height: 42px; box-sizing: border-box; background: #0f172a; border: 2px solid #10b981; border-radius: 8px; padding: 0 10px; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                                    <span style="color: #34d399; font-weight: 900; font-size: 0.95rem;" id="mp-costo-unit-usd-lbl">$0.80 / kg</span>
+                                    <small style="color: #94a3b8; font-size: 0.68rem;" id="mp-costo-unit-bs-lbl">Bs. 0.00 / kg</small>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
-                        <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Costo Unitario ($ USD):</label>
-                            <input type="number" step="0.01" id="mp-costo-usd" class="pos-search-input" placeholder="0.00" style="width: 100%; color: #8C5A32; font-weight: bold;">
+                    <!-- SECCIÓN 3: Inventario Actual, Stock Mínimo y Trazabilidad -->
+                    <div style="background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px;">
+                        <div style="font-size: 0.85rem; font-weight: 800; color: #10b981; text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-boxes-stacked"></i> 3. Existencias, Umbral de Alerta y Proveedor
                         </div>
-                        <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">N° de Lote:</label>
-                            <input type="text" id="mp-lote" class="pos-search-input" placeholder="Ej: LOT-2026-09" style="width: 100%;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1.4fr 1.2fr 1.2fr; gap: 12px; align-items: end;">
+                            <div>
+                                <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
+                                    Stock Actual (Bultos):
+                                </label>
+                                <input type="number" step="0.5" min="0" id="mp-stock-bultos" class="pos-search-input" value="10" oninput="ViasaAlmacenEngine.recalcularCostosModalMP()" style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; font-size: 1rem; font-weight: 800; background: #0f172a; border: 1.5px solid #475569; color: #F8FAFC; border-radius: 8px; padding: 0 12px;">
+                                <small id="mp-stock-kg-lbl" style="color: #94a3b8; font-size: 0.72rem; display: block; margin-top: 4px;">= 450.00 kg</small>
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
+                                    Stock Mínimo (Alerta):
+                                </label>
+                                <input type="number" step="0.5" min="0" id="mp-stock-min-bultos" class="pos-search-input" value="3" oninput="ViasaAlmacenEngine.recalcularCostosModalMP()" style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; font-size: 1rem; font-weight: 800; background: #0f172a; border: 1.5px solid #475569; color: #F8FAFC; border-radius: 8px; padding: 0 12px;">
+                                <small id="mp-stock-min-kg-lbl" style="color: #94a3b8; font-size: 0.72rem; display: block; margin-top: 4px;">= 135.00 kg</small>
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
+                                    Proveedor Habitual:
+                                </label>
+                                <input type="text" id="mp-proveedor" class="pos-search-input" placeholder="Ej: Molinos Nacionales C.A." style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; font-weight: 700; background: #0f172a; border: 1.5px solid #475569; color: #F8FAFC; border-radius: 8px; padding: 0 12px;">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
+                                    N° de Lote:
+                                </label>
+                                <input type="text" id="mp-lote" class="pos-search-input" placeholder="Ej: HAR-2026-09" style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; font-family: monospace; font-weight: 700; background: #0f172a; border: 1.5px solid #475569; color: #F8FAFC; border-radius: 8px; padding: 0 12px;">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
+                                    Vencimiento:
+                                </label>
+                                <input type="date" id="mp-caducidad" class="pos-search-input" style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; font-weight: 700; background: #0f172a; border: 1.5px solid #475569; color: #F8FAFC; border-radius: 8px; padding: 0 12px;">
+                            </div>
                         </div>
-                        <div>
-                            <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Fecha de Caducidad:</label>
-                            <input type="date" id="mp-caducidad" class="pos-search-input" style="width: 100%;">
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom: 16px;">
-                        <label style="font-size: 0.78rem; color: #2C1A12; font-weight: 700; display: block; margin-bottom: 4px;">Proveedor Principal:</label>
-                        <input type="text" id="mp-proveedor" class="pos-search-input" placeholder="Ej: Molinos Nacionales C.A." style="width: 100%;">
                     </div>
                 </div>
 
                 <div class="viasa-modal-footer" style="position: relative; display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: 16px; width: 100%; padding: 16px 24px; background-color: #FAF7F2; border-top: 1px solid #E2D9C8; flex-shrink: 0; box-sizing: border-box;">
-                    <button type="button" class="btn-secondary" onclick="ViasaApp.cerrarModalMP()" style="position: static !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 8px; padding: 10px 22px; margin: 0 !important; background-color: #F3EDE2; color: #2C1A12; border: 1px solid #C8B89E; border-radius: 8px; font-size: 13.5px; font-weight: 700; white-space: nowrap; cursor: pointer;">Cancelar</button>
-                    <button type="submit" class="btn-gold" style="position: static !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 8px; padding: 10px 24px; margin: 0 !important; background-color: #C88A2B; color: #FFFFFF; border: none; border-radius: 8px; font-size: 13.5px; font-weight: 800; white-space: nowrap; cursor: pointer;"><i class="fa-solid fa-floppy-disk"></i> 💾 Guardar Insumo</button>
+                    <button type="button" class="btn-secondary" onclick="ViasaAlmacenEngine.cerrarModalMP()" style="position: static !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 8px; padding: 10px 22px; margin: 0 !important; background-color: #F3EDE2; color: #2C1A12; border: 1px solid #C8B89E; border-radius: 8px; font-size: 13.5px; font-weight: 700; white-space: nowrap; cursor: pointer;">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn-gold" style="position: static !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 8px; padding: 10px 24px; margin: 0 !important; background-color: #C88A2B; color: #FFFFFF; border: none; border-radius: 8px; font-size: 13.5px; font-weight: 800; white-space: nowrap; cursor: pointer;">
+                        <i class="fa-solid fa-floppy-disk"></i> 💾 Guardar Materia Prima
+                    </button>
                 </div>
             </form>
         </div>
@@ -1291,9 +1531,14 @@
                             <span style="font-weight: 800; font-size: 0.85rem; color: #2C1A12;">
                                 <i class="fa-solid fa-scale-balanced" style="color: #C88A2B;"></i> Ingredientes de la Fórmula (Baker's Math)
                             </span>
-                            <button type="button" class="btn-secondary" onclick="ViasaApp.agregarFilaIngredienteReceta()" style="padding: 4px 10px; font-size: 0.75rem;">
-                                <i class="fa-solid fa-plus"></i> Añadir Ingrediente
-                            </button>
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <button type="button" class="btn-secondary" onclick="ViasaAlmacenEngine.abrirModalGestionMateriaPrima()" style="padding: 5px 12px; font-size: 0.78rem; border: 1.5px solid #d97706; color: #b45309; background: #FEF3C7; font-weight: 800; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;" title="Crear o actualizar materia prima sin perder la fórmula en curso">
+                                    <i class="fa-solid fa-gear" style="color: #d97706;"></i> ⚙️ Gestionar Materia Prima
+                                </button>
+                                <button type="button" class="btn-secondary" onclick="ViasaApp.agregarFilaIngredienteReceta()" style="padding: 5px 12px; font-size: 0.78rem; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                    <i class="fa-solid fa-plus"></i> Añadir Ingrediente
+                                </button>
+                            </div>
                         </div>
 
                         <div style="max-height: 200px; overflow-y: auto;">
@@ -7501,26 +7746,33 @@
     </div>
 
     <!-- MODAL POS 1: AGREGAR PRODUCTO O RUBRO (CATEGORÍA) -->
-    <div class="viasa-modal" id="modal-pos-agregar-producto-rubro" style="z-index: 2200; backdrop-filter: blur(8px); background: rgba(15, 37, 55, 0.65);">
+    <div class="viasa-modal" id="modal-pos-agregar-producto-rubro" style="z-index: 2100; backdrop-filter: blur(8px); background: rgba(15, 37, 55, 0.65);">
         <div class="viasa-modal-card viasa-modal-light-card" style="max-width: 980px; width: 95vw; max-height: 94vh; background: #FFFFFF; border: 2px solid #C88A2B; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 25px 60px -15px rgba(15, 37, 55, 0.35);">
             
             <div class="viasa-modal-header" style="background: #F5F2EB; border-bottom: 1.5px solid #E2D9C8; padding: 16px 20px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                    <div>
-                        <h3 id="pos-add-modal-title" style="color: #2C180E; font-size: 1.12rem; margin: 0; font-weight: 900; display: flex; align-items: center; gap: 8px;">
-                            <i class="fa-solid fa-cart-flatbed"></i> Editar Producto / Vívere — Edición Libre
-                        </h3>
-                        <span style="font-size: 0.76rem; color: #0F2537; font-weight: 600;">Todos los campos son opcionales y modificables • Sincronización WebP Cloud + POS</span>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="background: #FDFBF7; color: #2C180E; border: 1.5px solid #C88A2B; width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.15rem;">
+                            <i class="fa-solid fa-layer-group"></i>
+                        </span>
+                        <div>
+                            <h3 id="pos-add-modal-title" style="margin: 0; font-size: 1.12rem; font-weight: 900; color: #2C180E; letter-spacing: 0.2px;">
+                                Editar Producto / Vívere — Edición Libre
+                            </h3>
+                            <p style="margin: 2px 0 0; font-size: 0.76rem; color: #0F2537; font-weight: 600;">
+                                Todos los campos son opcionales y modificables • Sincronización WebP Cloud + POS + Almacén
+                            </p>
+                        </div>
                     </div>
-                    <button type="button" onclick="ViasaApp.cerrarModalPOSAgregarProductoRubro()" style="background:#FFFFFF; border:1px solid #C8B89E; color:#2C180E; font-size:1.25rem; cursor:pointer; width:34px; height:34px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center;" title="Cerrar">&times;</button>
+                    <button type="button" onclick="ViasaApp.cerrarModalPOSAgregarProductoRubro()" style="background: #FFFFFF; border: 1px solid #C8B89E; color: #2C180E; font-size: 1.25rem; cursor: pointer; width: 34px; height: 34px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;" aria-label="Cerrar">&times;</button>
                 </div>
 
                 <!-- Selector de Pestañas / Modo -->
                 <div style="display: flex; gap: 8px; margin-top: 12px; border-bottom: 1px solid #E2D9C8; padding-bottom: 8px;">
-                    <button type="button" id="tab-btn-pos-add-producto" onclick="ViasaApp.cambiarTabModalPOSAgregar('producto')" style="flex: 1; padding: 9px 14px; font-weight: 800; font-size: 0.84rem; border-radius: 8px; border: 2px solid #C88A2B; background: #FFFFFF; color: #2C180E; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                    <button type="button" id="tab-btn-pos-add-producto" onclick="ViasaApp.cambiarTabModalPOSAgregar('producto')" style="flex: 1; padding: 9px 14px; font-weight: 800; font-size: 0.85rem; border-radius: 8px; border: 2px solid #C88A2B; background: #FFFFFF; color: #2C180E; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
                         <i class="fa-solid fa-box-open"></i> Producto / Vívere
                     </button>
-                    <button type="button" id="tab-btn-pos-add-rubro" onclick="ViasaApp.cambiarTabModalPOSAgregar('rubro')" style="flex: 1; padding: 9px 14px; font-weight: 800; font-size: 0.84rem; border-radius: 8px; border: 1.5px solid #D6CCB8; background: #FDFBF7; color: #0F2537; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                    <button type="button" id="tab-btn-pos-add-rubro" onclick="ViasaApp.cambiarTabModalPOSAgregar('rubro')" style="flex: 1; padding: 9px 14px; font-weight: 800; font-size: 0.85rem; border-radius: 8px; border: 1.5px solid #D6CCB8; background: #FDFBF7; color: #0F2537; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
                         <i class="fa-solid fa-tags"></i> Nuevo Rubro / Categoría
                     </button>
                 </div>
@@ -7529,27 +7781,33 @@
             <!-- Cuerpo del Modal -->
             <div class="viasa-modal-body" style="padding: 18px 20px; overflow-y: auto; max-height: calc(94vh - 135px); background: #FDFBF7;">
                 
-                <!-- PESTAÑA A: NUEVO PRODUCTO -->
+                <!-- PESTAÑA A: NUEVO / EDITAR PRODUCTO O VÍVERE -->
                 <div id="tab-panel-pos-add-producto">
                     <form id="form-pos-nuevo-producto" onsubmit="ViasaApp.guardarNuevoProductoPOS(event)" style="margin: 0; display: flex; flex-direction: column; gap: 14px;" novalidate>
                         <input type="hidden" id="pos-prod-id" value="">
 
                         <!-- SECCIÓN 1: Identificación y Clasificación -->
                         <div style="background: #FFFFFF; border: 1px solid #E2D9C8; border-radius: 12px; padding: 14px;">
-                            <div style="font-size: 0.82rem; font-weight: 900; color: #2C180E; text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                            <div style="font-size: 0.82rem; font-weight: 900; color: #2C180E; text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
                                 <i class="fa-solid fa-barcode"></i> 1. Identificación y Clasificación (Edición Libre)
                             </div>
                             <div style="display: grid; grid-template-columns: 1fr 2fr 1.4fr; gap: 10px;">
                                 <div>
-                                    <label style="font-size: 12px; color: #0F2537; font-weight: 700; display: block; margin-bottom: 5px;">Código / SKU:</label>
+                                    <label style="font-size: 12px; color: #0F2537; font-weight: 700; display: block; margin-bottom: 5px;">
+                                        Código / SKU:
+                                    </label>
                                     <input type="text" id="pos-prod-sku" class="pos-search-input" placeholder="Ej. VIV-F01-001" style="width: 100%; height: 40px; box-sizing: border-box; font-weight: 700; font-family: monospace; background: #FFFFFF; border: 1.5px solid #C8B89E; color: #111111; border-radius: 8px; padding: 0 10px;">
                                 </div>
                                 <div>
-                                    <label style="font-size: 12px; color: #0F2537; font-weight: 700; display: block; margin-bottom: 5px;">Nombre del Producto / Vívere:</label>
+                                    <label style="font-size: 12px; color: #0F2537; font-weight: 700; display: block; margin-bottom: 5px;">
+                                        Nombre del Producto / Vívere:
+                                    </label>
                                     <input type="text" id="pos-prod-nombre" class="pos-search-input" placeholder="Ej. Mayonesa Mavesa 445g Vidrio..." style="width: 100%; height: 40px; box-sizing: border-box; font-weight: 700; background: #FFFFFF; border: 1.5px solid #C8B89E; color: #111111; border-radius: 8px; padding: 0 10px;">
                                 </div>
                                 <div>
-                                    <label style="font-size: 12px; color: #0F2537; font-weight: 700; display: block; margin-bottom: 5px;">Rubro / Categoría:</label>
+                                    <label style="font-size: 12px; color: #0F2537; font-weight: 700; display: block; margin-bottom: 5px;">
+                                        Rubro / Categoría:
+                                    </label>
                                     <div style="display: flex; gap: 6px;">
                                         <select id="pos-prod-categoria" class="pos-search-input" style="width: 100%; height: 40px; box-sizing: border-box; background: #FFFFFF; border: 1.5px solid #C8B89E; color: #111111; font-weight: 700; border-radius: 8px; padding: 0 10px;"></select>
                                         <button type="button" onclick="ViasaApp.cambiarTabModalPOSAgregar('rubro')" style="height: 40px; padding: 0 12px; border-radius: 8px; border: 1.5px solid #C88A2B; background: #F5F2EB; color: #2C180E; font-weight: 800; cursor: pointer;" title="Crear Rubro">+</button>
@@ -7658,7 +7916,7 @@
                         <!-- SECCIÓN 2: Precios, Costos y Multimoneda -->
                         <div style="background: #FFFFFF; border: 1px solid #E2D9C8; border-radius: 12px; padding: 14px;">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-                                <div style="font-size: 0.82rem; font-weight: 900; color: #2C180E; text-transform: uppercase; display: flex; align-items: center; gap: 6px;">
+                                <div style="font-size: 0.82rem; font-weight: 900; color: #2C180E; text-transform: uppercase; display: flex; align-items: center; gap: 8px;">
                                     <i class="fa-solid fa-coins"></i> 2. Costos, Margen y Precios Multimoneda
                                 </div>
                                 <div style="display: flex; gap: 8px; align-items: center;">
@@ -7690,29 +7948,29 @@
                                 </div>
                             </div>
 
-                            <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-top: 10px;">
+                            <div style="margin-top: 10px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px;">
                                 <div>
                                     <label style="font-size: 12px; color: #0F2537; font-weight: 700; display: block; margin-bottom: 5px;">Condición Fiscal IVA (SENIAT):</label>
-                                    <select id="pos-prod-seniat" style="width: 100%; height: 40px; box-sizing: border-box; background: #FFFFFF; border: 1.5px solid #C8B89E; color: #111111; font-weight: 700; border-radius: 8px; padding: 0 10px;">
+                                    <select id="pos-prod-exento" style="width: 100%; height: 40px; box-sizing: border-box; background: #FFFFFF; border: 1.5px solid #C8B89E; color: #111111; font-weight: 700; border-radius: 8px; padding: 0 10px;">
                                         <option value="EXENTO_0">Exento de IVA 0% (Art. 18 Ley IVA - Alimentos Básicos)</option>
                                         <option value="GENERAL_16">Gravado con IVA General (16%)</option>
                                         <option value="REDUCIDO_8">Alícuota Reducida (8%)</option>
                                     </select>
                                 </div>
-                                <div style="display: flex; align-items: center; gap: 8px; margin-top: 18px;">
-                                    <span style="font-size: 0.74rem; color: #5C4D44; font-weight: 600;">
-                                        <i class="fa-solid fa-circle-info" style="color: #C88A2B;"></i> El cálculo entre USD y Bs. se actualiza de forma bidireccional inmediata.
-                                    </span>
+                                <div>
+                                    <label style="font-size: 12px; color: #0F2537; font-weight: 700; display: block; margin-bottom: 5px;">Comisión Vendedor (%):</label>
+                                    <input type="number" step="0.5" id="pos-prod-comision" placeholder="0" value="0" style="width: 100%; height: 40px; box-sizing: border-box; font-weight: 700; background: #FFFFFF; border: 1.5px solid #C8B89E; color: #111111; border-radius: 8px; padding: 0 10px;">
                                 </div>
                             </div>
                         </div>
 
                         <!-- SECCIÓN 3: Inventario y Operativa -->
                         <div style="background: #FFFFFF; border: 1px solid #E2D9C8; border-radius: 12px; padding: 14px;">
-                            <div style="font-size: 0.82rem; font-weight: 900; color: #2C180E; text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                            <div style="font-size: 0.82rem; font-weight: 900; color: #2C180E; text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
                                 <i class="fa-solid fa-boxes-stacked"></i> 3. Existencias y Destino Operativo
                             </div>
-                            <div style="display: grid; grid-template-columns: 1fr 1.5fr 1fr 1fr 1.5fr; gap: 10px;">
+
+                            <div style="display: grid; grid-template-columns: 1fr 1.5fr 1fr 1fr 1.5fr; gap: 10px; align-items: end;">
                                 <div>
                                     <label style="font-size: 12px; color: #0F2537; font-weight: 700; display: block; margin-bottom: 5px;">Unidad:</label>
                                     <select id="pos-prod-unidad" style="width: 100%; height: 40px; box-sizing: border-box; background: #FFFFFF; border: 1.5px solid #C8B89E; color: #111111; font-weight: 700; border-radius: 8px; padding: 0 10px;">
@@ -7745,7 +8003,7 @@
                                 <div>
                                     <label style="font-size: 12px; color: #0F2537; font-weight: 700; display: block; margin-bottom: 5px;">Destino:</label>
                                     <select id="pos-prod-destino" style="width: 100%; height: 40px; box-sizing: border-box; background: #FFFFFF; border: 1.5px solid #C8B89E; color: #111111; font-weight: 700; border-radius: 8px; padding: 0 10px;">
-                                        <option value="pos">Punto de Venta General</option>
+                                        <option value="pos">Punto de Venta General / Caja</option>
                                         <option value="cafetin">Cafetín Viasa</option>
                                         <option value="kiosco">Kiosco Clientes</option>
                                         <option value="todos">Todos los Canales</option>
@@ -7754,8 +8012,8 @@
                             </div>
 
                             <div style="margin-top: 12px; display: flex; align-items: center; justify-content: space-between;">
-                                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: #111111; font-size: 13px; font-weight: 700;">
-                                    <input type="checkbox" id="pos-prod-activo" checked style="width: 18px; height: 18px; accent-color: #2C180E;">
+                                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; color: #111111; font-size: 13px; font-weight: 700;">
+                                    <input type="checkbox" id="pos-prod-activo" checked style="width: 18px; height: 18px; accent-color: #2C180E; cursor: pointer;">
                                     <span>Producto Activo / Visible en Punto de Venta</span>
                                 </label>
                             </div>
@@ -7778,55 +8036,55 @@
                     <form id="form-pos-nuevo-rubro" onsubmit="ViasaApp.guardarNuevoRubroPOS(event)" style="margin: 0; display: flex; flex-direction: column; gap: 16px;" novalidate>
                         
                         <div style="background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 18px;">
-                            <div style="font-size: 0.85rem; font-weight: 800; color: #06b6d4; text-transform: uppercase; margin-bottom: 14px; display: flex; align-items: center; gap: 6px;">
+                            <div style="font-size: 0.85rem; font-weight: 800; color: #06b6d4; text-transform: uppercase; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
                                 <i class="fa-solid fa-tag"></i> Datos del Nuevo Rubro / Familia de Productos
                             </div>
 
                             <div style="display: grid; grid-template-columns: 1.2fr 2.5fr; gap: 14px;">
                                 <div>
-                                    <label style="font-size: 0.72rem; color: #cbd5e1; font-weight: 700; display: block; margin-bottom: 4px;">
+                                    <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
                                         Código del Rubro :
                                     </label>
-                                    <input type="text" id="pos-rubro-id" class="pos-search-input" placeholder="Ej. cat_pan_especial" style="width: 100%; font-weight: 700; font-family: monospace; background: #0f172a; border-color: #475569;">
+                                    <input type="text" id="pos-rubro-id" class="pos-search-input" placeholder="Ej. cat_pan_especial" style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; font-weight: 700; font-family: monospace; background: #0f172a; border: 1.5px solid #475569; color: #F8FAFC; border-radius: 8px; padding: 0 12px;">
                                 </div>
                                 <div>
-                                    <label style="font-size: 0.72rem; color: #cbd5e1; font-weight: 700; display: block; margin-bottom: 4px;">
+                                    <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
                                         Nombre del Rubro :
                                     </label>
-                                    <input type="text" id="pos-rubro-nombre" class="pos-search-input" placeholder="Ej. Panes de Hamburguesa, Bebidas Frías, Charcutería..." style="width: 100%; font-weight: 700; background: #0f172a; border-color: #475569;">
+                                    <input type="text" id="pos-rubro-nombre" class="pos-search-input" placeholder="Ej. Panes de Hamburguesa, Bebidas Frías, Charcutería..." style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; font-weight: 700; background: #0f172a; border: 1.5px solid #475569; color: #F8FAFC; border-radius: 8px; padding: 0 12px;">
                                 </div>
                             </div>
 
-                            <div style="margin-top: 12px;">
-                                <label style="font-size: 0.72rem; color: #cbd5e1; font-weight: 700; display: block; margin-bottom: 4px;">
+                            <div style="margin-top: 14px;">
+                                <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
                                     Descripción Breve (Opcional):
                                 </label>
-                                <input type="text" id="pos-rubro-desc" class="pos-search-input" placeholder="Línea de producción o sección para mostrador" style="width: 100%; background: #0f172a; border-color: #475569;">
+                                <input type="text" id="pos-rubro-desc" class="pos-search-input" placeholder="Línea de producción o sección para mostrador" style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; background: #0f172a; border: 1.5px solid #475569; color: #F8FAFC; border-radius: 8px; padding: 0 12px;">
                             </div>
 
                             <!-- Color e Icono -->
                             <div style="display: grid; grid-template-columns: 1.5fr 1.5fr 1fr 1fr; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.06); align-items: end;">
                                 <div>
-                                    <label style="font-size: 0.72rem; color: #cbd5e1; font-weight: 700; display: block; margin-bottom: 4px;">
+                                    <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
                                         Color Identificador:
                                     </label>
-                                    <div style="display: flex; align-items: center; gap: 8px;">
-                                        <input type="color" id="pos-rubro-color" value="#f59e0b" style="width: 40px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
+                                    <div style="display: flex; align-items: center; gap: 8px; height: 42px;">
+                                        <input type="color" id="pos-rubro-color" value="#f59e0b" style="width: 44px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
                                         <div style="display: flex; gap: 4px; flex-wrap: wrap;">
-                                            <span onclick="ViasaApp.setRubroColorPresetPOS('#d97706')" style="width: 18px; height: 18px; border-radius: 4px; background: #d97706; cursor: pointer; display: inline-block;"></span>
-                                            <span onclick="ViasaApp.setRubroColorPresetPOS('#f59e0b')" style="width: 18px; height: 18px; border-radius: 4px; background: #f59e0b; cursor: pointer; display: inline-block;"></span>
-                                            <span onclick="ViasaApp.setRubroColorPresetPOS('#10b981')" style="width: 18px; height: 18px; border-radius: 4px; background: #10b981; cursor: pointer; display: inline-block;"></span>
-                                            <span onclick="ViasaApp.setRubroColorPresetPOS('#06b6d4')" style="width: 18px; height: 18px; border-radius: 4px; background: #06b6d4; cursor: pointer; display: inline-block;"></span>
-                                            <span onclick="ViasaApp.setRubroColorPresetPOS('#ec4899')" style="width: 18px; height: 18px; border-radius: 4px; background: #ec4899; cursor: pointer; display: inline-block;"></span>
-                                            <span onclick="ViasaApp.setRubroColorPresetPOS('#ef4444')" style="width: 18px; height: 18px; border-radius: 4px; background: #ef4444; cursor: pointer; display: inline-block;"></span>
+                                            <span onclick="ViasaApp.setRubroColorPresetPOS('#d97706')" style="width: 20px; height: 20px; border-radius: 4px; background: #d97706; cursor: pointer; display: inline-block;"></span>
+                                            <span onclick="ViasaApp.setRubroColorPresetPOS('#f59e0b')" style="width: 20px; height: 20px; border-radius: 4px; background: #f59e0b; cursor: pointer; display: inline-block;"></span>
+                                            <span onclick="ViasaApp.setRubroColorPresetPOS('#10b981')" style="width: 20px; height: 20px; border-radius: 4px; background: #10b981; cursor: pointer; display: inline-block;"></span>
+                                            <span onclick="ViasaApp.setRubroColorPresetPOS('#06b6d4')" style="width: 20px; height: 20px; border-radius: 4px; background: #06b6d4; cursor: pointer; display: inline-block;"></span>
+                                            <span onclick="ViasaApp.setRubroColorPresetPOS('#ec4899')" style="width: 20px; height: 20px; border-radius: 4px; background: #ec4899; cursor: pointer; display: inline-block;"></span>
+                                            <span onclick="ViasaApp.setRubroColorPresetPOS('#ef4444')" style="width: 20px; height: 20px; border-radius: 4px; background: #ef4444; cursor: pointer; display: inline-block;"></span>
                                         </div>
                                     </div>
                                 </div>
                                 <div>
-                                    <label style="font-size: 0.72rem; color: #cbd5e1; font-weight: 700; display: block; margin-bottom: 4px;">
+                                    <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
                                         Icono Representativo:
                                     </label>
-                                    <select id="pos-rubro-icono" class="pos-search-input" style="width: 100%; background: #0f172a; border-color: #475569; font-weight: 700;">
+                                    <select id="pos-rubro-icono" class="pos-search-input" style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; background: #0f172a; border: 1.5px solid #475569; color: #F8FAFC; font-weight: 700; border-radius: 8px; padding: 0 12px;">
                                         <option value="fa-bread-slice">🥖 Panadería Salada (fa-bread-slice)</option>
                                         <option value="fa-cookie">🍪 Panadería Dulce / Galletas (fa-cookie)</option>
                                         <option value="fa-cake-candles">🎂 Pastelería y Tortas (fa-cake-candles)</option>
@@ -7835,22 +8093,22 @@
                                         <option value="fa-basket-shopping">🛒 Víveres y Despensa (fa-basket-shopping)</option>
                                         <option value="fa-burger">🍔 Hamburguesas / Comida (fa-burger)</option>
                                         <option value="fa-pizza-slice">🍕 Pizzas / Bocados (fa-pizza-slice)</option>
-                                        <option value="fa-wine-bottle">🍶 Bebidas y Refrescos (fa-wine-bottle)</option>
+                                        <option value="fa-wine-bottle">🍾 Bebidas y Refrescos (fa-wine-bottle)</option>
                                         <option value="fa-wheat-awn">🌾 Harinas / Masas (fa-wheat-awn)</option>
-                                        <option value="fa-store">🏪 General / Tienda (fa-store)</option>
+                                        <option value="fa-store">🏬 General / Tienda (fa-store)</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <label style="font-size: 0.72rem; color: #cbd5e1; font-weight: 700; display: block; margin-bottom: 4px;">
+                                    <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
                                         Orden Visual:
                                     </label>
-                                    <input type="number" id="pos-rubro-orden" class="pos-search-input" value="10" min="1" style="width: 100%; background: #0f172a; border-color: #475569; font-weight: 700;">
+                                    <input type="number" id="pos-rubro-orden" class="pos-search-input" value="10" min="1" style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; background: #0f172a; border: 1.5px solid #475569; color: #F8FAFC; font-weight: 700; border-radius: 8px; padding: 0 12px;">
                                 </div>
                                 <div>
-                                    <label style="font-size: 0.72rem; color: #cbd5e1; font-weight: 700; display: block; margin-bottom: 4px;">
+                                    <label style="font-size: 12px; color: #F8FAFC; font-weight: 600; display: block; margin-bottom: 6px;">
                                         Estado:
                                     </label>
-                                    <select id="pos-rubro-estado" class="pos-search-input" style="width: 100%; background: #0f172a; border-color: #475569; font-weight: 700;">
+                                    <select id="pos-rubro-estado" class="pos-search-input" style="width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; background: #0f172a; border: 1.5px solid #475569; color: #F8FAFC; font-weight: 700; border-radius: 8px; padding: 0 12px;">
                                         <option value="activo">Activo</option>
                                         <option value="oculto">Oculto</option>
                                     </select>
@@ -8363,15 +8621,18 @@
     <script src="assets/js/productos-nueva-viasa-engine.js?v=4.31.0"></script>
     <script src="assets/js/carnets-personal-engine.js?v=4.23.0"></script>
     <script src="assets/js/agenda-operaciones-engine.js?v=4.23.0"></script>
-    <script src="assets/js/cashea-viasa-engine.js?v=4.32.0"></script>
-    <script src="assets/js/kpi-financiero-engine.js?v=4.23.0"></script>
+    <script src="assets/js/cashea-viasa-engine.js?v=4.23.0"></script>
+    <script src="assets/js/kpi-financiero-engine.js?v=4.34.1"></script>
+    <script src="assets/js/casillero-auditado-engine.js?v=4.23.0"></script>
+    <script src="assets/js/casillero-respaldo-engine.js?v=4.23.0"></script>
     <script src="assets/js/cloud-data-sync-engine.js?v=4.26.0"></script>
     <script src="assets/js/contabilidad-fiscal-engine.js?v=4.34.0"></script>
     <script src="assets/js/contabilidad-bancos-cierres-engine.js?v=4.34.0"></script>
-    <script src="assets/js/contabilidad-viasa-engine.js?v=4.34.0"></script>
+    <script src="assets/js/contabilidad-viasa-engine.js?v=4.34.1"></script>
     <script src="assets/js/contabilidad-sync-bridge.js?v=4.34.0"></script>
-    <script src="assets/js/supabase-cloud.js"></script>
-    <script src="assets/js/auth.js"></script>
+    <script src="assets/js/cloud-ota-updater-engine.js?v=4.23.0"></script>
+    <script src="assets/js/viasa-store-crud-engine.js?v=4.23.0"></script>
+    <script src="assets/js/almacen-inventarios-engine.js?v=4.23.0"></script>
     <script src="data/viveres_nueva_viasa_seed.js?v=4.29.0"></script>
     <script src="assets/js/viveres-pos-engine.js?v=4.31.2"></script>
     <script src="assets/js/vendor/jsqr.min.js?v=4.26.0"></script>
@@ -8380,6 +8641,8 @@
     <script src="assets/js/pos-hid-scanner.js?v=4.30.0"></script>
     <script src="assets/js/pos-vision-engine.js?v=4.30.0"></script>
     <script src="assets/js/global-save-engine.js?v=4.23.0"></script>
+    <script src="assets/js/supabase-cloud.js"></script>
+    <script src="assets/js/auth.js"></script>
     <script src="assets/js/app.js?v=4.31.2"></script>
     <script src="assets/js/provider-categories-engine.js?v=4.23.0"></script>
     <script src="assets/js/provider-payment-methods-engine.js?v=4.23.0"></script>

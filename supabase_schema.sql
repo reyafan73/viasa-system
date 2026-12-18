@@ -308,7 +308,7 @@ CREATE POLICY "Escritura bucket viasa-media"
     USING (bucket_id = 'viasa-media')
     WITH CHECK (bucket_id = 'viasa-media');
 
--- 11. Módulo CONTABILIDAD VIASA (VEN-NIF / Gálac) + CASHEA VIASA Sync (v4.32.0)
+-- 11. Módulo CONTABILIDAD VIASA (Estándar VEN-NIF) + CASHEA VIASA Sync (v4.32.0)
 CREATE TABLE IF NOT EXISTS public.contabilidad_cuentas (
     id TEXT PRIMARY KEY,
     codigo TEXT DEFAULT '',

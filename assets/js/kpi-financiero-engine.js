@@ -10,7 +10,7 @@
  *  - CALENDARIO FINANCIERO CON MAPA DE CALOR (HEATMAP), QUINCENAS Y RESUMEN DIARIO
  *  - Doble Modo en Tablas: Resumen Diario (Drill-Down) vs Movimientos Detallados
  *  - Micro-Filtros en Vivo y Paginación Inteligente para Alto Volumen
- *  - Exportación 1-Click (.XLSX multi-hoja, .CSV UTF-8 BOM, GÁLAC, SAINT, PROFIT PLUS, Impresión)
+ *  - Exportación 1-Click (.XLSX multi-hoja, .CSV UTF-8 BOM, CONTABILIDAD VIASA TXT, SAINT, PROFIT PLUS, Impresión)
  */
 (function (window) {
     'use strict';
@@ -63,7 +63,7 @@
     const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
     // ==========================================================================
-    // MAPEO CONTABLE AUTOMÁTICO VEN-NIF (GÁLAC / SAINT / PROFIT PLUS)
+    // MAPEO CONTABLE AUTOMÁTICO VEN-NIF (CONTABILIDAD VIASA / SAINT / PROFIT PLUS)
     // ==========================================================================
     const MAPA_CUENTAS_VEN_NIF = {
         ingresos: {
@@ -2082,10 +2082,10 @@
 
                                 <div class="kf-drop-divider"></div>
                                 <div class="kf-drop-head">Compatibilidad Sistemas Contables Venezuela</div>
-                                <button type="button" class="kf-drop-item" onclick="ViasaKpiFinancieroEngine.exportarFormato('galac')">
+                                <button type="button" class="kf-drop-item" onclick="ViasaKpiFinancieroEngine.exportarFormato('viasa_txt')">
                                     <span class="kf-drop-icon blue"><i class="fa-solid fa-building-columns"></i></span>
                                     <div>
-                                        <strong>GÁLAC Software Contable (.TXT)</strong>
+                                        <strong>CONTABILIDAD VIASA (.TXT VEN-NIF)</strong>
                                         <small>Estructura de comprobantes con cuentas VEN-NIF</small>
                                     </div>
                                 </button>
@@ -2144,7 +2144,7 @@
                             <button type="button" class="kf-qfmt-btn q-pdf" onclick="ViasaKpiFinancieroEngine.exportarFormato('pdf')" title="Descarga rápida a PDF">
                                 <i class="fa-solid fa-file-pdf"></i> .PDF
                             </button>
-                            <button type="button" class="kf-qfmt-btn q-erp" onclick="ViasaKpiFinancieroEngine.exportarFormato('galac')" title="Exportar para GÁLAC / SAINT">
+                            <button type="button" class="kf-qfmt-btn q-erp" onclick="ViasaKpiFinancieroEngine.exportarFormato('viasa_txt')" title="Exportar comprobantes VEN-NIF (.TXT)">
                                 <i class="fa-solid fa-database"></i> ERP
                             </button>
                         </div>
@@ -3378,7 +3378,7 @@
             const etiquetaFmt = {
                 excel: 'Excel (.xlsx)',
                 pdf: 'PDF Corporativo (.pdf)',
-                galac: 'GÁLAC (.txt)',
+                viasa_txt: 'CONTABILIDAD VIASA (.txt)',
                 saint: 'SAINT (.txt)',
                 profit_plus: 'PROFIT PLUS (.csv)',
                 csv: 'CSV Universal (.csv)',
@@ -3388,7 +3388,7 @@
             let resultado = null;
             if (fmt === 'excel') resultado = this._generarExcel(d);
             else if (fmt === 'pdf') resultado = this._generarPDF(d);
-            else if (fmt === 'galac') resultado = this._generarGalac(d);
+            else if (fmt === 'viasa_txt') resultado = this._generarTxtContableViasa(d);
             else if (fmt === 'saint') resultado = this._generarSaint(d);
             else if (fmt === 'profit_plus') resultado = this._generarProfitPlus(d);
             else if (fmt === 'csv') resultado = this._generarCSVUniversal(d);
@@ -3556,8 +3556,8 @@
             return { ok: true, format: 'pdf', filename: fallbackName, engine: 'html-fallback', htmlLength: htmlDoc.length };
         },
 
-        _generarGalac(d) {
-            const filename = `VIASA_${d.modMeta.slug}_${d.mesSlug}_GALAC.txt`;
+        _generarTxtContableViasa(d) {
+            const filename = `VIASA_${d.modMeta.slug}_${d.mesSlug}_VEN_NIF.txt`;
             const header = 'FECHA;TIPO_COMPROBANTE;CODIGO_CUENTA;DESCRIPCION;REFERENCIA;DEBE_BS;HABER_BS;MONTO_USD;TASA_BCV';
             const lineas = [header];
             const ctaCaja = MAPA_CUENTAS_VEN_NIF.contrapartida.caja_banco;
@@ -3609,7 +3609,7 @@
 
             const contenido = '\uFEFF' + lineas.join('\r\n') + '\r\n';
             descargarBlob(contenido, 'text/plain;charset=utf-8;', filename);
-            return { ok: true, format: 'galac', filename, rows: lineas.length - 1, content: contenido };
+            return { ok: true, format: 'viasa_txt', filename, rows: lineas.length - 1, content: contenido };
         },
 
         _generarSaint(d) {
