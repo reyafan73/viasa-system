@@ -45,7 +45,14 @@
         'contabilidad_comprobantes',
         'contabilidad_config',
         'contabilidad_bitacora',
-        'cashea_operaciones'
+        'cashea_operaciones',
+        'fiscal_reportes_z',
+        'fiscal_compras_iva',
+        'fiscal_forma30',
+        'fiscal_retenciones_islr',
+        'fiscal_iae_municipal',
+        'fiscal_parafiscales',
+        'fiscal_empresa_config'
     ]);
 
     class ViasaCloudDataSyncEngine {
@@ -529,6 +536,10 @@
                 if (window.ViasaContabilidadViasaEngine && typeof window.ViasaContabilidadViasaEngine.recargarDesdeStorage === 'function') {
                     window.ViasaContabilidadViasaEngine.recargarDesdeStorage().catch(() => {});
                 }
+            } else if (storeName.startsWith('fiscal_')) {
+                if (window.ViasaContabilidadFiscalEngine && typeof window.ViasaContabilidadFiscalEngine.recargarDesdeStorage === 'function') {
+                    window.ViasaContabilidadFiscalEngine.recargarDesdeStorage().catch(() => {});
+                }
             }
         }
 
@@ -690,7 +701,10 @@
                     if (window.ViasaApp?.currentView === 'contabilidad' && window.ViasaContabilidadViasaEngine?.render) {
                         window.ViasaContabilidadViasaEngine.render();
                     }
-                } else if (storeName.startsWith('contabilidad_')) {
+                } else if (storeName.startsWith('contabilidad_') || storeName.startsWith('fiscal_')) {
+                    if (storeName.startsWith('fiscal_') && window.ViasaContabilidadFiscalEngine?.recargarDesdeStorage) {
+                        window.ViasaContabilidadFiscalEngine.recargarDesdeStorage().catch(() => {});
+                    }
                     if (window.ViasaContabilidadViasaEngine && typeof window.ViasaContabilidadViasaEngine.recargarDesdeStorage === 'function') {
                         window.ViasaContabilidadViasaEngine.recargarDesdeStorage({ renderIfActive: true }).catch(() => {});
                     }

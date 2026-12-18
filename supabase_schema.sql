@@ -412,3 +412,109 @@ ALTER TABLE public.cashea_operaciones ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Acceso lectura/escritura Cashea Operaciones" ON public.cashea_operaciones;
 CREATE POLICY "Acceso lectura/escritura Cashea Operaciones"
     ON public.cashea_operaciones FOR ALL USING (true) WITH CHECK (true);
+
+-- 12. Fase 2 Motor Fiscal SENIAT + IAE + Parafiscales (v4.33.0)
+CREATE TABLE IF NOT EXISTS public.fiscal_reportes_z (
+    id TEXT PRIMARY KEY,
+    fecha TEXT DEFAULT '',
+    serial_maquina TEXT DEFAULT '',
+    numero_z TEXT DEFAULT '',
+    factura_inicial TEXT DEFAULT '',
+    factura_final TEXT DEFAULT '',
+    data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.fiscal_reportes_z ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Fiscal Reportes Z" ON public.fiscal_reportes_z;
+CREATE POLICY "Acceso lectura/escritura Fiscal Reportes Z"
+    ON public.fiscal_reportes_z FOR ALL USING (true) WITH CHECK (true);
+
+CREATE TABLE IF NOT EXISTS public.fiscal_compras_iva (
+    id TEXT PRIMARY KEY,
+    fecha TEXT DEFAULT '',
+    rif_proveedor TEXT DEFAULT '',
+    razon_social TEXT DEFAULT '',
+    numero_factura TEXT DEFAULT '',
+    numero_control TEXT DEFAULT '',
+    data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.fiscal_compras_iva ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Fiscal Compras IVA" ON public.fiscal_compras_iva;
+CREATE POLICY "Acceso lectura/escritura Fiscal Compras IVA"
+    ON public.fiscal_compras_iva FOR ALL USING (true) WITH CHECK (true);
+
+CREATE TABLE IF NOT EXISTS public.fiscal_forma30 (
+    id TEXT PRIMARY KEY,
+    periodo TEXT DEFAULT '',
+    estatus TEXT DEFAULT 'Borrador',
+    data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.fiscal_forma30 ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Fiscal Forma 30" ON public.fiscal_forma30;
+CREATE POLICY "Acceso lectura/escritura Fiscal Forma 30"
+    ON public.fiscal_forma30 FOR ALL USING (true) WITH CHECK (true);
+
+CREATE TABLE IF NOT EXISTS public.fiscal_retenciones_islr (
+    id TEXT PRIMARY KEY,
+    numero_comprobante TEXT DEFAULT '',
+    periodo TEXT DEFAULT '',
+    rif_retenido TEXT DEFAULT '',
+    tipo_persona TEXT DEFAULT 'PJD',
+    codigo_concepto TEXT DEFAULT '',
+    data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.fiscal_retenciones_islr ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Fiscal Retenciones ISLR" ON public.fiscal_retenciones_islr;
+CREATE POLICY "Acceso lectura/escritura Fiscal Retenciones ISLR"
+    ON public.fiscal_retenciones_islr FOR ALL USING (true) WITH CHECK (true);
+
+CREATE TABLE IF NOT EXISTS public.fiscal_iae_municipal (
+    id TEXT PRIMARY KEY,
+    periodo TEXT DEFAULT '',
+    estatus TEXT DEFAULT 'Pendiente',
+    data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.fiscal_iae_municipal ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Fiscal IAE Municipal" ON public.fiscal_iae_municipal;
+CREATE POLICY "Acceso lectura/escritura Fiscal IAE Municipal"
+    ON public.fiscal_iae_municipal FOR ALL USING (true) WITH CHECK (true);
+
+CREATE TABLE IF NOT EXISTS public.fiscal_parafiscales (
+    id TEXT PRIMARY KEY,
+    periodo TEXT DEFAULT '',
+    estatus TEXT DEFAULT 'Pendiente',
+    data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.fiscal_parafiscales ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Fiscal Parafiscales" ON public.fiscal_parafiscales;
+CREATE POLICY "Acceso lectura/escritura Fiscal Parafiscales"
+    ON public.fiscal_parafiscales FOR ALL USING (true) WITH CHECK (true);
+
+CREATE TABLE IF NOT EXISTS public.fiscal_empresa_config (
+    id TEXT PRIMARY KEY,
+    data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.fiscal_empresa_config ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Fiscal Empresa Config" ON public.fiscal_empresa_config;
+CREATE POLICY "Acceso lectura/escritura Fiscal Empresa Config"
+    ON public.fiscal_empresa_config FOR ALL USING (true) WITH CHECK (true);

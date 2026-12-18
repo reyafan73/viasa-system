@@ -12,7 +12,7 @@
 
     const VIASA_STORAGE_PREFIX = 'viasa_sys_';
     const DB_NAME = 'VIASA_SYSTEM_DB_v1';
-    const DB_VERSION = 16;
+    const DB_VERSION = 17;
     const VIASA_DB_SCHEMA_VERSION = '1.5.0';
 
     const STORES = [
@@ -86,7 +86,14 @@
         'contabilidad_comprobantes',
         'contabilidad_config',
         'contabilidad_bitacora',
-        'cashea_operaciones'
+        'cashea_operaciones',
+        'fiscal_reportes_z',
+        'fiscal_compras_iva',
+        'fiscal_forma30',
+        'fiscal_retenciones_islr',
+        'fiscal_iae_municipal',
+        'fiscal_parafiscales',
+        'fiscal_empresa_config'
     ];
 
     class ViasaStorageEngine {

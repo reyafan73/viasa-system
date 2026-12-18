@@ -228,6 +228,9 @@
             this.initialized = true;
             await this.cargarDesdeStorage();
             await this._sincronizarPlanBase();
+            if (window.ViasaContabilidadFiscalEngine && typeof window.ViasaContabilidadFiscalEngine.init === 'function') {
+                await window.ViasaContabilidadFiscalEngine.init();
+            }
             if (window.ViasaContabilidadSyncBridge && typeof window.ViasaContabilidadSyncBridge.init === 'function') {
                 await window.ViasaContabilidadSyncBridge.init();
             }
@@ -277,6 +280,9 @@
         async recargarDesdeStorage({ renderIfActive = false } = {}) {
             await this.cargarDesdeStorage();
             await this._sincronizarPlanBase();
+            if (window.ViasaContabilidadFiscalEngine && typeof window.ViasaContabilidadFiscalEngine.cargarDesdeStorage === 'function') {
+                await window.ViasaContabilidadFiscalEngine.cargarDesdeStorage();
+            }
             if (renderIfActive && window.ViasaApp?.currentView === 'contabilidad') {
                 this.render();
             }
@@ -312,6 +318,79 @@
             if (window.ViasaStorage && typeof window.ViasaStorage.guardarColeccion === 'function') {
                 try { await window.ViasaStorage.guardarColeccion(STORE_COMPROBANTES, this.comprobantes); } catch (_) {}
             }
+        },
+
+        async registrarOActualizarComprobanteFiscal(spec) {
+            if (!spec || !spec.sourceEventId) return null;
+            const tasa = Number(spec.tasaBCV) > 0 ? Number(spec.tasaBCV) : this.getTasaBCV();
+            const lineasLimpias = (spec.lineas || []).map(ln => {
+                const dB = round2(ln.debeBs !== undefined ? ln.debeBs : (Number(ln.debeUSD || 0) * tasa));
+                const hB = round2(ln.haberBs !== undefined ? ln.haberBs : (Number(ln.haberUSD || 0) * tasa));
+                const dU = round2(ln.debeUSD !== undefined ? ln.debeUSD : (dB / tasa));
+                const hU = round2(ln.haberUSD !== undefined ? ln.haberUSD : (hB / tasa));
+                const cta = this.buscarCuenta(ln.cuentaCodigo);
+                return {
+                    cuentaCodigo: cta ? cta.codigo : String(ln.cuentaCodigo || ''),
+                    cuentaNombre: cta ? cta.nombre : String(ln.cuentaNombre || ''),
+                    descripcion: String(ln.descripcion || spec.descripcion || ''),
+                    debeUSD: dU,
+                    haberUSD: hU,
+                    debeBs: dB,
+                    haberBs: hB
+                };
+            }).filter(ln => ln.debeBs > 0 || ln.haberBs > 0 || ln.debeUSD > 0 || ln.haberUSD > 0);
+
+            if (lineasLimpias.length < 2) return null;
+            let totDB = round2(lineasLimpias.reduce((a, l) => a + l.debeBs, 0));
+            let totHB = round2(lineasLimpias.reduce((a, l) => a + l.haberBs, 0));
+            let totDU = round2(lineasLimpias.reduce((a, l) => a + l.debeUSD, 0));
+            let totHU = round2(lineasLimpias.reduce((a, l) => a + l.haberUSD, 0));
+
+            const diffU = round2(totDU - totHU);
+            if (diffU !== 0 && Math.abs(diffU) <= 0.05) {
+                const trg = lineasLimpias.find(l => l.haberUSD > 0) || lineasLimpias[lineasLimpias.length - 1];
+                if (trg.haberUSD > 0) trg.haberUSD = round2(trg.haberUSD + diffU);
+                else trg.debeUSD = round2(trg.debeUSD - diffU);
+                totDU = round2(lineasLimpias.reduce((a, l) => a + l.debeUSD, 0));
+                totHU = round2(lineasLimpias.reduce((a, l) => a + l.haberUSD, 0));
+            }
+            const diffB = round2(totDB - totHB);
+            if (diffB !== 0 && Math.abs(diffB) <= 2.00) {
+                const trg = lineasLimpias.find(l => l.haberBs > 0) || lineasLimpias[lineasLimpias.length - 1];
+                if (trg.haberBs > 0) trg.haberBs = round2(trg.haberBs + diffB);
+                else trg.debeBs = round2(trg.debeBs - diffB);
+                totDB = round2(lineasLimpias.reduce((a, l) => a + l.debeBs, 0));
+                totHB = round2(lineasLimpias.reduce((a, l) => a + l.haberBs, 0));
+            }
+
+            const existingIdx = this.comprobantes.findIndex(c => c.sourceEventId === spec.sourceEventId);
+            const comp = {
+                id: existingIdx >= 0 ? this.comprobantes[existingIdx].id : ('CMP-FISC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+                numero: existingIdx >= 0 ? this.comprobantes[existingIdx].numero : this.generarNumeroCorrelativo(),
+                fecha: normalizeFecha(spec.fecha),
+                tipo: spec.tipo || 'Diario',
+                estado: 'Contabilizado',
+                tasaBCV: tasa,
+                descripcion: spec.descripcion || '',
+                referencia: spec.referencia || '',
+                sourceModule: spec.sourceModule || 'FISCAL',
+                sourceId: String(spec.sourceId || ''),
+                sourceEventId: spec.sourceEventId,
+                lineas: lineasLimpias,
+                totalDebeUSD: totDU,
+                totalHaberUSD: totHU,
+                totalDebeBs: totDB,
+                totalHaberBs: totHB,
+                usuario: 'Motor Fiscal SENIAT',
+                updatedAt: new Date().toISOString()
+            };
+
+            if (existingIdx >= 0) this.comprobantes[existingIdx] = comp;
+            else this.comprobantes.unshift(comp);
+            await this.persistirComprobantes();
+            await this.registrarBitacora(existingIdx >= 0 ? 'ACTUALIZAR_FISCAL' : 'ASIENTO_FISCAL', 'Comprobante', comp.numero, comp.descripcion);
+            if (window.ViasaApp?.currentView === 'contabilidad') this.render();
+            return comp;
         },
 
         async persistirConfig() {
@@ -530,27 +609,32 @@
             const casheaTransitoSaldoContableUSD = getSaldoAcu('1.1.03.05').saldoUSD;
 
             const cxpProveedoresUSD = getSaldoAcu('2.1.01.01').saldoUSD;
-            const debitoIVAUSD = getSaldoPer('2.1.02.01').saldoUSD;
-            const creditoIVAUSD = getSaldoPer('1.1.05.01').saldoUSD;
-            const excedenteAntUSD = Number(this.config.excedenteCreditoAnteriorUSD || 0) + getSaldoAcu('1.1.05.02').saldoUSD;
-            const ivaNetoUSD = round2(debitoIVAUSD - creditoIVAUSD - excedenteAntUSD);
-            const ivaPorPagarUSD = Math.max(0, ivaNetoUSD);
-            const ivaAFavorUSD = Math.max(0, -ivaNetoUSD);
+            const fiscLive = window.ViasaContabilidadFiscalEngine?.obtenerResumenFiscalDashboard
+                ? window.ViasaContabilidadFiscalEngine.obtenerResumenFiscalDashboard(rango, tasaBCV)
+                : null;
 
-            const retISLRUSD = round2(getSaldoAcu('2.1.03.01').saldoUSD + Number(this.config.retencionesISLRManualUSD || 0));
-            const baseIAEUSD = round2(
+            const debitoIVAUSD = fiscLive ? fiscLive.debitoIVAUSD : getSaldoPer('2.1.02.01').saldoUSD;
+            const creditoIVAUSD = fiscLive ? fiscLive.creditoIVAUSD : getSaldoPer('1.1.05.01').saldoUSD;
+            const excedenteAntUSD = fiscLive ? fiscLive.excedenteAntUSD : (Number(this.config.excedenteCreditoAnteriorUSD || 0) + getSaldoAcu('1.1.05.02').saldoUSD);
+            const ivaPorPagarUSD = fiscLive ? fiscLive.ivaPorPagarUSD : Math.max(0, round2(debitoIVAUSD - creditoIVAUSD - excedenteAntUSD));
+            const ivaAFavorUSD = fiscLive ? fiscLive.ivaAFavorUSD : Math.max(0, round2(-(debitoIVAUSD - creditoIVAUSD - excedenteAntUSD)));
+
+            const retISLRUSD = fiscLive
+                ? round2(Math.max(fiscLive.retISLRUSD, getSaldoAcu('2.1.03.01').saldoUSD))
+                : round2(getSaldoAcu('2.1.03.01').saldoUSD + Number(this.config.retencionesISLRManualUSD || 0));
+            const baseIAEUSD = fiscLive ? fiscLive.baseIAEUSD : round2(
                 getSaldoPer('4.1.01.01').saldoUSD +
                 getSaldoPer('4.1.01.02').saldoUSD +
                 getSaldoPer('4.1.02.01').saldoUSD +
                 getSaldoPer('4.1.02.02').saldoUSD
             );
-            const iaeEstimadoUSD = round2(baseIAEUSD * ((Number(this.config.alicuotaIAEMunicipal) || 1.5) / 100));
+            const iaeEstimadoUSD = fiscLive ? fiscLive.iaeEstimadoUSD : round2(baseIAEUSD * ((Number(this.config.alicuotaIAEMunicipal) || 1.5) / 100));
             const iaeContableUSD = getSaldoAcu('2.1.04.01').saldoUSD;
             const nominaGastoUSD = getSaldoPer('6.1.01.01').saldoUSD;
             const nominaPasivoUSD = getSaldoAcu('2.1.06.01').saldoUSD;
             const pensionesBaseUSD = nominaGastoUSD > 0 ? nominaGastoUSD : round2(ingresosUSD * 0.14);
-            const pensiones9USD = round2(pensionesBaseUSD * ((Number(this.config.alicuotaPensiones) || 9) / 100));
-            const parafiscalesUSD = round2(pensionesBaseUSD * ((Number(this.config.ivssFaovIncesPct) || 4.5) / 100));
+            const pensiones9USD = fiscLive ? fiscLive.pensiones9USD : round2(pensionesBaseUSD * ((Number(this.config.alicuotaPensiones) || 9) / 100));
+            const parafiscalesUSD = fiscLive ? fiscLive.parafiscalesUSD : round2(pensionesBaseUSD * ((Number(this.config.ivssFaovIncesPct) || 4.5) / 100));
             const aportesContableUSD = getSaldoAcu('2.1.05.01').saldoUSD;
             const impuestosPorEnterarUSD = round2(ivaPorPagarUSD + retISLRUSD + Math.max(iaeContableUSD, iaeEstimadoUSD) + Math.max(aportesContableUSD, pensiones9USD));
 
@@ -596,10 +680,15 @@
             const costoReventaUSD = getSaldoPer('5.1.02.01').saldoUSD;
 
             // 5. Libros IVA & Ventas/Compras
-            const ventasExentasUSD = round2(getSaldoPer('4.1.01.01').saldoUSD + getSaldoPer('4.1.01.02').saldoUSD);
-            const ventasGravadasUSD = round2(getSaldoPer('4.1.02.01').saldoUSD + getSaldoPer('4.1.02.02').saldoUSD);
+            const ventasExentasUSD = fiscLive ? fiscLive.ventasExentasUSD : round2(getSaldoPer('4.1.01.01').saldoUSD + getSaldoPer('4.1.01.02').saldoUSD);
+            const ventasGravadasUSD = fiscLive ? fiscLive.ventasGravadasUSD : round2(getSaldoPer('4.1.02.01').saldoUSD + getSaldoPer('4.1.02.02').saldoUSD);
+            const comprasGravadasRealUSD = fiscLive ? fiscLive.comprasGravadasUSD : round2(creditoIVAUSD / 0.16);
+            const comprasExentasRealUSD = fiscLive ? fiscLive.comprasExentasUSD : Math.max(0, round2(costosUSD - (creditoIVAUSD / 0.16)));
             const ordenesCompra = Array.isArray(window.ViasaApp?.ordenesCompra) ? window.ViasaApp.ordenesCompra : [];
-            const comprasSinControl = ordenesCompra.filter(oc => (oc.estado === 'Recibida' || oc.estado === 'Aprobada') && !oc.numeroControl && !oc.nroControl).length;
+            const comprasSinControl = fiscLive
+                ? fiscLive.sinControlCount
+                : ordenesCompra.filter(oc => (oc.estado === 'Recibida' || oc.estado === 'Aprobada') && !oc.numeroControl && !oc.nroControl).length;
+            const alertasDiferenciaZ = fiscLive ? fiscLive.alertasDiferenciaZ : 0;
 
             // Pendientes por sincronizar (POS o Cashea)
             const syncedEvents = new Set(compTodos.map(c => c.sourceEventId).filter(Boolean));
@@ -696,8 +785,8 @@
                     cuadradoGlobal: Math.abs(debePeriodoUSD - haberPeriodoUSD) < 0.01,
                     ventasExentasUSD,
                     ventasGravadasUSD,
-                    comprasGravadasUSD: round2(creditoIVAUSD / 0.16),
-                    comprasExentasUSD: Math.max(0, round2(costosUSD - (creditoIVAUSD / 0.16))),
+                    comprasGravadasUSD: comprasGravadasRealUSD,
+                    comprasExentasUSD: comprasExentasRealUSD,
                     cxcTotalUSD: round2(cxcClientesUSD + casheaEnTransitoUSD),
                     cxpTotalUSD: round2(cxpProveedoresUSD + impuestosPorEnterarUSD),
                     prodPropiaUSD,
@@ -705,6 +794,7 @@
                     reventaUSD,
                     costoReventaUSD,
                     comprasSinControl,
+                    alertasDiferenciaZ,
                     ventasSinContab,
                     casheaSinContab
                 },
@@ -818,6 +908,8 @@
             else if (this.activeTab === 'estados_financieros') tabHtml = this.renderTabEstadosFinancieros(m);
             else if (this.activeTab === 'bancos_cierres') tabHtml = this.renderTabBancosCierres(m);
 
+            const fiscCfg = window.ViasaContabilidadFiscalEngine?.empresaConfig || EMPRESA_INFO;
+
             container.innerHTML = `
                 <div class="cv-shell" id="cv-module-root">
                     <!-- HEADER CORPORATIVO -->
@@ -828,10 +920,10 @@
                                 <div class="cv-title-row">
                                     <h2 class="cv-main-title">CONTABILIDAD VIASA</h2>
                                     <span class="cv-pill-neutral">VEN-NIF • Gálac Core</span>
-                                    <span class="cv-pill-ok"><i class="fa-solid fa-circle-check"></i> Contribuyente Ordinario</span>
+                                    <span class="cv-pill-ok"><i class="fa-solid fa-circle-check"></i> Contribuyente ${esc(fiscCfg.tipoContribuyente || 'Ordinario')}</span>
                                 </div>
                                 <div class="cv-subtitle">
-                                    ${esc(EMPRESA_INFO.razonSocial)} • RIF: <strong>${EMPRESA_INFO.rif}</strong> • Tasa BCV: <strong>${fmtBs(m.tasaBCV)}</strong> • Período: <strong>${esc(m.rango.label)}</strong>
+                                    ${esc(fiscCfg.razonSocial || EMPRESA_INFO.razonSocial)} • RIF: <strong>${esc(fiscCfg.rif || EMPRESA_INFO.rif)}</strong> • Tasa BCV: <strong>${fmtBs(m.tasaBCV)}</strong> • Período: <strong>${esc(m.rango.label)}</strong>
                                 </div>
                             </div>
                         </div>
@@ -970,6 +1062,14 @@
                     cls: 'amber',
                     icon: 'fa-receipt',
                     text: `${sub.comprasSinControl} compra(s) registrada(s) sin N.° de Control SENIAT`,
+                    action: `ViasaContabilidadViasaEngine.cambiarTab('libros_iva')`
+                });
+            }
+            if (sub.alertasDiferenciaZ > 0) {
+                alertas.push({
+                    cls: 'amber',
+                    icon: 'fa-cash-register',
+                    text: `${sub.alertasDiferenciaZ} día(s) con diferencia entre Reporte Z y POS/Cashea`,
                     action: `ViasaContabilidadViasaEngine.cambiarTab('libros_iva')`
                 });
             }
@@ -2422,112 +2522,17 @@
         // PESTAÑAS 4, 5 y 7: TOTALES REALES SINCRONIZADOS + PRE-VISTAS FASE 2/3
         // ======================================================================
         renderTabLibrosIVA(m) {
-            const f = m.fiscal;
-            const sub = m.submodulos;
-            const ventas = (window.ViasaDatabase?.ventas || []).slice(-12).reverse();
-            return `
-                <div class="cv-kpi-grid">
-                    <div class="cv-kpi-card cv-tone-green">
-                        <div class="cv-kpi-label">Libro de Ventas — Exentas (E)</div>
-                        <div class="cv-kpi-val">${this.fmtValor(sub.ventasExentasUSD)}</div>
-                        <div class="cv-kpi-foot">Panadería, PANV y Víveres Exentos (0%)</div>
-                    </div>
-                    <div class="cv-kpi-card cv-tone-green">
-                        <div class="cv-kpi-label">Libro de Ventas — Gravadas 16% (G)</div>
-                        <div class="cv-kpi-val">${this.fmtValor(sub.ventasGravadasUSD)}</div>
-                        <div class="cv-kpi-foot">Débito Fiscal IVA: ${this.fmtValor(f.debitoIVAUSD)}</div>
-                    </div>
-                    <div class="cv-kpi-card cv-tone-red">
-                        <div class="cv-kpi-label">Libro de Compras — Crédito Fiscal 16%</div>
-                        <div class="cv-kpi-val">${this.fmtValor(f.creditoIVAUSD)}</div>
-                        <div class="cv-kpi-foot">Base Gravada Compras: ${this.fmtValor(sub.comprasGravadasUSD)}</div>
-                    </div>
-                    <div class="cv-kpi-card ${f.ivaPorPagarUSD > 0 ? 'cv-tone-amber' : 'cv-tone-green'}">
-                        <div class="cv-kpi-label">Pre-Cálculo Forma 30 (IVA Neto)</div>
-                        <div class="cv-kpi-val">${f.ivaPorPagarUSD > 0 ? this.fmtValor(f.ivaPorPagarUSD) : this.fmtValor(f.ivaAFavorUSD)}</div>
-                        <div class="cv-kpi-foot">${f.ivaPorPagarUSD > 0 ? 'Saldo Por Pagar al SENIAT' : 'Excedente de Crédito Fiscal a Favor'}</div>
-                    </div>
-                </div>
-                <div class="cv-panel-card" style="margin-top:14px;">
-                    <div class="cv-panel-head">
-                        <div>
-                            <h3 class="cv-panel-title">Documentos Recientes Sincronizados (Libro de Ventas SENIAT)</h3>
-                            <div class="cv-modal-sub">Contribuyente Ordinario • Fase 2 habilitará exportación TXT / XML Forma 30 completa</div>
-                        </div>
-                        ${sub.comprasSinControl > 0 ? `<span class="cv-kpi-badge warn">⚠ ${sub.comprasSinControl} compra(s) sin N.° Control</span>` : `<span class="cv-kpi-badge ok">✓ Documentos al día</span>`}
-                    </div>
-                    <div class="cv-table-wrap">
-                        <table class="cv-table">
-                            <thead><tr><th>Factura</th><th>N.° Control</th><th>Fecha</th><th>Cliente / RIF</th><th class="num">Exento (E)</th><th class="num">Gravado (G)</th><th class="num">IVA 16%</th><th class="num">Total</th></tr></thead>
-                            <tbody>
-                                ${ventas.length === 0 ? `<tr><td colspan="8" class="cv-empty-cell">Sin facturas registradas todavía.</td></tr>`
-                                    : ventas.map(v => `<tr>
-                                        <td><strong>#${esc(v.numeroFactura || v.id)}</strong></td>
-                                        <td>${esc(v.numeroControl || '—')}</td>
-                                        <td>${fmtFechaVE(v.fecha)}</td>
-                                        <td>${esc(v.cliente?.nombre || 'Consumidor Final')} <small>${esc(v.cliente?.rif || '')}</small></td>
-                                        <td class="num">${this.fmtValor(v.subtotalExentoUSD || 0)}</td>
-                                        <td class="num">${this.fmtValor(v.subtotalGravadoUSD || 0)}</td>
-                                        <td class="num">${this.fmtValor(v.ivaUSD || 0)}</td>
-                                        <td class="num"><strong>${this.fmtValor(v.totalUSD || 0)}</strong></td>
-                                    </tr>`).join('')}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            `;
+            if (window.ViasaContabilidadFiscalEngine && typeof window.ViasaContabilidadFiscalEngine.renderTabLibrosIVA === 'function') {
+                return window.ViasaContabilidadFiscalEngine.renderTabLibrosIVA(m);
+            }
+            return `<div class="cv-panel-card"><div class="cv-empty-box">Cargando Motor Fiscal de Libros IVA...</div></div>`;
         },
 
         renderTabISLR(m) {
-            const f = m.fiscal;
-            return `
-                <div class="cv-kpi-grid">
-                    <div class="cv-kpi-card cv-tone-amber">
-                        <div class="cv-kpi-label">Retenciones ISLR (Decreto 1808)</div>
-                        <div class="cv-kpi-val">${this.fmtValor(f.retISLRUSD)}</div>
-                        <div class="cv-kpi-foot">Cuenta 2.1.03.01 • Enteramiento quincenal/mensual</div>
-                    </div>
-                    <div class="cv-kpi-card cv-tone-red">
-                        <div class="cv-kpi-label">Impuesto Municipal IAE (Angostura)</div>
-                        <div class="cv-kpi-val">${this.fmtValor(f.iaeEstimadoUSD)}</div>
-                        <div class="cv-kpi-foot">Base Ingresos Brutos: ${fmtUSD(f.baseIAEUSD)} (${Number(this.config.alicuotaIAEMunicipal || 1.5).toFixed(2)}%)</div>
-                    </div>
-                    <div class="cv-kpi-card cv-tone-amber">
-                        <div class="cv-kpi-label">Contribución Pensiones (9%)</div>
-                        <div class="cv-kpi-val">${this.fmtValor(f.pensiones9USD)}</div>
-                        <div class="cv-kpi-foot">Ley Protección Pensiones (LPPSS)</div>
-                    </div>
-                    <div class="cv-kpi-card cv-tone-amber">
-                        <div class="cv-kpi-label">Parafiscales IVSS / FAOV / INCES</div>
-                        <div class="cv-kpi-val">${this.fmtValor(f.parafiscalesUSD)}</div>
-                        <div class="cv-kpi-foot">Provisión laboral estimada del período</div>
-                    </div>
-                </div>
-                <div class="cv-panel-card" style="margin-top:14px;">
-                    <div class="cv-panel-head">
-                        <h3 class="cv-panel-title">Parámetros Tributarios Contribuyente Ordinario (Editables)</h3>
-                        <button type="button" class="cv-btn-primary" onclick="ViasaContabilidadViasaEngine.guardarConfigFiscal()"><i class="fa-solid fa-floppy-disk"></i> Guardar Parámetros</button>
-                    </div>
-                    <div class="cv-form-grid" style="grid-template-columns:repeat(4,1fr);">
-                        <div>
-                            <label class="cv-lbl">Alícuota IAE Municipal (%)</label>
-                            <input type="number" step="0.1" id="cv-cfg-iae" class="cv-input" value="${Number(this.config.alicuotaIAEMunicipal || 1.5)}">
-                        </div>
-                        <div>
-                            <label class="cv-lbl">Contribución Pensiones (%)</label>
-                            <input type="number" step="0.1" id="cv-cfg-pen" class="cv-input" value="${Number(this.config.alicuotaPensiones || 9)}">
-                        </div>
-                        <div>
-                            <label class="cv-lbl">Excedente Crédito IVA Mes Ant. (USD)</label>
-                            <input type="number" step="0.01" id="cv-cfg-exc" class="cv-input" value="${Number(this.config.excedenteCreditoAnteriorUSD || 0)}">
-                        </div>
-                        <div>
-                            <label class="cv-lbl">Retenciones ISLR Adicionales (USD)</label>
-                            <input type="number" step="0.01" id="cv-cfg-islr" class="cv-input" value="${Number(this.config.retencionesISLRManualUSD || 0)}">
-                        </div>
-                    </div>
-                </div>
-            `;
+            if (window.ViasaContabilidadFiscalEngine && typeof window.ViasaContabilidadFiscalEngine.renderTabISLR === 'function') {
+                return window.ViasaContabilidadFiscalEngine.renderTabISLR(m);
+            }
+            return `<div class="cv-panel-card"><div class="cv-empty-box">Cargando Motor Fiscal ISLR / IAE / Parafiscales...</div></div>`;
         },
 
         async guardarConfigFiscal() {

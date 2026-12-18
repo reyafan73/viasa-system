@@ -29067,4 +29067,76 @@ button.btn-close-modal:hover,
     .cv-row2-grid, .cv-charts-grid, .cv-form-grid { grid-template-columns: 1fr; }
 }
 
+/* Fase 2 Motor Fiscal SENIAT + IAE + Parafiscales */
+.cv-fiscal-note {
+    background: #FDFBF7;
+    border: 1px solid #E5DEC9;
+    border-left: 3px solid #B56E09;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: #4A392E;
+    margin: 10px 0;
+}
+
+.cv-row-warn td {
+    background: #FFFDF6;
+}
+
+.cv-forma30-grid {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 14px;
+    margin-top: 10px;
+}
+
+.cv-forma30-result {
+    margin-top: 14px;
+    padding: 13px 16px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.cv-forma30-result.ok {
+    background: #EEF8F2;
+    border-color: #BCE3CB;
+    color: #1E7E4A;
+}
+
+.cv-forma30-result.err {
+    background: #FEF3F2;
+    border-color: #F6C8C3;
+    color: #B42318;
+}
+
+.cv-f30-res-lbl {
+    font-size: 12.5px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+}
+
+.cv-f30-res-val {
+    text-align: right;
+}
+
+.cv-f30-res-val strong {
+    display: block;
+    font-size: 19px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+}
+
+.cv-f30-res-val span {
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+@media (max-width: 1180px) {
+    .cv-forma30-grid { grid-template-columns: 1fr; }
+}
+
 
