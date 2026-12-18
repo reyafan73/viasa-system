@@ -29175,4 +29175,152 @@ button.btn-close-modal:hover,
     .cv-ef-line-cards, .cv-pkg-grid { grid-template-columns: 1fr; }
 }
 
+/* Fase 4 Blindaje Legal SENIAT 2026-2027 (Libro Art. 177, Inventarios y Balances, SNAT/2026/00099) */
+.cv-cashea-prev-note {
+    background: #FFF8EB;
+    border: 1px solid #F0D396;
+    color: #7A4B08;
+    border-radius: 9px;
+    padding: 7px 11px;
+    font-size: 11.5px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.cv-spe-radar-card {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #E5DEC9;
+    background: #FDFBF7;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+}
+
+.cv-spe-radar-card:hover { border-color: #C88A2B; }
+.cv-spe-radar-card.ok { background: #EEF8F2; border-color: #BCE3CB; }
+.cv-spe-radar-card.warn { background: #FFF8EB; border-color: #F0D396; }
+.cv-spe-radar-card.err { background: #FEF3F2; border-color: #F6C8C3; }
+
+.cv-spe-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.cv-spe-head strong {
+    display: block;
+    font-size: 12px;
+    color: #2C180E;
+}
+
+.cv-spe-head small {
+    display: block;
+    font-size: 10.5px;
+    color: #5A4A3A;
+}
+
+.cv-spe-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.25s ease;
+}
+.cv-spe-fill.ok { background: #1E7E4A; }
+.cv-spe-fill.warn { background: #B56E09; }
+.cv-spe-fill.err { background: #B42318; }
+
+.cv-spe-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 11px;
+    color: #2C180E;
+}
+
+#cv-ef-subtabs {
+    max-width: 100%;
+    scrollbar-width: thin;
+}
+
+#cv-ef-subtabs .cv-seg-btn {
+    white-space: nowrap;
+    padding: 5px 9px;
+    font-size: 11.5px;
+}
+
+.cv-table-art177 th.cv-th-group {
+    text-align: center;
+    background: #EFE9DA;
+    border-left: 1px solid #D5CBB7;
+    border-right: 1px solid #D5CBB7;
+}
+.cv-table-art177 th.cv-th-group.ok { background: #E4F4EA; color: #1E7E4A; }
+.cv-table-art177 th.cv-th-group.err { background: #FBE9E7; color: #B42318; }
+.cv-table-art177 th.cv-th-group.warn { background: #FDF1DA; color: #B56E09; }
+
+.cv-txt-amber { color: #B56E09; }
+
+.cv-invbal-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 8px;
+}
+
+.cv-invbal-section h4 {
+    margin: 0 0 8px 0;
+    font-size: 13px;
+    font-weight: 800;
+    color: #2C180E;
+    letter-spacing: 0.2px;
+}
+
+.cv-invbal-cert-box {
+    background: #FDFBF7;
+    border: 1px solid #E5DEC9;
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: #2C180E;
+}
+
+.cv-invbal-cert-box p {
+    margin: 0 0 18px 0;
+    line-height: 1.45;
+}
+
+.cv-invbal-signs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px;
+    margin-top: 26px;
+    text-align: center;
+}
+
+.cv-sign-slot .cv-sign-line {
+    border-top: 1px solid #2C180E;
+    margin: 0 auto 6px auto;
+    width: 82%;
+}
+
+.cv-sign-slot strong {
+    display: block;
+    font-size: 12.5px;
+    color: #111111;
+}
+
+.cv-sign-slot small {
+    font-size: 11px;
+    color: #5A4A3A;
+}
+
+@media (max-width: 900px) {
+    .cv-invbal-signs { grid-template-columns: 1fr; gap: 22px; }
+}
+
 

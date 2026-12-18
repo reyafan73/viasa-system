@@ -36,7 +36,9 @@
         { id: 'islr_retenciones', label: 'Relación Retenciones ISLR' },
         { id: 'iae_municipal', label: 'Impuesto Municipal IAE' },
         { id: 'parafiscales', label: 'Parafiscales y Pensiones 9%' },
-        { id: 'conciliacion_bancaria', label: 'Conciliación Bancaria' }
+        { id: 'conciliacion_bancaria', label: 'Conciliación Bancaria' },
+        { id: 'libro_art_177', label: 'Libro Art. 177 LISLR (Inventarios)' },
+        { id: 'inventarios_balances', label: 'Inventarios y Balances (Art. 32/35 C.Co.)' }
     ];
 
     function round2(n) {
@@ -1558,6 +1560,17 @@
                     ];
                 }
             }
+            const f4 = window.ViasaContabilidadInventariosLegalEngine;
+            if (f4 && this.paqueteSeleccion.has('libro_art_177')) {
+                const l177 = f4.calcularLibroArt177Mes(periodo);
+                sheets['Libro_Art_177_LISLR'] = [
+                    ['SKU', 'Descripcion', 'Unidad', 'Ini_Cant', 'Ini_Bs', 'Ent_Cant', 'Ent_Bs', 'Sal_Cant', 'Sal_Bs', 'Merma_Cant', 'Merma_Motivo', 'Merma_Bs', 'Final_Cant', 'Costo_Unit_Bs', 'Valor_Final_Bs', 'Ref_USD'],
+                    ...l177.filas.map(r => [r.sku, r.nombre, r.unidad, r.cantInicial, r.totalInicialBs, r.cantEntradas, r.entradasBs, r.cantSalidas, r.salidasBs, r.cantMermas, r.motivoMerma, r.mermasBs, r.cantFinal, r.costoUnitFinalBs, r.valorFinalBs, r.valorFinalUSDRef])
+                ];
+            }
+            if (f4 && this.paqueteSeleccion.has('inventarios_balances')) {
+                sheets['Inventarios_y_Balances'] = f4.generarFilasInventariosBalancesSheet(m);
+            }
             return { sheets, sheetNames: Object.keys(sheets) };
         },
 
@@ -1602,7 +1615,7 @@
             const cfg = this._getFEng()?.empresaConfig || {
                 razonSocial: 'Panadería y Pastelería Nueva Viasa, C.A.',
                 rif: 'J-31163165-8',
-                domicilioFiscal: 'Av. Libertador, Sector La Sabanita, Ciudad Bolívar, Edo. Bolívar'
+                domicilioFiscal: 'Av. San Salvador c/c Calle Colón, Edif. Portugal, PB, Locales 1 y 2, Sector La Sabanita, Ciudad Bolívar, Edo. Bolívar'
             };
             const m = cEng.calcularMetricasDashboard();
             const er = this.calcularEstadoResultados(m.rango);
@@ -1637,6 +1650,14 @@
                         <table><tbody>
                             <tr><td>Saldo Inicial + Entradas (${fmtUSD(fl.totalEntradasUSD)}) − Salidas (${fmtUSD(fl.totalSalidasUSD)})</td><td class="num"><strong>Saldo Final: ${fmtUSD(fl.saldoFinalUSD)} (${fmtBs(fl.saldoFinalBs)})</strong></td></tr>
                         </tbody></table>` : ''}
+                    ${this.paqueteSeleccion.has('inventarios_balances') && window.ViasaContabilidadInventariosLegalEngine ? (() => {
+                        const ib = window.ViasaContabilidadInventariosLegalEngine.obtenerResumenInventariosYBalances(m);
+                        return `<h3>Libro de Inventarios y Balances (Art. 32 y 35 Código de Comercio) — Inventarios Art. 177</h3>
+                            <table><thead><tr><th>Detalle de Rubros Valorados</th><th class="num">Bolívares (Bs.)</th><th class="num">Ref. USD</th></tr></thead><tbody>
+                                ${ib.inventariosDetalle.map(i => `<tr><td>${esc(i.categoria)}</td><td class="num">${fmtBs(i.bs)}</td><td class="num">${fmtUSD(i.usd)}</td></tr>`).join('')}
+                                <tr><td><strong>TOTAL INVENTARIO FINAL VALORADO (ART. 177)</strong></td><td class="num"><strong>${fmtBs(ib.inventarioTotalBs)}</strong></td><td class="num"><strong>${fmtUSD(ib.inventarioTotalUSD)}</strong></td></tr>
+                            </tbody></table>`;
+                    })() : ''}
                     <div class="signs">
                         <div><div class="sline">Preparado por<br>Administración VIASA</div></div>
                         <div><div class="sline">Revisado por Gerencia<br>${esc(cfg.razonSocial)}</div></div>

@@ -646,43 +646,75 @@
 
                 // A. Sincronizar CASHEA VIASA completo (histórico + en tránsito + liquidado + anulado)
                 const csh = window.ViasaCasheaEngine;
+                let ops = [];
                 if (csh) {
                     if (!csh.initialized && typeof csh.init === 'function') {
-                        try { csh.init(); } catch (_) {}
+                        try { await csh.init(); } catch (_) {}
                     }
-                    const ops = Array.isArray(csh.operaciones) ? csh.operaciones : [];
-                    for (const op of ops) {
-                        if (!op || !op.id) continue;
-                        if (op.estado !== 'anulado') {
-                            const cV = this.construirAsientoVentaCashea(op, eng, { persist: false });
-                            if (cV) { nuevosAsientos++; casheaSync++; }
-                            if (op.estado === 'liquidado') {
-                                const cL = this.construirAsientoLiquidacionCashea(op, eng, { persist: false });
-                                if (cL) { nuevosAsientos++; casheaSync++; }
+                    if (Array.isArray(csh.operaciones)) ops = [...csh.operaciones];
+                }
+                if (window.ViasaStorage && typeof window.ViasaStorage.obtenerColeccion === 'function') {
+                    try {
+                        const opsSt = await window.ViasaStorage.obtenerColeccion('cashea_operaciones');
+                        if (Array.isArray(opsSt) && opsSt.length > 0) {
+                            const seenOp = new Set(ops.map(o => o && o.id).filter(Boolean));
+                            for (const o of opsSt) {
+                                if (o && o.id && !seenOp.has(o.id)) {
+                                    ops.push(o);
+                                    seenOp.add(o.id);
+                                }
                             }
+                        }
+                    } catch (_) {}
+                }
+                for (const op of ops) {
+                    if (!op || !op.id) continue;
+                    if (op.estado !== 'anulado') {
+                        const cV = this.construirAsientoVentaCashea(op, eng, { persist: false });
+                        if (cV) { nuevosAsientos++; casheaSync++; }
+                        if (op.estado === 'liquidado') {
+                            const cL = this.construirAsientoLiquidacionCashea(op, eng, { persist: false });
+                            if (cL) { nuevosAsientos++; casheaSync++; }
                         }
                     }
                 }
 
-                // B. Sincronizar Ventas POS
-                let ventasList = [];
+                // B. Sincronizar Ventas POS (combinar Storage + ViasaDatabase sin duplicar)
+                const ventasMap = new Map();
                 if (window.ViasaStorage && typeof window.ViasaStorage.obtenerColeccion === 'function') {
                     try {
                         const vSt = await window.ViasaStorage.obtenerColeccion('ventas');
-                        if (Array.isArray(vSt) && vSt.length > 0) ventasList = vSt;
+                        if (Array.isArray(vSt)) {
+                            for (const v of vSt) if (v && v.id) ventasMap.set(v.id, v);
+                        }
                     } catch (_) {}
                 }
-                if (ventasList.length === 0 && Array.isArray(window.ViasaDatabase?.ventas)) {
-                    ventasList = window.ViasaDatabase.ventas;
+                if (Array.isArray(window.ViasaDatabase?.ventas)) {
+                    for (const v of window.ViasaDatabase.ventas) {
+                        if (v && v.id && !ventasMap.has(v.id)) ventasMap.set(v.id, v);
+                    }
                 }
-                for (const v of ventasList) {
+                for (const v of ventasMap.values()) {
                     const cP = await this.onVentaPOS(v, { persist: false, render: false });
                     if (cP) { nuevosAsientos++; posSync++; }
                 }
 
-                // C. Sincronizar Compras y CxP
-                const ordenes = Array.isArray(window.ViasaApp?.ordenesCompra) ? window.ViasaApp.ordenesCompra : [];
-                for (const oc of ordenes) {
+                // C. Sincronizar Compras y CxP (combinar Storage + ViasaApp.ordenesCompra sin duplicar)
+                const ocMap = new Map();
+                if (window.ViasaStorage && typeof window.ViasaStorage.obtenerColeccion === 'function') {
+                    try {
+                        const ocSt = await window.ViasaStorage.obtenerColeccion('ordenes_compra');
+                        if (Array.isArray(ocSt)) {
+                            for (const oc of ocSt) if (oc && oc.id) ocMap.set(oc.id, oc);
+                        }
+                    } catch (_) {}
+                }
+                if (Array.isArray(window.ViasaApp?.ordenesCompra)) {
+                    for (const oc of window.ViasaApp.ordenesCompra) {
+                        if (oc && oc.id && !ocMap.has(oc.id)) ocMap.set(oc.id, oc);
+                    }
+                }
+                for (const oc of ocMap.values()) {
                     const cC = this.construirAsientoCompra(oc, eng, { persist: false });
                     if (cC) { nuevosAsientos++; comprasSync++; }
                 }

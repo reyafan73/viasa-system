@@ -53,9 +53,12 @@
         'fiscal_iae_municipal',
         'fiscal_parafiscales',
         'fiscal_empresa_config',
+        'fiscal_guias_despacho',
         'contabilidad_bancos_cuentas',
         'contabilidad_bancos_extractos',
-        'contabilidad_cierres_periodo'
+        'contabilidad_cierres_periodo',
+        'contabilidad_inv_art177_movs',
+        'contabilidad_inv_art177_config'
     ]);
 
     class ViasaCloudDataSyncEngine {
@@ -536,16 +539,18 @@
                     }
                 }
             } else if (storeName.startsWith('contabilidad_')) {
+                if ((storeName.startsWith('contabilidad_bancos_') || storeName === 'contabilidad_cierres_periodo') && window.ViasaContabilidadBancosCierresEngine?.recargarDesdeStorage) {
+                    window.ViasaContabilidadBancosCierresEngine.recargarDesdeStorage().catch(() => {});
+                }
+                if (storeName.startsWith('contabilidad_inv_art177_') && window.ViasaContabilidadInventariosLegalEngine?.recargarDesdeStorage) {
+                    window.ViasaContabilidadInventariosLegalEngine.recargarDesdeStorage().catch(() => {});
+                }
                 if (window.ViasaContabilidadViasaEngine && typeof window.ViasaContabilidadViasaEngine.recargarDesdeStorage === 'function') {
                     window.ViasaContabilidadViasaEngine.recargarDesdeStorage().catch(() => {});
                 }
             } else if (storeName.startsWith('fiscal_')) {
                 if (window.ViasaContabilidadFiscalEngine && typeof window.ViasaContabilidadFiscalEngine.recargarDesdeStorage === 'function') {
                     window.ViasaContabilidadFiscalEngine.recargarDesdeStorage().catch(() => {});
-                }
-            } else if (storeName.startsWith('contabilidad_bancos_') || storeName === 'contabilidad_cierres_periodo') {
-                if (window.ViasaContabilidadBancosCierresEngine && typeof window.ViasaContabilidadBancosCierresEngine.recargarDesdeStorage === 'function') {
-                    window.ViasaContabilidadBancosCierresEngine.recargarDesdeStorage().catch(() => {});
                 }
             }
         }
@@ -714,6 +719,9 @@
                     }
                     if ((storeName.startsWith('contabilidad_bancos_') || storeName === 'contabilidad_cierres_periodo') && window.ViasaContabilidadBancosCierresEngine?.recargarDesdeStorage) {
                         window.ViasaContabilidadBancosCierresEngine.recargarDesdeStorage().catch(() => {});
+                    }
+                    if (storeName.startsWith('contabilidad_inv_art177_') && window.ViasaContabilidadInventariosLegalEngine?.recargarDesdeStorage) {
+                        window.ViasaContabilidadInventariosLegalEngine.recargarDesdeStorage().catch(() => {});
                     }
                     if (window.ViasaContabilidadViasaEngine && typeof window.ViasaContabilidadViasaEngine.recargarDesdeStorage === 'function') {
                         window.ViasaContabilidadViasaEngine.recargarDesdeStorage({ renderIfActive: true }).catch(() => {});

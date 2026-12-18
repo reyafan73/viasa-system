@@ -572,3 +572,52 @@ ALTER TABLE public.contabilidad_cierres_periodo ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Acceso lectura/escritura Contabilidad Cierres Periodo" ON public.contabilidad_cierres_periodo;
 CREATE POLICY "Acceso lectura/escritura Contabilidad Cierres Periodo"
     ON public.contabilidad_cierres_periodo FOR ALL USING (true) WITH CHECK (true);
+
+-- 14. Fase 4 Blindaje Legal SENIAT 2026-2027 (Libro Art. 177 LISLR + Guías SNAT/2026/00093) (v4.35.0)
+CREATE TABLE IF NOT EXISTS public.contabilidad_inv_art177_movs (
+    id TEXT PRIMARY KEY,
+    sku TEXT DEFAULT '',
+    fecha TEXT DEFAULT '',
+    motivo TEXT DEFAULT '',
+    tipo_movimiento TEXT DEFAULT 'MERMA_RETIRO',
+    cantidad NUMERIC(18,3) DEFAULT 0,
+    costo_unit_bs NUMERIC(18,2) DEFAULT 0,
+    costo_total_bs NUMERIC(18,2) DEFAULT 0,
+    data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.contabilidad_inv_art177_movs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Contabilidad Inv Art 177 Movs" ON public.contabilidad_inv_art177_movs;
+CREATE POLICY "Acceso lectura/escritura Contabilidad Inv Art 177 Movs"
+    ON public.contabilidad_inv_art177_movs FOR ALL USING (true) WITH CHECK (true);
+
+CREATE TABLE IF NOT EXISTS public.contabilidad_inv_art177_config (
+    id TEXT PRIMARY KEY,
+    metodo_valoracion TEXT DEFAULT 'PROMEDIO_PONDERADO',
+    data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.contabilidad_inv_art177_config ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Contabilidad Inv Art 177 Config" ON public.contabilidad_inv_art177_config;
+CREATE POLICY "Acceso lectura/escritura Contabilidad Inv Art 177 Config"
+    ON public.contabilidad_inv_art177_config FOR ALL USING (true) WITH CHECK (true);
+
+CREATE TABLE IF NOT EXISTS public.fiscal_guias_despacho (
+    id TEXT PRIMARY KEY,
+    numero_guia TEXT DEFAULT '',
+    fecha TEXT DEFAULT '',
+    destinatario TEXT DEFAULT '',
+    factura_vinculada TEXT DEFAULT '',
+    data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    sync_status TEXT NOT NULL DEFAULT 'synced',
+    device_id TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.fiscal_guias_despacho ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acceso lectura/escritura Fiscal Guias Despacho" ON public.fiscal_guias_despacho;
+CREATE POLICY "Acceso lectura/escritura Fiscal Guias Despacho"
+    ON public.fiscal_guias_despacho FOR ALL USING (true) WITH CHECK (true);

@@ -12,7 +12,7 @@
 
     const VIASA_STORAGE_PREFIX = 'viasa_sys_';
     const DB_NAME = 'VIASA_SYSTEM_DB_v1';
-    const DB_VERSION = 18;
+    const DB_VERSION = 19;
     const VIASA_DB_SCHEMA_VERSION = '1.5.0';
 
     const STORES = [
@@ -94,9 +94,12 @@
         'fiscal_iae_municipal',
         'fiscal_parafiscales',
         'fiscal_empresa_config',
+        'fiscal_guias_despacho',
         'contabilidad_bancos_cuentas',
         'contabilidad_bancos_extractos',
-        'contabilidad_cierres_periodo'
+        'contabilidad_cierres_periodo',
+        'contabilidad_inv_art177_movs',
+        'contabilidad_inv_art177_config'
     ];
 
     class ViasaStorageEngine {
@@ -788,37 +791,115 @@
         }
 
         /**
-         * Restaurar copia de seguridad con validación e inserción en IndexedDB
+         * Restaurar copia de seguridad (100% compatible con VIASA System V1.0 y V1.5)
+         * Mapea estructuras heredadas V1.0 y respaldos auditados V1.5 sin perdida de historicos.
          */
-        async restaurarBackup(backupJSON) {
-            if (!backupJSON || (!backupJSON.colecciones && !backupJSON.productos && !backupJSON.viasa_productos_master_v1)) {
-                throw new Error('Formato de archivo de respaldo no válido para VIASA System.');
+        async restaurarBackup(rawBackupJSON) {
+            // Desempaquetar si viene envuelto en un registro del Casillero (.backupData / .data)
+            const backupJSON = (rawBackupJSON && typeof rawBackupJSON === 'object' && !Array.isArray(rawBackupJSON))
+                ? (rawBackupJSON.backupData || rawBackupJSON.data || rawBackupJSON)
+                : rawBackupJSON;
+
+            const esArrayProductos = Array.isArray(backupJSON);
+            const tieneClavesValidas = esArrayProductos || (backupJSON && typeof backupJSON === 'object' && (
+                backupJSON.colecciones ||
+                backupJSON.viasa_productos_master_v1 ||
+                backupJSON.productos ||
+                backupJSON.ventas ||
+                backupJSON.facturas ||
+                backupJSON.clientes ||
+                backupJSON.inventario ||
+                backupJSON.materia_prima ||
+                backupJSON.materiaPrima ||
+                backupJSON.empleados ||
+                backupJSON.proveedores ||
+                backupJSON.modulosAuditados ||
+                backupJSON.configuracionGlobal ||
+                backupJSON.configuracion
+            ));
+
+            if (!tieneClavesValidas) {
+                throw new Error('Formato de archivo de respaldo no válido para VIASA System V1.0 / V1.5.');
             }
+
+            const versionOrigen = String(
+                backupJSON?.version ||
+                backupJSON?.auditoria?.versionSistema ||
+                (backupJSON?.modulosAuditados ? '1.5.0' : '1.0')
+            );
 
             let prodsRestaurados = 0;
             let provsRestaurados = 0;
+            let ventasRestauradas = 0;
+            let clientesRestaurados = 0;
+            let inventarioRestaurado = 0;
             let mediosRestaurados = 0;
             let totalColecciones = 0;
 
-            if (backupJSON.colecciones) {
-                for (const storeName of Object.keys(backupJSON.colecciones)) {
-                    if (storeName === 'casillero_respaldos_generales') continue;
-                    const items = backupJSON.colecciones[storeName];
-                    if (Array.isArray(items)) {
-                        totalColecciones++;
-                        if (storeName === 'usuarios') {
-                            this.setItem('usuarios', items);
+            // Mapa unificado de colecciones (combina V1.5 .colecciones + claves planas heredadas V1.0)
+            const coleccionesUnificadas = {};
+            if (!esArrayProductos && backupJSON.colecciones && typeof backupJSON.colecciones === 'object') {
+                Object.keys(backupJSON.colecciones).forEach(k => {
+                    if (Array.isArray(backupJSON.colecciones[k])) {
+                        coleccionesUnificadas[k] = backupJSON.colecciones[k];
+                    }
+                });
+            }
+
+            // Mapeo automático de claves planas / alias heredados de VIASA System V1.0
+            if (!esArrayProductos && typeof backupJSON === 'object') {
+                const aliasV10 = [
+                    ['ventas', ['ventas', 'facturas', 'ventas_pos', 'historialVentas']],
+                    ['clientes', ['clientes', 'clientes_crm', 'crmClientes']],
+                    ['productos', ['productos', 'catalogo', 'catalogo_productos']],
+                    ['materia_prima', ['materia_prima', 'materiaPrima', 'inventario', 'insumos', 'harinas']],
+                    ['proveedores', ['proveedores', 'directorioProveedores']],
+                    ['ordenes_compra', ['ordenes_compra', 'ordenesCompra', 'compras']],
+                    ['cuentas_por_pagar', ['cuentas_por_pagar', 'cuentasPorPagar']],
+                    ['empleados', ['empleados', 'personal', 'nomina']],
+                    ['cierres_caja', ['cierres_caja', 'cierresCaja', 'arqueos']],
+                    ['asientos_contables', ['asientos_contables', 'asientosContables', 'libroDiario']],
+                    ['documentos_mercantiles', ['documentos_mercantiles', 'documentosNCU', 'documentos']],
+                    ['pedidos_especiales', ['pedidos_especiales', 'pedidosEspeciales', 'encargos']],
+                    ['categorias', ['categorias', 'rubros']],
+                    ['recetas_formulas', ['recetas_formulas', 'recetasFormulas', 'recetas']],
+                    ['ordenes_produccion', ['ordenes_produccion', 'ordenesProduccion']]
+                ];
+
+                for (const [storeDestino, posiblesClaves] of aliasV10) {
+                    if (Array.isArray(coleccionesUnificadas[storeDestino]) && coleccionesUnificadas[storeDestino].length > 0) {
+                        continue;
+                    }
+                    for (const alias of posiblesClaves) {
+                        if (Array.isArray(backupJSON[alias]) && backupJSON[alias].length > 0) {
+                            coleccionesUnificadas[storeDestino] = backupJSON[alias];
+                            break;
                         }
-                        if (storeName === 'proveedores') {
-                            provsRestaurados = items.length;
-                        }
-                        await this.guardarColeccion(storeName, items);
                     }
                 }
             }
 
-            // Restauración prioritaria del Catálogo Maestro de Productos
-            const prodsRestaurar = backupJSON.viasa_productos_master_v1 || (backupJSON.colecciones && backupJSON.colecciones.productos) || (Array.isArray(backupJSON) ? backupJSON : null);
+            for (const storeName of Object.keys(coleccionesUnificadas)) {
+                if (storeName === 'casillero_respaldos_generales') continue;
+                const items = coleccionesUnificadas[storeName];
+                if (Array.isArray(items)) {
+                    totalColecciones++;
+                    if (storeName === 'usuarios') this.setItem('usuarios', items);
+                    if (storeName === 'proveedores') provsRestaurados = items.length;
+                    if (storeName === 'ventas') ventasRestauradas = items.length;
+                    if (storeName === 'clientes') clientesRestaurados = items.length;
+                    if (storeName === 'materia_prima') inventarioRestaurado = items.length;
+                    await this.guardarColeccion(storeName, items);
+                }
+            }
+
+            // Restauración prioritaria del Catálogo Maestro de Productos (V1.0 y V1.5)
+            const masterRaw = !esArrayProductos ? backupJSON.viasa_productos_master_v1 : null;
+            const prodsRestaurar =
+                (Array.isArray(masterRaw) ? masterRaw : (Array.isArray(masterRaw?.productos) ? masterRaw.productos : null)) ||
+                coleccionesUnificadas.productos ||
+                (esArrayProductos ? backupJSON : null);
+
             if (Array.isArray(prodsRestaurar) && prodsRestaurar.length > 0) {
                 prodsRestaurados = prodsRestaurar.length;
                 localStorage.setItem('viasa_productos_master_v1', JSON.stringify(prodsRestaurar));
@@ -831,7 +912,7 @@
             }
 
             // Restauración integral de Medios e Imágenes en IndexedDB
-            if (Array.isArray(backupJSON.medios_indexeddb) && backupJSON.medios_indexeddb.length > 0) {
+            if (!esArrayProductos && Array.isArray(backupJSON.medios_indexeddb) && backupJSON.medios_indexeddb.length > 0) {
                 try {
                     if (window.ViasaMediaStorage) {
                         await window.ViasaMediaStorage.initPromise;
@@ -874,19 +955,60 @@
                 }
             }
 
-            if (backupJSON.configuracionGlobal) {
-                if (backupJSON.configuracionGlobal.tasaBCV) this.setItem('tasa_bcv', backupJSON.configuracionGlobal.tasaBCV);
-                if (backupJSON.configuracionGlobal.tasaParalelo) this.setItem('tasa_paralelo', backupJSON.configuracionGlobal.tasaParalelo);
-                if (backupJSON.configuracionGlobal.tasaCOP) this.setItem('tasa_cop', backupJSON.configuracionGlobal.tasaCOP);
+            // Configuraciones Globales (V1.5 configuracionGlobal + V1.0 configuracion / tasas raíz)
+            if (!esArrayProductos && typeof backupJSON === 'object') {
+                const cfg = backupJSON.configuracionGlobal || backupJSON.configuracion || backupJSON.tasas || backupJSON;
+                const bcv = Number(cfg.tasaBCV || cfg.tasa_bcv || backupJSON.tasaBCV);
+                const par = Number(cfg.tasaParalelo || cfg.tasaUSDT || cfg.tasa_paralelo || backupJSON.tasaParalelo);
+                const cop = Number(cfg.tasaCOP || cfg.tasa_cop || backupJSON.tasaCOP);
+                if (bcv > 0) this.setItem('tasa_bcv', bcv);
+                if (par > 0) this.setItem('tasa_paralelo', par);
+                if (cop > 0) this.setItem('tasa_cop', cop);
+                if (cfg.monedaPrincipal) this.setItem('moneda_principal', cfg.monedaPrincipal);
+                if (cfg.numeroControlCorrelativo || cfg.numero_control_correlativo) {
+                    this.setItem('numero_control_correlativo', Number(cfg.numeroControlCorrelativo || cfg.numero_control_correlativo));
+                }
+            }
+
+            // Restauración de módulos auditados V1.5 (KPI Financiero, Cashea Viasa y Almacén Dual)
+            try {
+                const modAud = (!esArrayProductos && backupJSON.modulosAuditados) ? backupJSON.modulosAuditados : {};
+                if (Array.isArray(modAud.ingresosYVentas?.manuales)) {
+                    localStorage.setItem('viasa_kpi_v1_5_ingresos_manuales', JSON.stringify(modAud.ingresosYVentas.manuales));
+                }
+                if (Array.isArray(modAud.egresosYGastos?.manuales)) {
+                    localStorage.setItem('viasa_kpi_v1_5_egresos_manuales', JSON.stringify(modAud.egresosYGastos.manuales));
+                }
+                if (Array.isArray(modAud.casheaViasa?.operaciones)) {
+                    localStorage.setItem('viasa_cashea_v1_5_operaciones', JSON.stringify(modAud.casheaViasa.operaciones));
+                }
+                if (Array.isArray(modAud.almacenDual?.items)) {
+                    localStorage.setItem('viasa_almacen_v1_5_items', JSON.stringify(modAud.almacenDual.items));
+                }
+            } catch (eModV15) {
+                console.warn('[VIASA Storage] Advertencia restaurando módulos auditados V1.5:', eModV15);
             }
 
             // Ejecutar migración no destructiva sobre los datos recién importados
             await this.ejecutarMigracionEsquemaV15();
 
+            // Ejecutar Guardado General automático tras importar/migrar desde V1.0 o V1.5
+            try {
+                if (typeof window.handleGlobalSave === 'function') {
+                    await window.handleGlobalSave(true, { origen: `POST_MIGRACION_${versionOrigen}` });
+                } else {
+                    localStorage.setItem('viasa_v1_5_last_global_save', new Date().toISOString());
+                }
+            } catch (ePostSave) {}
+
             return {
                 success: true,
+                versionOrigen,
                 productos: prodsRestaurados,
+                ventas: ventasRestauradas,
+                clientes: clientesRestaurados,
                 proveedores: provsRestaurados,
+                inventario: inventarioRestaurado,
                 medios: mediosRestaurados,
                 colecciones: totalColecciones
             };
@@ -919,19 +1041,29 @@
                 resumenModulos[col] = cant;
             });
 
-            const ahora = new Date();
-            const fechaCompacta = ahora.toISOString().slice(0, 10);
-            const horaCompacta = ahora.toTimeString().slice(0, 8).replace(/:/g, '');
-            const idUnico = `CAS-RSP-${Date.now().toString().slice(-6)}`;
-            const nombreArchivo = opciones.nombreArchivo || `VIASA_RESPALDO_GENERAL_${fechaCompacta}_${horaCompacta}.json`;
-            const rutaCustodia = `C:\\Users\\Usuario\\VIASA System\\Casillero_Respaldos_Generales\\${nombreArchivo}`;
-            const hashIntegridad = this.generarChecksum(jsonStr) + '-' + this.generarChecksum(idUnico + jsonStr.length);
+            if (typeof opciones.totalRegistrosOverride === 'number' && opciones.totalRegistrosOverride > totalRegistros) {
+                totalRegistros = opciones.totalRegistrosOverride;
+            }
+
+            const ahora = opciones.fechaBase ? new Date(opciones.fechaBase) : new Date();
+            const yyyy = ahora.getFullYear();
+            const mm = String(ahora.getMonth() + 1).padStart(2, '0');
+            const dd = String(ahora.getDate()).padStart(2, '0');
+            const hh = String(ahora.getHours()).padStart(2, '0');
+            const min = String(ahora.getMinutes()).padStart(2, '0');
+            const idUnico = opciones.id || `CAS-RSP-${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 90 + 10)}`;
+            const nombreArchivo = opciones.nombreArchivo || `VIASA_V1_5_BACKUP_AUDITADO_${yyyy}-${mm}-${dd}_${hh}${min}.json`;
+            const rutaCustodia = `C:\\Users\\Usuario\\.gemini\\antigravity\\scratch\\VIASA_System\\VIASA_System_V1.5\\Casillero_Respaldos\\${nombreArchivo}`;
+            const hashIntegridad = opciones.hashSHA256 || (this.generarChecksum(jsonStr) + '-' + this.generarChecksum(idUnico + jsonStr.length)).toUpperCase();
 
             const registroCasillero = {
                 id: idUnico,
                 nombreArchivo: nombreArchivo,
                 etiqueta: opciones.etiqueta || 'Guardado General y Respaldo Integral del Sistema',
                 tipo: opciones.tipo || 'GUARDADO_GENERAL',
+                categoriaCorte: opciones.categoriaCorte || 'MANUAL', // 'SEMANAL' | 'MENSUAL' | 'MANUAL'
+                anio: opciones.anio || yyyy,
+                clavePeriodo: opciones.clavePeriodo || null,
                 fechaISO: ahora.toISOString(),
                 fechaLegible: ahora.toLocaleString('es-VE', {
                     year: 'numeric', month: '2-digit', day: '2-digit',
@@ -939,26 +1071,37 @@
                 }),
                 autorId: usuario.id,
                 autorUsername: usuario.username,
-                autorNombre: usuario.nombreCompleto,
-                autorCargo: usuario.cargo || 'Alta Gerencia',
+                autorNombre: opciones.autorNombre || usuario.nombreCompleto,
+                autorCargo: opciones.autorCargo || usuario.cargo || 'Alta Gerencia',
                 autorRol: usuario.rol,
                 tamanoKB: tamanoKB,
                 totalColecciones: nombresColecciones.length,
                 totalRegistros: totalRegistros,
                 resumenModulos: resumenModulos,
-                hashCrypto: hashIntegridad.toUpperCase(),
+                resumenFinanciero: opciones.resumenFinanciero || null,
+                hashCrypto: hashIntegridad,
+                hashSHA256: hashIntegridad,
                 rutaCustodia: rutaCustodia,
                 protegido: opciones.protegido !== undefined ? !!opciones.protegido : true,
+                cloudSync: opciones.cloudSync || { sincronizado: false, proveedor: null, fechaISO: null, fechaLegible: null },
                 backupData: dataBackup
             };
 
             let listaActual = await this.obtenerColeccion('casillero_respaldos_generales');
             if (!Array.isArray(listaActual)) listaActual = [];
 
+            // Evitar duplicados si se re-genera el mismo corte periódico (clavePeriodo)
+            if (registroCasillero.clavePeriodo) {
+                listaActual = listaActual.filter(item => !(item.categoriaCorte === registroCasillero.categoriaCorte && item.clavePeriodo === registroCasillero.clavePeriodo));
+            }
+
             listaActual.unshift(registroCasillero);
-            // Mantener hasta 25 respaldos completos en el casillero interno para optimizar almacenamiento
-            if (listaActual.length > 25) {
-                listaActual = listaActual.slice(0, 25);
+
+            // Retención anual: preservar hasta 52 semanales + 12 mensuales + manuales (límite seguro 90 puntos)
+            if (listaActual.length > 90) {
+                const anuales = listaActual.filter(x => x.categoriaCorte === 'SEMANAL' || x.categoriaCorte === 'MENSUAL').slice(0, 64);
+                const manuales = listaActual.filter(x => x.categoriaCorte !== 'SEMANAL' && x.categoriaCorte !== 'MENSUAL').slice(0, 26);
+                listaActual = [...anuales, ...manuales].sort((a, b) => String(b.fechaISO || '').localeCompare(String(a.fechaISO || '')));
             }
 
             await this.guardarColeccion('casillero_respaldos_generales', listaActual);
@@ -972,7 +1115,8 @@
                 nombreArchivo: registroCasillero.nombreArchivo,
                 totalRegistros: totalRegistros,
                 tamanoKB: tamanoKB,
-                hashCrypto: registroCasillero.hashCrypto
+                hashCrypto: registroCasillero.hashCrypto,
+                categoriaCorte: registroCasillero.categoriaCorte
             });
 
             return registroCasillero;

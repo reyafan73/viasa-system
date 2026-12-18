@@ -20,8 +20,15 @@
     const STORE_IAE = 'fiscal_iae_municipal';
     const STORE_PARAF = 'fiscal_parafiscales';
     const STORE_CFG_FISC = 'fiscal_empresa_config';
+    const STORE_GUIAS = 'fiscal_guias_despacho';
 
     const LS_PREFIX = 'viasa_fiscal_v2_';
+
+    const MEDIOS_EMISION_0093 = [
+        'Máquina Fiscal (Reporte Z)',
+        'Factura Digital (Imprenta Digital)',
+        'Formato de Contingencia (Talonario Físico)'
+    ];
 
     const DEFAULT_CONCEPTOS_ISLR = [
         { codigo: '001', nombre: 'Honorarios Profesionales — PNR', tipoPersona: 'PNR', porcentaje: 3.0, aplicaSustraendo: true },
@@ -42,13 +49,29 @@
         id: 'fiscal-empresa-principal',
         razonSocial: 'Panadería y Pastelería Nueva Viasa, C.A.',
         rif: 'J-31163165-8',
-        domicilioFiscal: 'Av. Libertador, Sector La Sabanita, Ciudad Bolívar, Edo. Bolívar',
+        domicilioFiscal: 'Av. San Salvador c/c Calle Colón, Edif. Portugal, PB, Locales 1 y 2, Sector La Sabanita, Ciudad Bolívar, Edo. Bolívar',
         telefono: '0285-654-3210',
         tipoContribuyente: 'Ordinario',
         serialesMaquinaFiscal: 'JAC205001928',
         valorUTBs: 43.00,
         factorSustraendo: 83.3334,
         calendarioDias: { iva: 15, islr: 10, iae: 15, pensiones: 15 },
+        contingencia: {
+            imprentaAutorizada: 'Imprenta Autorizada Región Guayana',
+            rifImprenta: '',
+            providenciaAutorizacion: 'SNAT/2026/00093',
+            rangoDesde: 1,
+            rangoHasta: 100,
+            numeroActual: 1,
+            alertaMinima: 20
+        },
+        speMonitor: {
+            monedaMayorValorNombre: 'Euro (EUR) BCV',
+            tasaMayorValorBCV: 0,
+            region: 'Gerencia Regional de Tributos Internos — Región Guayana / Bolívar',
+            umbralMensualVeces: 50000,
+            umbralAnualVeces: 600000
+        },
         conceptosISLR: DEFAULT_CONCEPTOS_ISLR
     };
 
@@ -145,12 +168,14 @@
         retencionesISLR: [],
         iaeRecords: [],
         parafiscalesRecords: [],
+        guiasDespacho: [],
         empresaConfig: { ...DEFAULT_EMPRESA_CFG },
 
         _draftZ: null,
         _draftCompra: null,
         _draftRet: null,
         _draftConcepto: null,
+        _draftGuia: null,
 
         getPeriodoYYYYMM() {
             return `${this.periodoAnio}-${String(this.periodoMes).padStart(2, '0')}`;
@@ -211,12 +236,21 @@
             this.retencionesISLR = await this._cargarCol(STORE_RET_ISLR, 'ret_islr', []);
             this.iaeRecords = await this._cargarCol(STORE_IAE, 'iae', []);
             this.parafiscalesRecords = await this._cargarCol(STORE_PARAF, 'parafiscales', []);
+            this.guiasDespacho = await this._cargarCol(STORE_GUIAS, 'guias_despacho', []);
             const cfgArr = await this._cargarCol(STORE_CFG_FISC, 'empresa_cfg', []);
             if (Array.isArray(cfgArr) && cfgArr.length > 0) {
+                const rawDom = String(cfgArr[0].domicilioFiscal || '').trim();
+                const domNorm = (!rawDom || /^Av\. Libertador, Sector La Sabanita/i.test(rawDom))
+                    ? DEFAULT_EMPRESA_CFG.domicilioFiscal
+                    : rawDom;
                 this.empresaConfig = {
                     ...DEFAULT_EMPRESA_CFG,
                     ...cfgArr[0],
+                    domicilioFiscal: domNorm,
+                    valorUTBs: Number(cfgArr[0].valorUTBs) > 0 ? Number(cfgArr[0].valorUTBs) : 43.00,
                     calendarioDias: { ...DEFAULT_EMPRESA_CFG.calendarioDias, ...(cfgArr[0].calendarioDias || {}) },
+                    contingencia: { ...DEFAULT_EMPRESA_CFG.contingencia, ...(cfgArr[0].contingencia || {}) },
+                    speMonitor: { ...DEFAULT_EMPRESA_CFG.speMonitor, ...(cfgArr[0].speMonitor || {}) },
                     conceptosISLR: Array.isArray(cfgArr[0].conceptosISLR) && cfgArr[0].conceptosISLR.length > 0
                         ? cfgArr[0].conceptosISLR
                         : [...DEFAULT_CONCEPTOS_ISLR]
@@ -225,6 +259,8 @@
                 this.empresaConfig = {
                     ...DEFAULT_EMPRESA_CFG,
                     calendarioDias: { ...DEFAULT_EMPRESA_CFG.calendarioDias },
+                    contingencia: { ...DEFAULT_EMPRESA_CFG.contingencia },
+                    speMonitor: { ...DEFAULT_EMPRESA_CFG.speMonitor },
                     conceptosISLR: [...DEFAULT_CONCEPTOS_ISLR]
                 };
             }
@@ -324,6 +360,19 @@
                     ...d,
                     serialMaquina: z?.serialMaquina || this.empresaConfig.serialesMaquinaFiscal || 'JAC205001928',
                     numeroZ: z?.numeroZ || 'AUTO-POS',
+                    medioEmision: z?.medioEmision || 'Máquina Fiscal (Reporte Z)',
+                    horaEmision: z?.horaEmision || '20:00',
+                    numeroControlDigital: z?.numeroControlDigital || '',
+                    imprentaDigital: z?.imprentaDigital || '',
+                    clienteRazonSocial: z?.clienteRazonSocial || '',
+                    clienteRif: z?.clienteRif || '',
+                    monedaOperacion: z?.monedaOperacion || 'Bs.',
+                    montoDivisa: round2(z?.montoDivisa || 0),
+                    facturaAfectada: z?.facturaAfectada || '',
+                    controlOriginal: z?.controlOriginal || '',
+                    fechaOriginal: z?.fechaOriginal || '',
+                    montoOriginalBs: round2(z?.montoOriginalBs || 0),
+                    guiaDespachoRef: z?.guiaDespachoRef || '',
                     facturaInicial: z?.facturaInicial || factSort[0] || '—',
                     facturaFinal: z?.facturaFinal || factSort[factSort.length - 1] || '—',
                     exentasBs: zEx,
@@ -656,6 +705,101 @@
         },
 
         // ======================================================================
+        // CONTINGENCIA SNAT/2026/00093 Y RADAR UMBRAL SPE SNAT/2026/00099
+        // ======================================================================
+        obtenerResumenContingencia() {
+            const c = { ...DEFAULT_EMPRESA_CFG.contingencia, ...(this.empresaConfig?.contingencia || {}) };
+            const desde = Math.max(1, parseInt(c.rangoDesde, 10) || 1);
+            const hasta = Math.max(desde, parseInt(c.rangoHasta, 10) || desde);
+            const actual = Math.max(desde, parseInt(c.numeroActual, 10) || desde);
+            const disponibles = Math.max(0, hasta - actual + 1);
+            const minimo = Math.max(1, parseInt(c.alertaMinima, 10) || 20);
+            return {
+                ...c,
+                rangoDesde: desde,
+                rangoHasta: hasta,
+                numeroActual: actual,
+                disponibles,
+                alertaMinima: minimo,
+                alertaBaja: disponibles < minimo
+            };
+        },
+
+        calcularRadarSPE(tasaUSDBCV = this.getTasaBCV(), rango = null) {
+            const cfg = { ...DEFAULT_EMPRESA_CFG.speMonitor, ...(this.empresaConfig?.speMonitor || {}) };
+            const periodoMes = (rango && rango.hasta) ? String(rango.hasta).slice(0, 7) : this.getPeriodoYYYYMM();
+            const anio = periodoMes.slice(0, 4);
+
+            const tasaUSD = Number(tasaUSDBCV) > 0 ? Number(tasaUSDBCV) : this.getTasaBCV();
+            const cfgTasaMayor = Number(cfg.tasaMayorValorBCV) || 0;
+            const esEstimadaMayor = !(cfgTasaMayor > 0);
+            const tasaMayorValorBCV = esEstimadaMayor ? round2(tasaUSD * 1.09) : round2(cfgTasaMayor);
+
+            // Ingresos brutos del mes y acumulados del año en Bs. (desde comprobantes contabilizados cuenta 4.1.* y Libro de Ventas si no contabilizado)
+            const cEng = window.ViasaContabilidadViasaEngine;
+            const comps = (cEng?.comprobantes || []).filter(c => c && c.estado === 'Contabilizado');
+            let ingMesContabBs = 0;
+            let ingAnioContabBs = 0;
+            for (const c of comps) {
+                const f = normFechaISO(c.fecha);
+                if (!f.startsWith(anio)) continue;
+                const tasaComp = Number(c.tasaBCV) || tasaUSD;
+                for (const ln of (c.lineas || [])) {
+                    if (!String(ln.cuentaCodigo || '').startsWith('4.1.')) continue;
+                    const montoBs = round2((Number(ln.haberBs !== undefined ? ln.haberBs : (Number(ln.haberUSD || 0) * tasaComp)) || 0)
+                        - (Number(ln.debeBs !== undefined ? ln.debeBs : (Number(ln.debeUSD || 0) * tasaComp)) || 0));
+                    ingAnioContabBs = round2(ingAnioContabBs + montoBs);
+                    if (f.startsWith(periodoMes)) ingMesContabBs = round2(ingMesContabBs + montoBs);
+                }
+            }
+
+            const ventasMes = this.obtenerLibroVentasMes(periodoMes);
+            const ingMesLibroBs = round2((ventasMes?.totales?.exentasBs || 0) + (ventasMes?.totales?.baseGravadaBs || 0));
+            const ingresosBrutosMesBs = Math.max(ingMesContabBs, ingMesLibroBs);
+            const ingresosBrutosAnioBs = Math.max(ingAnioContabBs, ingresosBrutosMesBs);
+
+            const umbralMensualVeces = Math.max(1, Number(cfg.umbralMensualVeces) || 50000);
+            const umbralAnualVeces = Math.max(1, Number(cfg.umbralAnualVeces) || 600000);
+            const vecesMes = tasaMayorValorBCV > 0 ? round2(ingresosBrutosMesBs / tasaMayorValorBCV) : 0;
+            const vecesAnio = tasaMayorValorBCV > 0 ? round2(ingresosBrutosAnioBs / tasaMayorValorBCV) : 0;
+            const pctMensual = round2((vecesMes / umbralMensualVeces) * 100);
+            const pctAnual = round2((vecesAnio / umbralAnualVeces) * 100);
+            const pctMax = Math.max(pctMensual, pctAnual);
+
+            let nivel = 'ok';
+            let estadoTexto = 'Dentro de rango Contribuyente Ordinario';
+            if (pctMax >= 95) {
+                nivel = 'err';
+                estadoTexto = 'Supera umbral referencial para calificación como Sujeto Pasivo Especial';
+            } else if (pctMax >= 70) {
+                nivel = 'warn';
+                estadoTexto = 'Alerta preventiva: acercándose al umbral SNAT/2026/00099';
+            }
+
+            return {
+                periodoMes,
+                anio,
+                region: cfg.region || DEFAULT_EMPRESA_CFG.speMonitor.region,
+                monedaMayorValorNombre: cfg.monedaMayorValorNombre || 'Euro (EUR) BCV',
+                tasaMayorValorBCV,
+                esEstimadaMayor,
+                umbralMensualVeces,
+                umbralAnualVeces,
+                umbralMensualBs: round2(umbralMensualVeces * tasaMayorValorBCV),
+                umbralAnualBs: round2(umbralAnualVeces * tasaMayorValorBCV),
+                ingresosBrutosMesBs,
+                ingresosBrutosAnioBs,
+                vecesMes,
+                vecesAnio,
+                pctMensual,
+                pctAnual,
+                pctMax,
+                nivel,
+                estadoTexto
+            };
+        },
+
+        // ======================================================================
         // PUENTE EN TIEMPO REAL HACIA EL DASHBOARD EJECUTIVO DE FASE 1
         // ======================================================================
         obtenerResumenFiscalDashboard(rango = null, tasaBCV = this.getTasaBCV()) {
@@ -667,6 +811,8 @@
             const paraf = this.obtenerParafiscalesMes(periodo);
             const retsMes = (this.retencionesISLR || []).filter(r => normFechaISO(r.fechaOperacion).startsWith(periodo));
             const retISLRBs = round2(retsMes.filter(r => r.estatus !== 'Pagado').reduce((a, r) => a + (Number(r.impuestoRetenidoBs) || 0), 0));
+            const radarSPE = this.calcularRadarSPE(tasaBCV, rango);
+            const contingencia = this.obtenerResumenContingencia();
 
             const toUSD = (bs) => round2((Number(bs) || 0) / (tasaBCV || 1));
 
@@ -692,6 +838,9 @@
                 sinControlCount: compras.totales.sinControlCount,
                 rifIncompletoCount: compras.totales.rifIncompletoCount,
                 alertasDiferenciaZ: ventas.totales.alertasDiferenciaZ,
+                radarSPE,
+                contingencia,
+                guiasMesCount: (this.guiasDespacho || []).filter(g => normFechaISO(g.fecha).startsWith(periodo)).length,
                 // Equivalentes USD para compatibilidad KPI
                 debitoIVAUSD: toUSD(f30.debitoMesBs),
                 creditoIVAUSD: toUSD(f30.creditoMesBs),
@@ -746,9 +895,10 @@
         // ======================================================================
         renderTabLibrosIVA() {
             const subtabs = [
-                { id: 'ventas', label: 'Libro de Ventas (Reportes Z)' },
+                { id: 'ventas', label: 'Libro de Ventas (SNAT/2026/00093)' },
                 { id: 'compras', label: 'Libro de Compras (IVA + IGTF)' },
-                { id: 'forma30', label: 'Pre-Liquidación Forma 30' }
+                { id: 'forma30', label: 'Pre-Liquidación Forma 30' },
+                { id: 'guias', label: 'Guías de Despacho' }
             ];
             const subtabsHtml = subtabs.map(s => `
                 <button type="button" class="cv-seg-btn ${this.ivaSubtab === s.id ? 'active' : ''}" onclick="ViasaContabilidadFiscalEngine.cambiarIvaSubtab('${s.id}')">${esc(s.label)}</button>
@@ -757,6 +907,7 @@
             let body = '';
             if (this.ivaSubtab === 'ventas') body = this.renderSubLibroVentas();
             else if (this.ivaSubtab === 'compras') body = this.renderSubLibroCompras();
+            else if (this.ivaSubtab === 'guias') body = this.renderSubGuiasDespacho();
             else body = this.renderSubForma30();
 
             return `<div class="cv-panel-card">${this.renderBarraPeriodoFiscal(subtabsHtml)}${body}</div>`;
@@ -788,53 +939,55 @@
                     </div>
                 </div>
                 <div class="cv-fiscal-note">
-                    Providencia 0071 • Contribuyente Ordinario: el 100% del Débito Fiscal IVA de ventas POS y <strong>CASHEA VIASA</strong> se reconoce en la fecha de factura/ticket fiscal.
+                    Providencia 0071 y <strong>SNAT/2026/00093</strong> (G.O. 43.484) • Medios admitidos: Máquina Fiscal, Factura Digital (Imprenta Digital) y Contingencia Física • El 100% del Débito Fiscal de POS y <strong>CASHEA VIASA</strong> se reconoce en la fecha de factura.
                 </div>
                 <div class="cv-table-wrap">
                     <table class="cv-table" id="cv-libro-ventas-table">
                         <thead>
                             <tr>
-                                <th>Fecha</th>
-                                <th>Serial Máquina</th>
-                                <th>N.° Reporte Z</th>
+                                <th>Fecha / Hora</th>
+                                <th>Medio de Emisión</th>
+                                <th>Máq. / Imprenta Digital</th>
+                                <th>Rep. Z / Control</th>
                                 <th>Facturas (Ini–Fin)</th>
                                 <th class="num">Total Ventas c/IVA (Bs.)</th>
                                 <th class="num">Exentas (E) (Bs.)</th>
                                 <th class="num">Base 16% (G) (Bs.)</th>
                                 <th class="num">Débito Fiscal 16% (Bs.)</th>
-                                <th class="num">Ref. USD</th>
+                                <th class="num">Bimoneda / Ref. USD</th>
                                 <th>Estado / Cuadre</th>
                                 <th>Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
-                            ${filas.length === 0 ? `<tr><td colspan="11" class="cv-empty-cell">Sin operaciones de ventas registradas en ${periodo}.</td></tr>`
+                            ${filas.length === 0 ? `<tr><td colspan="12" class="cv-empty-cell">Sin operaciones de ventas registradas en ${periodo}.</td></tr>`
                                 : filas.map(r => `
                                     <tr class="${r.tieneDiferenciaZ ? 'cv-row-warn' : ''}">
-                                        <td><strong>${fmtFechaVE(r.fecha)}</strong></td>
-                                        <td>${esc(r.serialMaquina)}</td>
-                                        <td><strong>${esc(r.numeroZ)}</strong></td>
-                                        <td>${esc(r.facturaInicial)} – ${esc(r.facturaFinal)}</td>
+                                        <td><strong>${fmtFechaVE(r.fecha)}</strong><div><small>${esc(r.horaEmision || '20:00')}</small></div></td>
+                                        <td><span class="cv-pill-neutral">${esc(r.medioEmision || 'Máquina Fiscal (Reporte Z)')}</span>${r.guiaDespachoRef ? `<div><small>Guía: ${esc(r.guiaDespachoRef)}</small></div>` : ''}</td>
+                                        <td>${esc(r.serialMaquina)}${r.imprentaDigital ? `<div><small>${esc(r.imprentaDigital)}</small></div>` : ''}</td>
+                                        <td><strong>${esc(r.numeroZ)}</strong>${r.numeroControlDigital ? `<div><small>Ctrl: ${esc(r.numeroControlDigital)}</small></div>` : ''}</td>
+                                        <td>${esc(r.facturaInicial)} – ${esc(r.facturaFinal)}${r.facturaAfectada ? `<div><small>NC/ND ref: ${esc(r.facturaAfectada)}</small></div>` : ''}</td>
                                         <td class="num"><strong>${fmtBs(r.totalConIVABs)}</strong></td>
                                         <td class="num">${fmtBs(r.exentasBs)}</td>
                                         <td class="num">${fmtBs(r.baseGravadaBs)}</td>
                                         <td class="num cv-txt-red"><strong>${fmtBs(r.debitoFiscalBs)}</strong></td>
-                                        <td class="num">${fmtUSD(r.totalConIVABs / (r.tasaDia || tasa))}</td>
+                                        <td class="num">${r.monedaOperacion && r.monedaOperacion !== 'Bs.' && r.montoDivisa > 0 ? `<strong>${esc(r.monedaOperacion)} ${fmtNum(r.montoDivisa)}</strong><div><small>Tasa ${fmtNum(r.tasaDia)}</small></div>` : `${fmtUSD(r.totalConIVABs / (r.tasaDia || tasa))}`}</td>
                                         <td>
                                             ${r.tieneDiferenciaZ
                                                 ? `<span class="cv-kpi-badge warn" title="POS+Cashea del día suma ${fmtBs(r.posTotalBs)}">⚠ Dif Z vs POS: ${fmtBs(r.diffZvsPosBs)}</span>`
-                                                : (r.reporteZ ? `<span class="cv-kpi-badge ok">✓ Z Cuadrado</span>` : `<span class="cv-pill-neutral">Consolidado POS/Cashea (${r.posOpsCount + r.casheaOpsCount})</span>`)}
+                                                : (r.reporteZ ? `<span class="cv-kpi-badge ok">✓ Registrado</span>` : `<span class="cv-pill-neutral">Consolidado POS/Cashea (${r.posOpsCount + r.casheaOpsCount})</span>`)}
                                         </td>
                                         <td class="cv-actions-cell">
-                                            <button type="button" class="cv-icon-btn" title="Ajustar Reporte Z del día" onclick="ViasaContabilidadFiscalEngine.abrirModalReporteZ('${esc(r.fecha)}')"><i class="fa-solid fa-pen"></i></button>
-                                            ${r.reporteZ ? `<button type="button" class="cv-icon-btn warn" title="Generar/Actualizar asiento Reporte Z" onclick="ViasaContabilidadFiscalEngine.contabilizarReporteZ('${esc(r.reporteZ.id)}')"><i class="fa-solid fa-bolt"></i></button>` : ''}
+                                            <button type="button" class="cv-icon-btn" title="Ajustar documento / Reporte Z del día" onclick="ViasaContabilidadFiscalEngine.abrirModalReporteZ('${esc(r.fecha)}')"><i class="fa-solid fa-pen"></i></button>
+                                            ${r.reporteZ ? `<button type="button" class="cv-icon-btn warn" title="Generar/Actualizar asiento" onclick="ViasaContabilidadFiscalEngine.contabilizarReporteZ('${esc(r.reporteZ.id)}')"><i class="fa-solid fa-bolt"></i></button>` : ''}
                                         </td>
                                     </tr>
                                 `).join('')}
                         </tbody>
                         <tfoot>
                             <tr class="cv-tfoot-totals">
-                                <td colspan="4"><strong>TOTALES DEL PERÍODO (${periodo})</strong></td>
+                                <td colspan="5"><strong>TOTALES DEL PERÍODO (${periodo})</strong></td>
                                 <td class="num"><strong>${fmtBs(totales.totalConIVABs)}</strong></td>
                                 <td class="num"><strong>${fmtBs(totales.exentasBs)}</strong></td>
                                 <td class="num"><strong>${fmtBs(totales.baseGravadaBs)}</strong></td>
@@ -873,38 +1026,40 @@
                         <thead>
                             <tr>
                                 <th>Op.</th>
-                                <th>Fecha</th>
+                                <th>Fecha / Hora</th>
+                                <th>Medio de Emisión</th>
                                 <th>RIF Proveedor</th>
                                 <th>Razón Social</th>
-                                <th>Doc.</th>
+                                <th>Doc. / Ref. NC-ND</th>
                                 <th>N.° Factura</th>
-                                <th>N.° Control</th>
+                                <th>N.° Control / Digital</th>
                                 <th class="num">Total c/IVA (Bs.)</th>
                                 <th class="num">Exentas (Bs.)</th>
                                 <th class="num">Base 16% (Bs.)</th>
                                 <th class="num">Crédito Fiscal (Bs.)</th>
                                 <th class="num">IGTF (Gasto Bs.)</th>
-                                <th class="num">Ref. USD</th>
+                                <th class="num">Bimoneda / Ref. USD</th>
                                 <th>Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
-                            ${filas.length === 0 ? `<tr><td colspan="14" class="cv-empty-cell">Sin facturas de compra registradas en ${periodo}.</td></tr>`
+                            ${filas.length === 0 ? `<tr><td colspan="15" class="cv-empty-cell">Sin facturas de compra registradas en ${periodo}.</td></tr>`
                                 : filas.map(r => `
                                     <tr class="${(r.faltaControl || r.rifIncompleto) ? 'cv-row-warn' : ''}">
                                         <td>${r.nroOperacion}</td>
-                                        <td>${fmtFechaVE(r.fecha)}</td>
+                                        <td>${fmtFechaVE(r.fecha)}<div><small>${esc(r.horaEmision || '10:00')}</small></div></td>
+                                        <td><span class="cv-pill-neutral">${esc(r.medioEmision || 'Factura Digital (Imprenta Digital)')}</span>${r.imprentaDigital ? `<div><small>${esc(r.imprentaDigital)}</small></div>` : ''}</td>
                                         <td>${r.rifIncompleto ? `<span class="cv-kpi-badge warn">⚠ ${esc(r.rifProveedor || 'Falta RIF')}</span>` : esc(r.rifProveedor)}</td>
                                         <td>${esc(r.razonSocial)}</td>
-                                        <td><span class="cv-pill-neutral">${esc(r.tipoDocumento || 'Factura')}</span></td>
+                                        <td><span class="cv-pill-neutral">${esc(r.tipoDocumento || 'Factura')}</span>${r.facturaAfectada ? `<div><small>Ref: ${esc(r.facturaAfectada)}</small></div>` : ''}</td>
                                         <td><strong>${esc(r.numeroFactura)}</strong></td>
-                                        <td>${r.faltaControl ? `<span class="cv-kpi-badge warn">⚠ Falta Control</span>` : esc(r.numeroControl)}</td>
+                                        <td>${r.faltaControl && !r.numeroControlDigital ? `<span class="cv-kpi-badge warn">⚠ Falta Control</span>` : esc(r.numeroControlDigital || r.numeroControl)}</td>
                                         <td class="num"><strong>${fmtBs(r.signo * r.totalConIVABs)}</strong></td>
                                         <td class="num">${fmtBs(r.signo * r.exentasBs)}</td>
                                         <td class="num">${fmtBs(r.signo * r.baseImponible16Bs)}</td>
                                         <td class="num cv-txt-green"><strong>${fmtBs(r.signo * r.creditoFiscal16Bs)}</strong></td>
                                         <td class="num cv-txt-red">${fmtBs(r.igtfPagadoBs)}</td>
-                                        <td class="num">${fmtUSD((r.signo * r.totalConIVABs) / (Number(r.tasaBCV) || tasa))}</td>
+                                        <td class="num">${r.monedaOperacion && r.monedaOperacion !== 'Bs.' && Number(r.montoDivisa) > 0 ? `<strong>${esc(r.monedaOperacion)} ${fmtNum(r.montoDivisa)}</strong><div><small>Tasa ${fmtNum(r.tasaBCV || tasa)}</small></div>` : fmtUSD((r.signo * r.totalConIVABs) / (Number(r.tasaBCV) || tasa))}</td>
                                         <td class="cv-actions-cell">
                                             <button type="button" class="cv-icon-btn" title="Editar factura de compra" onclick="ViasaContabilidadFiscalEngine.abrirModalCompraIVA('${esc(r.id)}')"><i class="fa-solid fa-pen"></i></button>
                                             <button type="button" class="cv-icon-btn err" title="Eliminar registro" onclick="ViasaContabilidadFiscalEngine.eliminarCompraIVA('${esc(r.id)}')"><i class="fa-solid fa-trash"></i></button>
@@ -914,7 +1069,7 @@
                         </tbody>
                         <tfoot>
                             <tr class="cv-tfoot-totals">
-                                <td colspan="7"><strong>TOTALES LIBRO DE COMPRAS (${periodo})</strong></td>
+                                <td colspan="8"><strong>TOTALES LIBRO DE COMPRAS (${periodo})</strong></td>
                                 <td class="num"><strong>${fmtBs(totales.totalConIVABs)}</strong></td>
                                 <td class="num"><strong>${fmtBs(totales.exentasBs)}</strong></td>
                                 <td class="num"><strong>${fmtBs(totales.baseGravadaBs)}</strong></td>
@@ -1114,8 +1269,21 @@
             const d = existing ? { ...existing } : {
                 id: 'Z-' + Date.now(),
                 fecha,
+                horaEmision: new Date().toTimeString().slice(0, 5),
+                medioEmision: 'Máquina Fiscal (Reporte Z)',
                 serialMaquina: this.empresaConfig.serialesMaquinaFiscal || 'JAC205001928',
                 numeroZ: '',
+                numeroControlDigital: '',
+                imprentaDigital: '',
+                clienteRazonSocial: '',
+                clienteRif: '',
+                monedaOperacion: 'Bs.',
+                montoDivisa: 0,
+                facturaAfectada: '',
+                controlOriginal: '',
+                fechaOriginal: '',
+                montoOriginalBs: 0,
+                guiaDespachoRef: '',
                 facturaInicial: libroDia?.facturaInicial !== '—' ? libroDia?.facturaInicial : '',
                 facturaFinal: libroDia?.facturaFinal !== '—' ? libroDia?.facturaFinal : '',
                 totalVentasConIVABs: libroDia ? libroDia.posTotalBs : 0,
@@ -1131,27 +1299,52 @@
             modal.id = 'cv-modal-reporte-z';
             modal.className = 'cv-modal-backdrop';
             modal.innerHTML = `
-                <div class="cv-modal-card" style="max-width:740px;" role="dialog" aria-modal="true" aria-label="Reporte Z Diario">
+                <div class="cv-modal-card" style="max-width:840px;" role="dialog" aria-modal="true" aria-label="Reporte Z / Facturación SNAT/2026/00093">
                     <div class="cv-modal-head">
                         <div>
-                            <h3 class="cv-modal-title"><i class="fa-solid fa-cash-register"></i> Registrar / Ajustar Reporte Z Diario (Providencia 0071)</h3>
-                            <div class="cv-modal-sub">Cuadre contra POS + CASHEA VIASA del día sin campos bloqueantes</div>
+                            <h3 class="cv-modal-title"><i class="fa-solid fa-cash-register"></i> Registrar / Ajustar Venta Fiscal (Providencia 0071 y SNAT/2026/00093)</h3>
+                            <div class="cv-modal-sub">Soporta Máquina Fiscal, Factura Digital, Contingencia Física, Bimoneda y Trazabilidad NC/ND sin campos bloqueantes</div>
                         </div>
                         <button type="button" class="cv-modal-close" onclick="document.getElementById('cv-modal-reporte-z')?.remove()">&times;</button>
                     </div>
                     <div class="cv-modal-body">
                         <div class="cv-form-grid" style="grid-template-columns:repeat(3,1fr);">
-                            <div><label class="cv-lbl">Fecha del Reporte Z</label><input type="date" id="cv-z-fecha" class="cv-input" value="${esc(normFechaISO(d.fecha))}"></div>
-                            <div><label class="cv-lbl">Serial Máquina Fiscal</label><input type="text" id="cv-z-serial" class="cv-input" value="${esc(d.serialMaquina)}"></div>
-                            <div><label class="cv-lbl">N.° Reporte Z</label><input type="text" id="cv-z-numero" class="cv-input" placeholder="Ej: Z-0148" value="${esc(d.numeroZ)}"></div>
-                            <div><label class="cv-lbl">Factura Inicial</label><input type="text" id="cv-z-fac-ini" class="cv-input" placeholder="0001050" value="${esc(d.facturaInicial)}"></div>
-                            <div><label class="cv-lbl">Factura Final</label><input type="text" id="cv-z-fac-fin" class="cv-input" placeholder="0001095" value="${esc(d.facturaFinal)}"></div>
-                            <div><label class="cv-lbl">Tasa BCV (Bs/USD)</label><input type="number" step="0.01" id="cv-z-tasa" class="cv-input num" value="${Number(d.tasaBCV || this.getTasaBCV()).toFixed(2)}"></div>
+                            <div>
+                                <label class="cv-lbl">Medio de Emisión (SNAT/2026/00093)</label>
+                                <select id="cv-z-medio" class="cv-select" style="width:100%;">
+                                    ${MEDIOS_EMISION_0093.map(m => `<option value="${esc(m)}" ${(d.medioEmision || 'Máquina Fiscal (Reporte Z)') === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div><label class="cv-lbl">Fecha del Documento / Z</label><input type="date" id="cv-z-fecha" class="cv-input" style="width:100%;" value="${esc(normFechaISO(d.fecha))}"></div>
+                            <div><label class="cv-lbl">Hora de Emisión (HH:MM)</label><input type="time" id="cv-z-hora" class="cv-input" style="width:100%;" value="${esc(d.horaEmision || '20:00')}"></div>
+                            <div><label class="cv-lbl">Serial Máquina Fiscal</label><input type="text" id="cv-z-serial" class="cv-input" style="width:100%;" value="${esc(d.serialMaquina)}"></div>
+                            <div><label class="cv-lbl">N.° Reporte Z / Lote</label><input type="text" id="cv-z-numero" class="cv-input" style="width:100%;" placeholder="Ej: Z-0148" value="${esc(d.numeroZ)}"></div>
+                            <div><label class="cv-lbl">N.° Control Digital / Contingencia</label><input type="text" id="cv-z-ctrl-dig" class="cv-input" style="width:100%;" placeholder="00-0001500" value="${esc(d.numeroControlDigital || '')}"></div>
+                            <div><label class="cv-lbl">ID Imprenta Digital (si aplica)</label><input type="text" id="cv-z-imprenta" class="cv-input" style="width:100%;" placeholder="RIF / Aut. Imprenta Digital" value="${esc(d.imprentaDigital || '')}"></div>
+                            <div><label class="cv-lbl">Cliente Razón Social (Crédito Fiscal)</label><input type="text" id="cv-z-cli-nom" class="cv-input" style="width:100%;" placeholder="Consumidor Final / Empresa" value="${esc(d.clienteRazonSocial || '')}"></div>
+                            <div><label class="cv-lbl">RIF Cliente</label><input type="text" id="cv-z-cli-rif" class="cv-input" style="width:100%;" placeholder="J-00000000-0" value="${esc(d.clienteRif || '')}"></div>
+                            <div><label class="cv-lbl">Factura Inicial</label><input type="text" id="cv-z-fac-ini" class="cv-input" style="width:100%;" placeholder="0001050" value="${esc(d.facturaInicial)}"></div>
+                            <div><label class="cv-lbl">Factura Final</label><input type="text" id="cv-z-fac-fin" class="cv-input" style="width:100%;" placeholder="0001095" value="${esc(d.facturaFinal)}"></div>
+                            <div><label class="cv-lbl">Guía de Despacho Ref.</label><input type="text" id="cv-z-guia" class="cv-input" style="width:100%;" placeholder="GD-202612-0001" value="${esc(d.guiaDespachoRef || '')}"></div>
+                            <div>
+                                <label class="cv-lbl">Moneda Operación</label>
+                                <select id="cv-z-moneda" class="cv-select" style="width:100%;">
+                                    <option value="Bs." ${(d.monedaOperacion || 'Bs.') === 'Bs.' ? 'selected' : ''}>Bolívares (Bs.)</option>
+                                    <option value="USD" ${d.monedaOperacion === 'USD' ? 'selected' : ''}>Dólares (USD)</option>
+                                    <option value="EUR" ${d.monedaOperacion === 'EUR' ? 'selected' : ''}>Euros (EUR)</option>
+                                </select>
+                            </div>
+                            <div><label class="cv-lbl">Monto en Divisa (si aplica)</label><input type="number" step="0.01" id="cv-z-divisa" class="cv-input num" value="${Number(d.montoDivisa || 0).toFixed(2)}" oninput="ViasaContabilidadFiscalEngine._syncDivisaZ()"></div>
+                            <div><label class="cv-lbl">Tasa BCV Aplicada (Bs.)</label><input type="number" step="0.01" id="cv-z-tasa" class="cv-input num" value="${Number(d.tasaBCV || this.getTasaBCV()).toFixed(2)}" oninput="ViasaContabilidadFiscalEngine._syncDivisaZ()"></div>
                             <div><label class="cv-lbl">Total Ventas c/IVA (Bs.)</label><input type="number" step="0.01" id="cv-z-total" class="cv-input num" value="${Number(d.totalVentasConIVABs || 0).toFixed(2)}" oninput="ViasaContabilidadFiscalEngine._autoCalcZ()"></div>
                             <div><label class="cv-lbl">Ventas Exentas (E) (Bs.)</label><input type="number" step="0.01" id="cv-z-exentas" class="cv-input num" value="${Number(d.ventasExentasBs || 0).toFixed(2)}" oninput="ViasaContabilidadFiscalEngine._autoCalcZ()"></div>
                             <div><label class="cv-lbl">Notas Crédito / Débito (Bs.)</label><input type="number" step="0.01" id="cv-z-notas" class="cv-input num" value="${Number(d.notasCreditoDebitoBs || 0).toFixed(2)}"></div>
                             <div><label class="cv-lbl">Base Imponible 16% (G) (Bs.)</label><input type="number" step="0.01" id="cv-z-base" class="cv-input num" value="${Number(d.baseImponible16Bs || 0).toFixed(2)}"></div>
                             <div><label class="cv-lbl">Débito Fiscal 16% (Bs.)</label><input type="number" step="0.01" id="cv-z-debito" class="cv-input num" value="${Number(d.debitoFiscal16Bs || 0).toFixed(2)}"></div>
+                            <div><label class="cv-lbl">NC/ND: Factura Afectada</label><input type="text" id="cv-z-fac-afect" class="cv-input" style="width:100%;" placeholder="N.° Factura Original" value="${esc(d.facturaAfectada || '')}"></div>
+                            <div><label class="cv-lbl">NC/ND: Control Original</label><input type="text" id="cv-z-ctrl-orig" class="cv-input" style="width:100%;" placeholder="Control Original" value="${esc(d.controlOriginal || '')}"></div>
+                            <div><label class="cv-lbl">NC/ND: Fecha Original</label><input type="date" id="cv-z-fecha-orig" class="cv-input" style="width:100%;" value="${esc(d.fechaOriginal || '')}"></div>
+                            <div><label class="cv-lbl">NC/ND: Monto Original (Bs.)</label><input type="number" step="0.01" id="cv-z-monto-orig" class="cv-input num" value="${Number(d.montoOriginalBs || 0).toFixed(2)}"></div>
                         </div>
                     </div>
                     <div class="cv-modal-foot">
@@ -1162,6 +1355,17 @@
                 </div>
             `;
             document.body.appendChild(modal);
+        },
+
+        _syncDivisaZ() {
+            const mon = document.getElementById('cv-z-moneda')?.value || 'Bs.';
+            const divisa = Number(document.getElementById('cv-z-divisa')?.value || 0);
+            const tasa = Number(document.getElementById('cv-z-tasa')?.value || 0);
+            if (mon !== 'Bs.' && divisa > 0 && tasa > 0) {
+                const totEl = document.getElementById('cv-z-total');
+                if (totEl) totEl.value = round2(divisa * tasa).toFixed(2);
+                this._autoCalcZ();
+            }
         },
 
         _autoCalcZ() {
@@ -1181,8 +1385,17 @@
             const z = {
                 ...this._draftZ,
                 fecha: normFechaISO(document.getElementById('cv-z-fecha')?.value),
+                horaEmision: String(document.getElementById('cv-z-hora')?.value || '20:00').slice(0, 5),
+                medioEmision: document.getElementById('cv-z-medio')?.value || 'Máquina Fiscal (Reporte Z)',
                 serialMaquina: String(document.getElementById('cv-z-serial')?.value || '').trim(),
                 numeroZ: String(document.getElementById('cv-z-numero')?.value || '').trim() || ('Z-' + String(Date.now()).slice(-4)),
+                numeroControlDigital: String(document.getElementById('cv-z-ctrl-dig')?.value || '').trim(),
+                imprentaDigital: String(document.getElementById('cv-z-imprenta')?.value || '').trim(),
+                clienteRazonSocial: String(document.getElementById('cv-z-cli-nom')?.value || '').trim(),
+                clienteRif: String(document.getElementById('cv-z-cli-rif')?.value || '').trim().toUpperCase(),
+                guiaDespachoRef: String(document.getElementById('cv-z-guia')?.value || '').trim(),
+                monedaOperacion: document.getElementById('cv-z-moneda')?.value || 'Bs.',
+                montoDivisa: round2(document.getElementById('cv-z-divisa')?.value || 0),
                 facturaInicial: String(document.getElementById('cv-z-fac-ini')?.value || '').trim(),
                 facturaFinal: String(document.getElementById('cv-z-fac-fin')?.value || '').trim(),
                 tasaBCV: Number(document.getElementById('cv-z-tasa')?.value || this.getTasaBCV()) || this.getTasaBCV(),
@@ -1191,6 +1404,10 @@
                 notasCreditoDebitoBs: round2(document.getElementById('cv-z-notas')?.value || 0),
                 baseImponible16Bs: round2(document.getElementById('cv-z-base')?.value || 0),
                 debitoFiscal16Bs: round2(document.getElementById('cv-z-debito')?.value || 0),
+                facturaAfectada: String(document.getElementById('cv-z-fac-afect')?.value || '').trim(),
+                controlOriginal: String(document.getElementById('cv-z-ctrl-orig')?.value || '').trim(),
+                fechaOriginal: String(document.getElementById('cv-z-fecha-orig')?.value || '').trim(),
+                montoOriginalBs: round2(document.getElementById('cv-z-monto-orig')?.value || 0),
                 updatedAt: new Date().toISOString()
             };
 
@@ -1248,11 +1465,22 @@
             const d = found ? { ...found } : {
                 id: 'CMP-IVA-' + Date.now(),
                 fecha: normFechaISO(),
+                horaEmision: new Date().toTimeString().slice(0, 5),
+                medioEmision: 'Factura Digital (Imprenta Digital)',
                 rifProveedor: '',
                 razonSocial: '',
                 tipoDocumento: 'Factura',
                 numeroFactura: '',
                 numeroControl: '',
+                numeroControlDigital: '',
+                imprentaDigital: '',
+                monedaOperacion: 'Bs.',
+                montoDivisa: 0,
+                facturaAfectada: '',
+                controlOriginal: '',
+                fechaOriginal: '',
+                montoOriginalBs: 0,
+                guiaDespachoRef: '',
                 totalConIVABs: 0,
                 exentasBs: 0,
                 baseImponible16Bs: 0,
@@ -1267,11 +1495,11 @@
             modal.id = 'cv-modal-compra-iva';
             modal.className = 'cv-modal-backdrop';
             modal.innerHTML = `
-                <div class="cv-modal-card" style="max-width:780px;" role="dialog" aria-modal="true" aria-label="Factura de Compra IVA">
+                <div class="cv-modal-card" style="max-width:860px;" role="dialog" aria-modal="true" aria-label="Factura de Compra IVA SNAT/2026/00093">
                     <div class="cv-modal-head">
                         <div>
-                            <h3 class="cv-modal-title"><i class="fa-solid fa-file-invoice-dollar"></i> ${found ? 'Editar Factura de Compra' : 'Registrar Factura de Compra (Libro Compras IVA)'}</h3>
-                            <div class="cv-modal-sub">IGTF pagado se separa automáticamente como gasto no acreditable al IVA</div>
+                            <h3 class="cv-modal-title"><i class="fa-solid fa-file-invoice-dollar"></i> ${found ? 'Editar Factura de Compra' : 'Registrar Factura de Compra (Libro Compras IVA — SNAT/2026/00093)'}</h3>
+                            <div class="cv-modal-sub">Medio de emisión, control digital, soporte bimoneda, trazabilidad NC/ND e IGTF separado no acreditable</div>
                         </div>
                         <button type="button" class="cv-modal-close" onclick="document.getElementById('cv-modal-compra-iva')?.remove()">&times;</button>
                     </div>
@@ -1286,21 +1514,44 @@
                             </div>
                             <div><label class="cv-lbl">RIF Proveedor</label><input type="text" id="cv-civa-rif" class="cv-input" placeholder="J-12345678-9" value="${esc(d.rifProveedor)}"></div>
                             <div><label class="cv-lbl">Razón Social</label><input type="text" id="cv-civa-razon" class="cv-input" placeholder="Nombre del proveedor" value="${esc(d.razonSocial)}"></div>
+                            <div>
+                                <label class="cv-lbl">Medio de Emisión (SNAT/2026/00093)</label>
+                                <select id="cv-civa-medio" class="cv-select" style="width:100%;">
+                                    ${MEDIOS_EMISION_0093.map(m => `<option value="${esc(m)}" ${(d.medioEmision || 'Factura Digital (Imprenta Digital)') === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+                                </select>
+                            </div>
                             <div><label class="cv-lbl">Fecha de Factura</label><input type="date" id="cv-civa-fecha" class="cv-input" value="${esc(normFechaISO(d.fecha))}"></div>
+                            <div><label class="cv-lbl">Hora de Emisión (HH:MM)</label><input type="time" id="cv-civa-hora" class="cv-input" value="${esc(d.horaEmision || '10:00')}"></div>
                             <div>
                                 <label class="cv-lbl">Tipo de Documento</label>
                                 <select id="cv-civa-tipo" class="cv-select" style="width:100%;">
                                     ${['Factura', 'Nota de Débito', 'Nota de Crédito'].map(t => `<option value="${t}" ${d.tipoDocumento === t ? 'selected' : ''}>${t}</option>`).join('')}
                                 </select>
                             </div>
-                            <div><label class="cv-lbl">Tasa BCV</label><input type="number" step="0.01" id="cv-civa-tasa" class="cv-input num" value="${Number(d.tasaBCV || this.getTasaBCV()).toFixed(2)}"></div>
                             <div><label class="cv-lbl">N.° de Factura</label><input type="text" id="cv-civa-fac" class="cv-input" placeholder="000412" value="${esc(d.numeroFactura)}"></div>
-                            <div><label class="cv-lbl">N.° de Control</label><input type="text" id="cv-civa-ctrl" class="cv-input" placeholder="00-001829" value="${esc(d.numeroControl)}"></div>
+                            <div><label class="cv-lbl">N.° de Control Físico / Digital</label><input type="text" id="cv-civa-ctrl" class="cv-input" placeholder="00-001829" value="${esc(d.numeroControl)}"></div>
+                            <div><label class="cv-lbl">N.° Control Digital (Imprenta)</label><input type="text" id="cv-civa-ctrl-dig" class="cv-input" placeholder="DIG-0001829" value="${esc(d.numeroControlDigital || '')}"></div>
+                            <div><label class="cv-lbl">Imprenta Digital Autorizada</label><input type="text" id="cv-civa-imprenta" class="cv-input" placeholder="Nombre o RIF Imprenta" value="${esc(d.imprentaDigital || '')}"></div>
+                            <div><label class="cv-lbl">Guía de Despacho Ref.</label><input type="text" id="cv-civa-guia" class="cv-input" placeholder="Opcional" value="${esc(d.guiaDespachoRef || '')}"></div>
+                            <div>
+                                <label class="cv-lbl">Moneda Factura</label>
+                                <select id="cv-civa-moneda" class="cv-select" style="width:100%;">
+                                    <option value="Bs." ${(d.monedaOperacion || 'Bs.') === 'Bs.' ? 'selected' : ''}>Bolívares (Bs.)</option>
+                                    <option value="USD" ${d.monedaOperacion === 'USD' ? 'selected' : ''}>Dólares (USD)</option>
+                                    <option value="EUR" ${d.monedaOperacion === 'EUR' ? 'selected' : ''}>Euros (EUR)</option>
+                                </select>
+                            </div>
+                            <div><label class="cv-lbl">Monto en Divisa (si aplica)</label><input type="number" step="0.01" id="cv-civa-divisa" class="cv-input num" value="${Number(d.montoDivisa || 0).toFixed(2)}" oninput="ViasaContabilidadFiscalEngine._syncDivisaCompra()"></div>
+                            <div><label class="cv-lbl">Tasa BCV (Bs.)</label><input type="number" step="0.01" id="cv-civa-tasa" class="cv-input num" value="${Number(d.tasaBCV || this.getTasaBCV()).toFixed(2)}" oninput="ViasaContabilidadFiscalEngine._syncDivisaCompra()"></div>
                             <div><label class="cv-lbl">Total Compra c/IVA (Bs.)</label><input type="number" step="0.01" id="cv-civa-total" class="cv-input num" value="${Number(d.totalConIVABs || 0).toFixed(2)}" oninput="ViasaContabilidadFiscalEngine._autoCalcCompraIVA()"></div>
                             <div><label class="cv-lbl">Exentas / Sin Derecho Crédito (Bs.)</label><input type="number" step="0.01" id="cv-civa-exentas" class="cv-input num" value="${Number(d.exentasBs || 0).toFixed(2)}" oninput="ViasaContabilidadFiscalEngine._autoCalcCompraIVA()"></div>
                             <div><label class="cv-lbl">Base Imponible 16% (Bs.)</label><input type="number" step="0.01" id="cv-civa-base" class="cv-input num" value="${Number(d.baseImponible16Bs || 0).toFixed(2)}"></div>
                             <div><label class="cv-lbl">Crédito Fiscal 16% (Bs.)</label><input type="number" step="0.01" id="cv-civa-cred" class="cv-input num" value="${Number(d.creditoFiscal16Bs || 0).toFixed(2)}"></div>
                             <div><label class="cv-lbl">IGTF Pagado 3% (Gasto Bs.)</label><input type="number" step="0.01" id="cv-civa-igtf" class="cv-input num" value="${Number(d.igtfPagadoBs || 0).toFixed(2)}"></div>
+                            <div><label class="cv-lbl">NC/ND: Factura Afectada</label><input type="text" id="cv-civa-fac-afect" class="cv-input" placeholder="Factura original" value="${esc(d.facturaAfectada || '')}"></div>
+                            <div><label class="cv-lbl">NC/ND: Control Original</label><input type="text" id="cv-civa-ctrl-orig" class="cv-input" placeholder="Control original" value="${esc(d.controlOriginal || '')}"></div>
+                            <div><label class="cv-lbl">NC/ND: Fecha Original</label><input type="date" id="cv-civa-fecha-orig" class="cv-input" value="${esc(d.fechaOriginal || '')}"></div>
+                            <div><label class="cv-lbl">NC/ND: Monto Original (Bs.)</label><input type="number" step="0.01" id="cv-civa-monto-orig" class="cv-input num" value="${Number(d.montoOriginalBs || 0).toFixed(2)}"></div>
                         </div>
                     </div>
                     <div class="cv-modal-foot">
@@ -1322,6 +1573,17 @@
             if (z) z.value = p.nombre || '';
         },
 
+        _syncDivisaCompra() {
+            const mon = document.getElementById('cv-civa-moneda')?.value || 'Bs.';
+            const divisa = Number(document.getElementById('cv-civa-divisa')?.value || 0);
+            const tasa = Number(document.getElementById('cv-civa-tasa')?.value || 0);
+            if (mon !== 'Bs.' && divisa > 0 && tasa > 0) {
+                const totEl = document.getElementById('cv-civa-total');
+                if (totEl) totEl.value = round2(divisa * tasa).toFixed(2);
+                this._autoCalcCompraIVA();
+            }
+        },
+
         _autoCalcCompraIVA() {
             const tot = Number(document.getElementById('cv-civa-total')?.value || 0);
             const ex = Number(document.getElementById('cv-civa-exentas')?.value || 0);
@@ -1339,11 +1601,22 @@
             const c = {
                 ...this._draftCompra,
                 fecha: normFechaISO(document.getElementById('cv-civa-fecha')?.value),
+                horaEmision: String(document.getElementById('cv-civa-hora')?.value || '10:00').slice(0, 5),
+                medioEmision: document.getElementById('cv-civa-medio')?.value || 'Factura Digital (Imprenta Digital)',
                 rifProveedor: String(document.getElementById('cv-civa-rif')?.value || '').trim().toUpperCase(),
                 razonSocial: String(document.getElementById('cv-civa-razon')?.value || '').trim() || 'Proveedor General',
                 tipoDocumento: document.getElementById('cv-civa-tipo')?.value || 'Factura',
                 numeroFactura: String(document.getElementById('cv-civa-fac')?.value || '').trim(),
                 numeroControl: String(document.getElementById('cv-civa-ctrl')?.value || '').trim(),
+                numeroControlDigital: String(document.getElementById('cv-civa-ctrl-dig')?.value || '').trim(),
+                imprentaDigital: String(document.getElementById('cv-civa-imprenta')?.value || '').trim(),
+                guiaDespachoRef: String(document.getElementById('cv-civa-guia')?.value || '').trim(),
+                monedaOperacion: document.getElementById('cv-civa-moneda')?.value || 'Bs.',
+                montoDivisa: round2(document.getElementById('cv-civa-divisa')?.value || 0),
+                facturaAfectada: String(document.getElementById('cv-civa-fac-afect')?.value || '').trim(),
+                controlOriginal: String(document.getElementById('cv-civa-ctrl-orig')?.value || '').trim(),
+                fechaOriginal: String(document.getElementById('cv-civa-fecha-orig')?.value || '').trim(),
+                montoOriginalBs: round2(document.getElementById('cv-civa-monto-orig')?.value || 0),
                 tasaBCV: Number(document.getElementById('cv-civa-tasa')?.value || this.getTasaBCV()) || this.getTasaBCV(),
                 totalConIVABs: round2(document.getElementById('cv-civa-total')?.value || 0),
                 exentasBs: round2(document.getElementById('cv-civa-exentas')?.value || 0),
@@ -2020,16 +2293,154 @@
         },
 
         // ======================================================================
+        // SUB-PESTAÑA: GUÍAS DE DESPACHO / ÓRDENES DE ENTREGA (SNAT/2026/00093)
+        // ======================================================================
+        generarNumeroGuiaDespacho() {
+            const p = this.getPeriodoCompacto();
+            const prefix = `GD-${p}-`;
+            const nums = (this.guiasDespacho || [])
+                .map(g => String(g.numeroGuia || ''))
+                .filter(n => n.startsWith(prefix))
+                .map(n => parseInt(n.slice(prefix.length), 10) || 0);
+            const next = (nums.length > 0 ? Math.max(...nums) : 0) + 1;
+            return `${prefix}${String(next).padStart(4, '0')}`;
+        },
+
+        renderSubGuiasDespacho() {
+            const periodo = this.getPeriodoYYYYMM();
+            const rows = (this.guiasDespacho || [])
+                .filter(g => normFechaISO(g.fecha).startsWith(periodo))
+                .sort((a, b) => (b.numeroGuia || '').localeCompare(a.numeroGuia || ''));
+
+            return `
+                <div class="cv-fiscal-note">
+                    <strong>SNAT/2026/00093 — Guías de Despacho y Órdenes de Entrega:</strong> Control correlativo opcional para traslados de mercancía, pedidos B2B o despachos vinculados a facturación.
+                </div>
+                <div class="cv-toolbar" style="margin-top:6px;">
+                    <div class="cv-summary-strip" style="margin:0; flex:1;">
+                        <span>Guías Emitidas (${periodo}): <strong>${rows.length}</strong></span>
+                    </div>
+                    <div class="cv-toolbar-actions">
+                        <button type="button" class="cv-btn-primary" id="cv-btn-add-guia" onclick="ViasaContabilidadFiscalEngine.abrirModalGuiaDespacho()">
+                            <i class="fa-solid fa-truck-fast"></i> Nueva Guía de Despacho / Orden de Entrega
+                        </button>
+                    </div>
+                </div>
+                <div class="cv-table-wrap">
+                    <table class="cv-table" id="cv-guias-despacho-table">
+                        <thead>
+                            <tr>
+                                <th>N.° Guía</th>
+                                <th>Fecha / Hora</th>
+                                <th>Destinatario / Cliente</th>
+                                <th>RIF / C.I.</th>
+                                <th>Detalle / Traslado</th>
+                                <th>Factura Vinculada</th>
+                                <th class="num">Monto Ref. (Bs.)</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rows.length === 0 ? `<tr><td colspan="8" class="cv-empty-cell">Sin guías de despacho registradas en ${periodo}.</td></tr>`
+                                : rows.map(g => `
+                                    <tr>
+                                        <td><strong>${esc(g.numeroGuia)}</strong></td>
+                                        <td>${fmtFechaVE(g.fecha)} <small>${esc(g.horaEmision || '')}</small></td>
+                                        <td>${esc(g.destinatario)}</td>
+                                        <td>${esc(g.rifDestinatario || '—')}</td>
+                                        <td>${esc(g.detalle || '—')} ${g.vehiculo ? `<div><small>${esc(g.vehiculo)}</small></div>` : ''}</td>
+                                        <td>${esc(g.facturaVinculada || '—')}</td>
+                                        <td class="num">${fmtBs(g.montoRefBs || 0)}</td>
+                                        <td class="cv-actions-cell">
+                                            <button type="button" class="cv-icon-btn err" title="Eliminar guía" onclick="ViasaContabilidadFiscalEngine.eliminarGuiaDespacho('${esc(g.id)}')"><i class="fa-solid fa-trash"></i></button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        },
+
+        abrirModalGuiaDespacho() {
+            const old = document.getElementById('cv-modal-guia-desp');
+            if (old) old.remove();
+            const nro = this.generarNumeroGuiaDespacho();
+            const modal = document.createElement('div');
+            modal.id = 'cv-modal-guia-desp';
+            modal.className = 'cv-modal-backdrop';
+            modal.innerHTML = `
+                <div class="cv-modal-card" style="max-width:680px;" role="dialog" aria-modal="true" aria-label="Nueva Guía de Despacho">
+                    <div class="cv-modal-head">
+                        <div>
+                            <h3 class="cv-modal-title"><i class="fa-solid fa-truck-fast"></i> Nueva Guía de Despacho / Orden de Entrega <span class="cv-pill-neutral">${esc(nro)}</span></h3>
+                            <div class="cv-modal-sub">SNAT/2026/00093 • Guardado libre sin campos obligatorios</div>
+                        </div>
+                        <button type="button" class="cv-modal-close" onclick="document.getElementById('cv-modal-guia-desp')?.remove()">&times;</button>
+                    </div>
+                    <div class="cv-modal-body">
+                        <div class="cv-form-grid" style="grid-template-columns:repeat(3,1fr);">
+                            <div><label class="cv-lbl">N.° de Guía</label><input type="text" id="cv-gd-num" class="cv-input" value="${esc(nro)}"></div>
+                            <div><label class="cv-lbl">Fecha</label><input type="date" id="cv-gd-fecha" class="cv-input" value="${esc(normFechaISO())}"></div>
+                            <div><label class="cv-lbl">Hora</label><input type="time" id="cv-gd-hora" class="cv-input" value="${esc(new Date().toTimeString().slice(0, 5))}"></div>
+                            <div style="grid-column:span 2;"><label class="cv-lbl">Destinatario / Cliente</label><input type="text" id="cv-gd-dest" class="cv-input" placeholder="Nombre o razón social"></div>
+                            <div><label class="cv-lbl">RIF / Cédula</label><input type="text" id="cv-gd-rif" class="cv-input" placeholder="J-00000000-0"></div>
+                            <div><label class="cv-lbl">Vehículo / Conductor</label><input type="text" id="cv-gd-veh" class="cv-input" placeholder="Placa / Chofer"></div>
+                            <div><label class="cv-lbl">Factura Vinculada (Opcional)</label><input type="text" id="cv-gd-fac" class="cv-input" placeholder="0001055"></div>
+                            <div><label class="cv-lbl">Monto Referencial (Bs.)</label><input type="number" step="0.01" id="cv-gd-monto" class="cv-input num" value="0.00"></div>
+                            <div style="grid-column:span 3;"><label class="cv-lbl">Detalle de Mercancía / Ruta</label><input type="text" id="cv-gd-det" class="cv-input" placeholder="Ej: 40x Pan Campesino + 20x Bolsas Canilla hacia cliente corporativo"></div>
+                        </div>
+                    </div>
+                    <div class="cv-modal-foot">
+                        <button type="button" class="cv-btn-outline" onclick="document.getElementById('cv-modal-guia-desp')?.remove()">Cancelar</button>
+                        <button type="button" class="cv-btn-primary" id="cv-btn-save-guia" onclick="ViasaContabilidadFiscalEngine.guardarModalGuiaDespacho()">Guardar Guía</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        },
+
+        async guardarModalGuiaDespacho() {
+            const g = {
+                id: 'GD-' + Date.now(),
+                numeroGuia: String(document.getElementById('cv-gd-num')?.value || '').trim() || this.generarNumeroGuiaDespacho(),
+                fecha: normFechaISO(document.getElementById('cv-gd-fecha')?.value),
+                horaEmision: String(document.getElementById('cv-gd-hora')?.value || '').slice(0, 5),
+                destinatario: String(document.getElementById('cv-gd-dest')?.value || '').trim() || 'Destinatario General',
+                rifDestinatario: String(document.getElementById('cv-gd-rif')?.value || '').trim().toUpperCase(),
+                vehiculo: String(document.getElementById('cv-gd-veh')?.value || '').trim(),
+                facturaVinculada: String(document.getElementById('cv-gd-fac')?.value || '').trim(),
+                montoRefBs: round2(document.getElementById('cv-gd-monto')?.value || 0),
+                detalle: String(document.getElementById('cv-gd-det')?.value || '').trim(),
+                updatedAt: new Date().toISOString()
+            };
+            this.guiasDespacho.unshift(g);
+            await this._guardarCol(STORE_GUIAS, 'guias_despacho', this.guiasDespacho);
+            document.getElementById('cv-modal-guia-desp')?.remove();
+            window.ViasaContabilidadViasaEngine?.render?.();
+            window.ViasaApp?.mostrarNotificacionToast?.(`✅ Guía de Despacho ${g.numeroGuia} registrada.`, 'success');
+        },
+
+        async eliminarGuiaDespacho(guiaId) {
+            this.guiasDespacho = (this.guiasDespacho || []).filter(g => g.id !== guiaId);
+            await this._guardarCol(STORE_GUIAS, 'guias_despacho', this.guiasDespacho);
+            window.ViasaContabilidadViasaEngine?.render?.();
+        },
+
+        // ======================================================================
         // SUB-PESTAÑA: CONFIGURACIÓN FISCAL DE LA EMPRESA
         // ======================================================================
         renderSubConfigFiscal() {
             const c = this.empresaConfig;
+            const cont = this.obtenerResumenContingencia();
+            const spe = this.calcularRadarSPE(this.getTasaBCV());
+
             return `
-                <div class="cv-panel-card" style="background:#FDFBF7;">
+                <div class="cv-panel-card" style="background:#FDFBF7; margin-bottom:14px;">
                     <div class="cv-panel-head">
                         <div>
-                            <h3 class="cv-panel-title">Configuración Fiscal Oficial (Alimenta PDFs y XML SENIAT)</h3>
-                            <div class="cv-modal-sub">Todos los campos son editables libremente sin bloqueos</div>
+                            <h3 class="cv-panel-title">Configuración Fiscal Oficial (Alimenta PDFs, Libros SNAT/2026/00093 y XML SENIAT)</h3>
+                            <div class="cv-modal-sub">Todos los campos son editables libremente sin bloqueos • UT vigente SNAT/2025/000048: Bs. 43,00</div>
                         </div>
                         <button type="button" class="cv-btn-primary" id="cv-btn-save-fiscal-cfg" onclick="ViasaContabilidadFiscalEngine.guardarConfigFiscalEmpresa()"><i class="fa-solid fa-floppy-disk"></i> Guardar Configuración Fiscal</button>
                     </div>
@@ -2049,6 +2460,47 @@
                         <div><label class="cv-lbl">Factor Sustraendo PNR (83.3334)</label><input type="number" step="0.0001" id="cv-fcfg-factor" class="cv-input num" value="${Number(c.factorSustraendo).toFixed(4)}"></div>
                     </div>
                 </div>
+
+                <div class="cv-forma30-grid">
+                    <div class="cv-panel-card" style="background:#FFFFFF;">
+                        <div class="cv-panel-head">
+                            <div>
+                                <div class="cv-panel-eyebrow">PROVIDENCIA SNAT/2026/00093 (G.O. 43.484)</div>
+                                <h3 class="cv-panel-title">Talonarios de Contingencia (Formato Físico)</h3>
+                            </div>
+                            <span class="cv-kpi-badge ${cont.alertaBaja ? 'err' : 'ok'}">${cont.disponibles} disponibles</span>
+                        </div>
+                        <div class="cv-form-grid" style="grid-template-columns:repeat(2,1fr);">
+                            <div><label class="cv-lbl">Imprenta Autorizada</label><input type="text" id="cv-cont-imprenta" class="cv-input" style="width:100%;" value="${esc(cont.imprentaAutorizada)}"></div>
+                            <div><label class="cv-lbl">RIF Imprenta</label><input type="text" id="cv-cont-rif" class="cv-input" style="width:100%;" value="${esc(cont.rifImprenta)}"></div>
+                            <div><label class="cv-lbl">Rango Desde (N.° Control)</label><input type="number" id="cv-cont-desde" class="cv-input num" style="width:100%;" value="${cont.rangoDesde}"></div>
+                            <div><label class="cv-lbl">Rango Hasta (N.° Control)</label><input type="number" id="cv-cont-hasta" class="cv-input num" style="width:100%;" value="${cont.rangoHasta}"></div>
+                            <div><label class="cv-lbl">Próximo N.° Disponible</label><input type="number" id="cv-cont-actual" class="cv-input num" style="width:100%;" value="${cont.numeroActual}"></div>
+                            <div><label class="cv-lbl">Alerta Preventiva (&lt; formatos)</label><input type="number" id="cv-cont-alerta" class="cv-input num" style="width:100%;" value="${cont.alertaMinima}"></div>
+                        </div>
+                        ${cont.alertaBaja ? `<div class="cv-inline-alert" style="margin-top:10px;">⚠ Quedan menos de ${cont.alertaMinima} formatos de contingencia disponibles (${cont.disponibles}). Solicitar nuevo talonario ante imprenta autorizada.</div>` : ''}
+                    </div>
+
+                    <div class="cv-panel-card" style="background:#FFFFFF;">
+                        <div class="cv-panel-head">
+                            <div>
+                                <div class="cv-panel-eyebrow">PROVIDENCIA SNAT/2026/00099 (VIGENTE 01/11/2026)</div>
+                                <h3 class="cv-panel-title">Radar Umbral Contribuyente Especial</h3>
+                            </div>
+                            <span class="cv-kpi-badge ${spe.nivel}">${spe.pctMax.toFixed(1)}% umbral</span>
+                        </div>
+                        <div class="cv-form-grid" style="grid-template-columns:repeat(2,1fr);">
+                            <div style="grid-column:span 2;"><label class="cv-lbl">Región Gerencia Regional SENIAT</label><input type="text" id="cv-spe-region" class="cv-input" style="width:100%;" value="${esc(spe.region)}"></div>
+                            <div><label class="cv-lbl">Moneda de Mayor Valor BCV</label><input type="text" id="cv-spe-moneda" class="cv-input" style="width:100%;" value="${esc(spe.monedaMayorValorNombre)}"></div>
+                            <div><label class="cv-lbl">Tasa Oficial BCV Mayor Valor (Bs.)</label><input type="number" step="0.01" id="cv-spe-tasa" class="cv-input num" style="width:100%;" value="${Number(this.empresaConfig?.speMonitor?.tasaMayorValorBCV || 0).toFixed(2)}" placeholder="${spe.tasaMayorValorBCV.toFixed(2)}"></div>
+                            <div><label class="cv-lbl">Umbral Mensual Regional (veces)</label><input type="number" id="cv-spe-umes" class="cv-input num" style="width:100%;" value="${spe.umbralMensualVeces}"></div>
+                            <div><label class="cv-lbl">Umbral Anual Regional (veces)</label><input type="number" id="cv-spe-uanio" class="cv-input num" style="width:100%;" value="${spe.umbralAnualVeces}"></div>
+                        </div>
+                        <div class="cv-fiscal-note" style="margin-top:10px; margin-bottom:0;">
+                            Tasa aplicada: <strong>${fmtBs(spe.tasaMayorValorBCV)}</strong> ${spe.esEstimadaMayor ? '(referencial editable hasta ingresar EUR BCV del día)' : '(oficial BCV configurada)'} • Mensual: <strong>${spe.pctMensual.toFixed(1)}%</strong> (${fmtNum(spe.vecesMes)} / ${fmtNum(spe.umbralMensualVeces, 0)} veces) • Anual: <strong>${spe.pctAnual.toFixed(1)}%</strong>.
+                        </div>
+                    </div>
+                </div>
             `;
         },
 
@@ -2060,9 +2512,25 @@
             this.empresaConfig.serialesMaquinaFiscal = String(document.getElementById('cv-fcfg-serial')?.value || '').trim();
             this.empresaConfig.valorUTBs = round2(document.getElementById('cv-fcfg-ut')?.value || 43);
             this.empresaConfig.factorSustraendo = Number(document.getElementById('cv-fcfg-factor')?.value || 83.3334) || 83.3334;
+            this.empresaConfig.contingencia = {
+                imprentaAutorizada: String(document.getElementById('cv-cont-imprenta')?.value || '').trim(),
+                rifImprenta: String(document.getElementById('cv-cont-rif')?.value || '').trim().toUpperCase(),
+                providenciaAutorizacion: 'SNAT/2026/00093',
+                rangoDesde: parseInt(document.getElementById('cv-cont-desde')?.value || 1, 10) || 1,
+                rangoHasta: parseInt(document.getElementById('cv-cont-hasta')?.value || 100, 10) || 100,
+                numeroActual: parseInt(document.getElementById('cv-cont-actual')?.value || 1, 10) || 1,
+                alertaMinima: parseInt(document.getElementById('cv-cont-alerta')?.value || 20, 10) || 20
+            };
+            this.empresaConfig.speMonitor = {
+                region: String(document.getElementById('cv-spe-region')?.value || '').trim() || DEFAULT_EMPRESA_CFG.speMonitor.region,
+                monedaMayorValorNombre: String(document.getElementById('cv-spe-moneda')?.value || '').trim() || 'Euro (EUR) BCV',
+                tasaMayorValorBCV: round2(document.getElementById('cv-spe-tasa')?.value || 0),
+                umbralMensualVeces: parseInt(document.getElementById('cv-spe-umes')?.value || 50000, 10) || 50000,
+                umbralAnualVeces: parseInt(document.getElementById('cv-spe-uanio')?.value || 600000, 10) || 600000
+            };
             await this._guardarCol(STORE_CFG_FISC, 'empresa_cfg', [this.empresaConfig]);
             window.ViasaContabilidadViasaEngine?.render?.();
-            window.ViasaApp?.mostrarNotificacionToast?.('✅ Configuración fiscal oficial actualizada.', 'success');
+            window.ViasaApp?.mostrarNotificacionToast?.('✅ Configuración fiscal oficial y parámetros SNAT 2026 actualizados.', 'success');
         },
 
         // ======================================================================
@@ -2086,8 +2554,8 @@
             const periodo = this.getPeriodoYYYYMM();
             const { filas } = this.obtenerLibroVentasMes(periodo);
             this._dlCSV(`Libro_Ventas_IVA_${periodo}.csv`,
-                ['Fecha', 'Serial_Maquina', 'Reporte_Z', 'Factura_Inicial', 'Factura_Final', 'Total_Ventas_IVA_Bs', 'Exentas_Bs', 'Base_16_Bs', 'Debito_Fiscal_16_Bs'],
-                filas.map(r => [r.fecha, r.serialMaquina, r.numeroZ, r.facturaInicial, r.facturaFinal, r.totalConIVABs.toFixed(2), r.exentasBs.toFixed(2), r.baseGravadaBs.toFixed(2), r.debitoFiscalBs.toFixed(2)])
+                ['Fecha', 'Hora', 'Medio_Emision', 'Serial_Maquina', 'Imprenta_Digital', 'Reporte_Z', 'Control_Digital', 'Factura_Inicial', 'Factura_Final', 'Moneda', 'Monto_Divisa', 'Tasa_BCV', 'Total_Ventas_IVA_Bs', 'Exentas_Bs', 'Base_16_Bs', 'Debito_Fiscal_16_Bs', 'Factura_Afectada_NC_ND', 'Guia_Despacho'],
+                filas.map(r => [r.fecha, r.horaEmision, r.medioEmision, r.serialMaquina, r.imprentaDigital, r.numeroZ, r.numeroControlDigital, r.facturaInicial, r.facturaFinal, r.monedaOperacion, r.montoDivisa, r.tasaDia, r.totalConIVABs.toFixed(2), r.exentasBs.toFixed(2), r.baseGravadaBs.toFixed(2), r.debitoFiscalBs.toFixed(2), r.facturaAfectada, r.guiaDespachoRef])
             );
         },
 
@@ -2095,8 +2563,8 @@
             const periodo = this.getPeriodoYYYYMM();
             const { filas } = this.obtenerLibroComprasMes(periodo);
             this._dlCSV(`Libro_Compras_IVA_${periodo}.csv`,
-                ['Op', 'Fecha', 'RIF', 'Razon_Social', 'Tipo', 'Factura', 'Control', 'Total_Bs', 'Exentas_Bs', 'Base_16_Bs', 'Credito_Fiscal_Bs', 'IGTF_Gasto_Bs'],
-                filas.map(r => [r.nroOperacion, r.fecha, r.rifProveedor, r.razonSocial, r.tipoDocumento, r.numeroFactura, r.numeroControl, (r.signo * r.totalConIVABs).toFixed(2), (r.signo * r.exentasBs).toFixed(2), (r.signo * r.baseImponible16Bs).toFixed(2), (r.signo * r.creditoFiscal16Bs).toFixed(2), Number(r.igtfPagadoBs || 0).toFixed(2)])
+                ['Op', 'Fecha', 'Hora', 'Medio_Emision', 'RIF', 'Razon_Social', 'Tipo', 'Factura', 'Control', 'Control_Digital', 'Imprenta_Digital', 'Moneda', 'Monto_Divisa', 'Tasa_BCV', 'Total_Bs', 'Exentas_Bs', 'Base_16_Bs', 'Credito_Fiscal_Bs', 'IGTF_Gasto_Bs', 'Factura_Afectada_NC_ND'],
+                filas.map(r => [r.nroOperacion, r.fecha, r.horaEmision || '', r.medioEmision || '', r.rifProveedor, r.razonSocial, r.tipoDocumento, r.numeroFactura, r.numeroControl, r.numeroControlDigital || '', r.imprentaDigital || '', r.monedaOperacion || 'Bs.', Number(r.montoDivisa || 0).toFixed(2), Number(r.tasaBCV || 0).toFixed(2), (r.signo * r.totalConIVABs).toFixed(2), (r.signo * r.exentasBs).toFixed(2), (r.signo * r.baseImponible16Bs).toFixed(2), (r.signo * r.creditoFiscal16Bs).toFixed(2), Number(r.igtfPagadoBs || 0).toFixed(2), r.facturaAfectada || ''])
             );
         },
 

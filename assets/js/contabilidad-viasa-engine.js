@@ -21,6 +21,7 @@
     const EMPRESA_INFO = {
         razonSocial: 'Panadería y Pastelería Nueva Viasa, C.A.',
         rif: 'J-31163165-8',
+        domicilioFiscal: 'Av. San Salvador c/c Calle Colón, Edif. Portugal, PB, Locales 1 y 2, Sector La Sabanita, Ciudad Bolívar, Edo. Bolívar',
         condicion: 'Contribuyente Ordinario SENIAT',
         municipio: 'Alcaldía Angostura del Orinoco (Ciudad Bolívar)'
     };
@@ -122,6 +123,7 @@
         mkAcc('6.1.02.01', 'Servicios Básicos y Alquiler', '6', 'Deudora', true, '6.1'),
         mkAcc('6.1.03.01', 'Mantenimiento de Equipos y Hornos', '6', 'Deudora', true, '6.1'),
         mkAcc('6.1.04.01', 'Gastos Administrativos y Empaques', '6', 'Deudora', true, '6.1'),
+        mkAcc('6.1.04.02', 'Mermas, Retiros y Autoconsumo de Inventarios', '6', 'Deudora', true, '6.1'),
         mkAcc('6.2', 'Gastos Financieros, Plataformas y Diferencial', '6', 'Deudora', false, '6'),
         mkAcc('6.2.01.01', 'Comisiones Bancarias y Puntos de Venta', '6', 'Deudora', true, '6.2'),
         mkAcc('6.2.02.01', 'IGTF Pagado (No Deducible / Gasto)', '6', 'Deudora', true, '6.2'),
@@ -234,6 +236,9 @@
             if (window.ViasaContabilidadBancosCierresEngine && typeof window.ViasaContabilidadBancosCierresEngine.init === 'function') {
                 await window.ViasaContabilidadBancosCierresEngine.init();
             }
+            if (window.ViasaContabilidadInventariosLegalEngine && typeof window.ViasaContabilidadInventariosLegalEngine.init === 'function') {
+                await window.ViasaContabilidadInventariosLegalEngine.init();
+            }
             if (window.ViasaContabilidadSyncBridge && typeof window.ViasaContabilidadSyncBridge.init === 'function') {
                 await window.ViasaContabilidadSyncBridge.init();
             }
@@ -288,6 +293,9 @@
             }
             if (window.ViasaContabilidadBancosCierresEngine && typeof window.ViasaContabilidadBancosCierresEngine.cargarDesdeStorage === 'function') {
                 await window.ViasaContabilidadBancosCierresEngine.cargarDesdeStorage();
+            }
+            if (window.ViasaContabilidadInventariosLegalEngine && typeof window.ViasaContabilidadInventariosLegalEngine.cargarDesdeStorage === 'function') {
+                await window.ViasaContabilidadInventariosLegalEngine.cargarDesdeStorage();
             }
             if (renderIfActive && window.ViasaApp?.currentView === 'contabilidad') {
                 this.render();
@@ -653,36 +661,43 @@
             const pasivoCorrienteUSD = round2(cxpProveedoresUSD + impuestosPorEnterarUSD + nominaPasivoUSD);
             const liquidezNetaUSD = round2(activoLiquidoUSD - pasivoCorrienteUSD);
 
-            // 3. Radar en Vivo CASHEA VIASA (cruce directo con ViasaCasheaEngine + Contabilidad)
+            // 3. Radar en Vivo CASHEA VIASA (alineado al período del Dashboard + visibilidad de tránsito previo)
             const cshEngine = window.ViasaCasheaEngine;
             if (cshEngine && !cshEngine.initialized && typeof cshEngine.init === 'function') {
                 try { cshEngine.init(); } catch (_) {}
             }
             const opsAll = Array.isArray(cshEngine?.operaciones) ? cshEngine.operaciones : [];
             const opsActivas = opsAll.filter(o => o && o.estado !== 'anulado');
-            const opsEnTransito = opsActivas.filter(o => o.estado !== 'liquidado');
-            const opsLiquidadas = opsActivas.filter(o => o.estado === 'liquidado');
-            const opsVencidas = opsEnTransito.filter(o => cshEngine?.esVencida ? cshEngine.esVencida(o) : false);
+            const opsEnTransitoAll = opsActivas.filter(o => o.estado !== 'liquidado');
+            const opsEnTransitoPeriodo = opsEnTransitoAll.filter(o => this.estaEnPeriodo(o.fecha || o.fechaISO, rango));
+            const opsEnTransitoPrevias = opsEnTransitoAll.filter(o => normalizeFecha(o.fecha || o.fechaISO) < rango.desde);
 
-            const casheaTotalVendidoUSD = round2(opsActivas.reduce((a, o) => a + (Number(o.totalFacturadoUSD) || 0), 0));
-            const casheaInicialesUSD = round2(opsActivas.reduce((a, o) => a + (Number(o.inicialUSD) || 0), 0));
-            const casheaEnTransitoOpsUSD = round2(opsEnTransito.reduce((a, o) => a + (Number(o.saldoFinanciadoUSD) || 0), 0));
-            const casheaLiquidadoBancoUSD = round2(opsLiquidadas.reduce((a, o) => a + (Number(o.montoRealTransferidoUSD ?? o.netoARecibirUSD) || 0), 0));
+            const opsPeriodo = opsActivas.filter(o => this.estaEnPeriodo(o.fecha || o.fechaISO, rango));
+            const opsLiquidadasPeriodo = opsActivas.filter(o => o.estado === 'liquidado' && this.estaEnPeriodo(o.fechaLiquidacionReal || o.fecha || o.fechaISO, rango));
+            const opsVencidas = opsEnTransitoAll.filter(o => cshEngine?.esVencida ? cshEngine.esVencida(o) : false);
+
+            const casheaTotalVendidoUSD = round2(opsPeriodo.reduce((a, o) => a + (Number(o.totalFacturadoUSD) || 0), 0));
+            const casheaInicialesUSD = round2(opsPeriodo.reduce((a, o) => a + (Number(o.inicialUSD) || 0), 0));
+            const casheaEnTransitoOpsUSD = round2(opsEnTransitoAll.reduce((a, o) => a + (Number(o.saldoFinanciadoUSD) || 0), 0));
+            const casheaEnTransitoPeriodoUSD = round2(opsEnTransitoPeriodo.reduce((a, o) => a + (Number(o.saldoFinanciadoUSD) || 0), 0));
+            const casheaEnTransitoPreviasUSD = round2(opsEnTransitoPrevias.reduce((a, o) => a + (Number(o.saldoFinanciadoUSD) || 0), 0));
+
+            const casheaLiquidadoBancoUSD = round2(opsLiquidadasPeriodo.reduce((a, o) => a + (Number(o.montoRealTransferidoUSD ?? o.netoARecibirUSD) || 0), 0));
+            const comContabPeriodoUSD = getSaldoPer('6.2.05.01').saldoUSD;
             const casheaComisionesUSD = round2(
-                getSaldoAcu('6.2.05.01').saldoUSD > 0
-                    ? getSaldoAcu('6.2.05.01').saldoUSD
-                    : opsLiquidadas.reduce((a, o) => a + (Number(o.comisionUSD) || 0), 0)
+                comContabPeriodoUSD > 0
+                    ? comContabPeriodoUSD
+                    : opsLiquidadasPeriodo.reduce((a, o) => a + (Number(o.comisionUSD) || 0), 0)
             );
-            const gananciaDifBs = getSaldoAcu('4.2.01.01').saldoBs;
-            const perdidaDifBs = getSaldoAcu('6.2.06.01').saldoBs;
+            const gananciaDifBs = getSaldoPer('4.2.01.01').saldoBs;
+            const perdidaDifBs = getSaldoPer('6.2.06.01').saldoBs;
             const casheaDifCambiarioBs = round2(gananciaDifBs - perdidaDifBs);
             const casheaDifCambiarioUSD = round2(casheaDifCambiarioBs / (tasaBCV || 1));
 
             const casheaEnTransitoUSD = opsActivas.length > 0 ? casheaEnTransitoOpsUSD : Math.max(0, casheaTransitoSaldoContableUSD);
-            const totalFinanciadoHist = round2(casheaEnTransitoUSD + casheaLiquidadoBancoUSD + casheaComisionesUSD);
-            const casheaRecuperacionPct = totalFinanciadoHist > 0
+            const casheaRecuperacionPct = casheaTotalVendidoUSD > 0
                 ? round2(((casheaInicialesUSD + casheaLiquidadoBancoUSD) / Math.max(1, casheaTotalVendidoUSD)) * 100)
-                : 100;
+                : (opsEnTransitoAll.length > 0 ? 0 : 100);
 
             // 4. Rentabilidad por línea comercial
             const prodPropiaUSD = round2(getSaldoPer('4.1.01.01').saldoUSD + getSaldoPer('4.1.02.01').saldoUSD);
@@ -761,16 +776,19 @@
                     totalVendidoUSD: casheaTotalVendidoUSD,
                     inicialesUSD: casheaInicialesUSD,
                     enTransitoUSD: casheaEnTransitoUSD,
-                    enTransitoCount: opsEnTransito.length,
+                    enTransitoPeriodoUSD: casheaEnTransitoPeriodoUSD,
+                    enTransitoPreviasUSD: casheaEnTransitoPreviasUSD,
+                    enTransitoPreviasCount: opsEnTransitoPrevias.length,
+                    enTransitoCount: opsEnTransitoAll.length,
                     vencidasCount: opsVencidas.length,
-                    liquidadasCount: opsLiquidadas.length,
+                    liquidadasCount: opsLiquidadasPeriodo.length,
                     liquidadoBancoUSD: casheaLiquidadoBancoUSD,
                     comisionesUSD: casheaComisionesUSD,
                     difCambiarioBs: casheaDifCambiarioBs,
                     difCambiarioUSD: casheaDifCambiarioUSD,
                     recuperacionPct: casheaRecuperacionPct,
                     saldoContable110305USD: casheaTransitoSaldoContableUSD,
-                    opsEnTransito
+                    opsEnTransito: opsEnTransitoAll
                 },
                 fiscal: {
                     debitoIVAUSD,
@@ -782,7 +800,10 @@
                     baseIAEUSD,
                     iaeEstimadoUSD,
                     pensiones9USD,
-                    parafiscalesUSD
+                    parafiscalesUSD,
+                    radarSPE: fiscLive?.radarSPE || null,
+                    contingencia: fiscLive?.contingencia || null,
+                    valorUTBs: Number(fiscLive?.empresaConfig?.valorUTBs || 43)
                 },
                 submodulos: {
                     contabilizadosCount: compContabilizadosAll.length,
@@ -874,16 +895,22 @@
         },
 
         async sincronizarAhora() {
+            let nuevos = 0;
             if (window.ViasaContabilidadSyncBridge && typeof window.ViasaContabilidadSyncBridge.sincronizarTodo === 'function') {
-                const res = await window.ViasaContabilidadSyncBridge.sincronizarTodo({ forceNotify: true });
-                this.render();
-                window.ViasaApp?.mostrarNotificacionToast?.(
-                    `🔄 Sincronización contable completada: ${res.nuevosAsientos} nuevo(s) asiento(s) generado(s) • 0 duplicados.`,
-                    'success'
-                );
-            } else {
-                this.render();
+                const res = await window.ViasaContabilidadSyncBridge.sincronizarTodo({ forceNotify: true, silent: false });
+                nuevos += Number(res?.nuevosAsientos || 0);
             }
+            if (window.ViasaContabilidadFiscalEngine?.sincronizarComprasDesdeProveedores) {
+                await window.ViasaContabilidadFiscalEngine.sincronizarComprasDesdeProveedores({ silent: true });
+            }
+            if (window.ViasaContabilidadInventariosLegalEngine?.cargarDesdeStorage) {
+                await window.ViasaContabilidadInventariosLegalEngine.cargarDesdeStorage();
+            }
+            this.render();
+            window.ViasaApp?.mostrarNotificacionToast?.(
+                `🔄 Sincronización contable completada: ${nuevos} nuevo(s) asiento(s) generado(s) • 0 duplicados.`,
+                'success'
+            );
         },
 
         // ======================================================================
@@ -1084,6 +1111,22 @@
                     action: `ViasaContabilidadViasaEngine.cambiarTab('libros_iva')`
                 });
             }
+            if (fis.radarSPE && fis.radarSPE.pctMax >= 70) {
+                alertas.push({
+                    cls: fis.radarSPE.nivel === 'err' ? 'red' : 'amber',
+                    icon: 'fa-gauge-high',
+                    text: `SNAT/2026/00099 (${fis.radarSPE.pctMax.toFixed(1)}%): ${fis.radarSPE.estadoTexto}`,
+                    action: `ViasaContabilidadViasaEngine.irAConfigFiscal()`
+                });
+            }
+            if (fis.contingencia && fis.contingencia.alertaBaja) {
+                alertas.push({
+                    cls: 'amber',
+                    icon: 'fa-file-circle-exclamation',
+                    text: `Talonario de contingencia SNAT/2026/00093 con ${fis.contingencia.disponibles} formato(s) disponible(s)`,
+                    action: `ViasaContabilidadViasaEngine.irAConfigFiscal()`
+                });
+            }
 
             return `
                 <!-- FILA 1: KPIs MAESTROS (POSITIVOS VS NEGATIVOS) -->
@@ -1135,7 +1178,7 @@
                     <div class="cv-panel-card cv-cashea-radar" id="cv-radar-cashea">
                         <div class="cv-panel-head">
                             <div>
-                                <div class="cv-panel-eyebrow"><span class="cv-dot-live"></span> SINCRONIZACIÓN EN TIEMPO REAL</div>
+                                <div class="cv-panel-eyebrow"><span class="cv-dot-live"></span> SINCRONIZACIÓN EN TIEMPO REAL • ${esc(m.rango.label.toUpperCase())}</div>
                                 <h3 class="cv-panel-title">Radar en Vivo CASHEA VIASA</h3>
                             </div>
                             <span class="cv-badge-transit" id="cv-cashea-transit-count">
@@ -1145,7 +1188,7 @@
 
                         <div class="cv-cashea-metrics">
                             <div class="cv-metric-box">
-                                <span>Total Vendido Cashea</span>
+                                <span>Vendido Cashea (${esc(m.rango.label)})</span>
                                 <strong>${this.fmtValor(csh.totalVendidoUSD)}</strong>
                             </div>
                             <div class="cv-metric-box ok">
@@ -1153,7 +1196,7 @@
                                 <strong>${this.fmtValor(csh.inicialesUSD)}</strong>
                             </div>
                             <div class="cv-metric-box warn" id="cv-radar-cashea-transito">
-                                <span>Saldo en Tránsito por Liquidar (+)</span>
+                                <span>Saldo Total en Tránsito (+)</span>
                                 <strong>${this.fmtValor(csh.enTransitoUSD)}</strong>
                             </div>
                             <div class="cv-metric-box ok">
@@ -1169,6 +1212,13 @@
                                 <strong>${this.fmtValor(csh.difCambiarioUSD, csh.difCambiarioBs)}</strong>
                             </div>
                         </div>
+
+                        ${csh.enTransitoPreviasCount > 0 ? `
+                            <div class="cv-cashea-prev-note" id="cv-cashea-prev-note">
+                                <i class="fa-solid fa-circle-info"></i>
+                                <span>Incluye <strong>${csh.enTransitoPreviasCount} operación(es) en tránsito acumuladas de períodos previos</strong> (${this.fmtValor(csh.enTransitoPreviasUSD)}) respecto al filtro "${esc(m.rango.label)}".</span>
+                            </div>
+                        ` : ''}
 
                         <div class="cv-progress-wrap">
                             <div class="cv-progress-labels">
@@ -1242,6 +1292,25 @@
                                 <div class="cv-fiscal-val warn">${this.fmtValor(fis.pensiones9USD + fis.parafiscalesUSD)}</div>
                             </div>
                         </div>
+
+                        ${fis.radarSPE ? `
+                            <div class="cv-spe-radar-card ${fis.radarSPE.nivel}" id="cv-radar-spe-0099" onclick="ViasaContabilidadViasaEngine.irAConfigFiscal()">
+                                <div class="cv-spe-head">
+                                    <div>
+                                        <strong>Monitor Umbral Contribuyente Especial (SNAT/2026/00099)</strong>
+                                        <small>${esc(fis.radarSPE.region)} • UT: ${fmtBs(fis.valorUTBs || 43)} • ${esc(fis.radarSPE.monedaMayorValorNombre)}: ${fmtBs(fis.radarSPE.tasaMayorValorBCV)}</small>
+                                    </div>
+                                    <span class="cv-kpi-badge ${fis.radarSPE.nivel}">${fis.radarSPE.pctMax.toFixed(1)}%</span>
+                                </div>
+                                <div class="cv-progress-track" style="margin:6px 0;">
+                                    <div class="cv-spe-fill ${fis.radarSPE.nivel}" style="width:${Math.min(100, Math.max(2, fis.radarSPE.pctMax))}%"></div>
+                                </div>
+                                <div class="cv-spe-foot">
+                                    <span>${esc(fis.radarSPE.estadoTexto)}</span>
+                                    <strong>Mes: ${fis.radarSPE.pctMensual.toFixed(1)}% (${fmtNum(fis.radarSPE.vecesMes)}/${fmtNum(fis.radarSPE.umbralMensualVeces)}x) • Año: ${fis.radarSPE.pctAnual.toFixed(1)}% (${fmtNum(fis.radarSPE.umbralAnualVeces)}x)</strong>
+                                </div>
+                            </div>
+                        ` : ''}
 
                         <div class="cv-alerts-box">
                             <div class="cv-alerts-title"><i class="fa-solid fa-traffic-light"></i> Semáforo de Vencimientos y Alertas Preventivas</div>
@@ -2291,6 +2360,14 @@
             window.ViasaApp?.mostrarNotificacionToast?.(`✅ Cuenta ${obj.codigo} — ${obj.nombre} guardada.`, 'success');
         },
 
+        irAConfigFiscal() {
+            this.activeTab = 'islr_seniat';
+            if (window.ViasaContabilidadFiscalEngine) {
+                window.ViasaContabilidadFiscalEngine.islrSubtab = 'config';
+            }
+            this.render();
+        },
+
         // ======================================================================
         // PESTAÑA 6: ESTADOS FINANCIEROS (DIARIO, MAYOR, BALANCE DE COMPROBACIÓN)
         // ======================================================================
@@ -2301,14 +2378,19 @@
                 { id: 'flujo_efectivo', label: 'Flujo de Efectivo' },
                 { id: 'balance', label: 'Balance de Comprobación' },
                 { id: 'diario', label: 'Libro Diario' },
-                { id: 'mayor', label: 'Mayor Analítico' }
+                { id: 'mayor', label: 'Mayor Analítico' },
+                { id: 'libro_art_177', label: 'Libro Art. 177 (Inventarios)' },
+                { id: 'inventarios_balances', label: 'Inventarios y Balances' }
             ];
 
             let body = '';
             const f3 = window.ViasaContabilidadBancosCierresEngine;
+            const f4 = window.ViasaContabilidadInventariosLegalEngine;
             if (this.estadoFinancieroSubtab === 'resultados' && f3?.renderSubEstadoResultados) body = f3.renderSubEstadoResultados(m);
             else if (this.estadoFinancieroSubtab === 'balance_general' && f3?.renderSubBalanceGeneral) body = f3.renderSubBalanceGeneral(m);
             else if (this.estadoFinancieroSubtab === 'flujo_efectivo' && f3?.renderSubFlujoEfectivo) body = f3.renderSubFlujoEfectivo(m);
+            else if (this.estadoFinancieroSubtab === 'libro_art_177' && f4?.renderSubLibroArt177) body = f4.renderSubLibroArt177(m);
+            else if (this.estadoFinancieroSubtab === 'inventarios_balances' && f4?.renderSubInventariosBalances) body = f4.renderSubInventariosBalances(m);
             else if (this.estadoFinancieroSubtab === 'diario') body = this.renderSubLibroDiario(m);
             else if (this.estadoFinancieroSubtab === 'mayor') body = this.renderSubMayorAnalitico(m);
             else body = this.renderSubBalanceComprobacion(m);
@@ -2620,6 +2702,14 @@
 
         exportarEstadoActualCSV() {
             const m = this.calcularMetricasDashboard();
+            if (this.estadoFinancieroSubtab === 'libro_art_177' && window.ViasaContabilidadInventariosLegalEngine?.exportarLibroArt177ExcelCSV) {
+                window.ViasaContabilidadInventariosLegalEngine.exportarLibroArt177ExcelCSV();
+                return;
+            }
+            if (this.estadoFinancieroSubtab === 'inventarios_balances' && window.ViasaContabilidadInventariosLegalEngine?.exportarInventariosBalancesExcelCSV) {
+                window.ViasaContabilidadInventariosLegalEngine.exportarInventariosBalancesExcelCSV();
+                return;
+            }
             if (this.estadoFinancieroSubtab === 'balance') {
                 const rows = [];
                 m.saldosPeriodo.forEach(s => {
@@ -2638,6 +2728,14 @@
         },
 
         imprimirEstadoActual() {
+            if (this.estadoFinancieroSubtab === 'libro_art_177' && window.ViasaContabilidadInventariosLegalEngine?.imprimirLibroArt177) {
+                window.ViasaContabilidadInventariosLegalEngine.imprimirLibroArt177();
+                return;
+            }
+            if (this.estadoFinancieroSubtab === 'inventarios_balances' && window.ViasaContabilidadInventariosLegalEngine?.imprimirInventariosBalances) {
+                window.ViasaContabilidadInventariosLegalEngine.imprimirInventariosBalances();
+                return;
+            }
             window.print();
         }
     };
