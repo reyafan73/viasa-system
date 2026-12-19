@@ -86,16 +86,51 @@
         }
 
         /**
+         * Fusión por registro (más reciente gana por last_modified_at/updatedAt). Nunca descarta
+         * registros que solo existen de un lado: una copia vieja no puede borrar ni pisar datos recientes.
+         */
+        _fusionarPorRegistro(storeName, locales, remotos) {
+            const st = window.ViasaStorage;
+            const ts = (r) => (st && typeof st._tsRegistro === 'function') ? st._tsRegistro(r) : (Date.parse((r && (r.last_modified_at || r.updatedAt)) || 0) || 0);
+            const key = (r) => (st && typeof st._claveRegistro === 'function') ? st._claveRegistro(storeName, r) : String((r && (r.id ?? r.sku ?? r.clave)) || '');
+            const map = new Map();
+            const sinClave = [];
+            (Array.isArray(locales) ? locales : []).forEach((r) => { const k = key(r); if (k) map.set(k, r); else sinClave.push(r); });
+            let cambiosLocales = 0;
+            (Array.isArray(remotos) ? remotos : []).forEach((r) => {
+                const k = key(r);
+                if (!k) return;
+                const loc = map.get(k);
+                if (!loc) { map.set(k, r); cambiosLocales++; return; }
+                if (ts(r) > ts(loc)) { map.set(k, r); cambiosLocales++; }
+            });
+            return { records: [...map.values(), ...sinClave], cambiosLocales };
+        }
+
+        /**
          * Sube una colección completa a la tabla `viasa_cloud_store` en Supabase
          */
         async subirColeccion(storeName, records) {
             if (!this.isConnected || !navigator.onLine) return false;
             try {
                 const user = window.ViasaAuth?.getCurrentUser();
+                // Antes de subir, fusionar con la nube para no pisar ediciones más recientes de otros nodos
+                let aSubir = Array.isArray(records) ? records : [];
+                try {
+                    const resGet = await fetch(`${this.supabaseUrl}/rest/v1/viasa_cloud_store?store_name=eq.${encodeURIComponent(storeName)}&select=records`, {
+                        method: 'GET',
+                        headers: this.getHeaders()
+                    });
+                    if (resGet.ok) {
+                        const rows = await resGet.json();
+                        const remotos = rows && rows[0] && Array.isArray(rows[0].records) ? rows[0].records : [];
+                        if (remotos.length > 0) aSubir = this._fusionarPorRegistro(storeName, aSubir, remotos).records;
+                    }
+                } catch (_) {}
                 const payload = {
                     store_name: storeName,
-                    records: Array.isArray(records) ? records : [],
-                    checksum: window.ViasaStorage?.generarChecksum(records) || '',
+                    records: aSubir,
+                    checksum: window.ViasaStorage?.generarChecksum(aSubir) || '',
                     updated_by: user ? `${user.username} (${user.cargo})` : 'system',
                     updated_at: new Date().toISOString()
                 };
@@ -127,7 +162,12 @@
                 if (Array.isArray(rows)) {
                     for (const row of rows) {
                         if (row.store_name && Array.isArray(row.records)) {
-                            await window.ViasaStorage.guardarColeccion(row.store_name, row.records);
+                            // Fusión por registro (no sobrescritura): la nube no pisa ediciones locales más recientes
+                            const locales = await window.ViasaStorage.obtenerColeccion(row.store_name);
+                            const fusion = this._fusionarPorRegistro(row.store_name, locales, row.records);
+                            if (fusion.cambiosLocales > 0) {
+                                await window.ViasaStorage.guardarColeccion(row.store_name, fusion.records, { fromRemoteSync: true });
+                            }
                         }
                     }
                 }

@@ -917,6 +917,39 @@
                 fallbackSources.push(...window.ViasaApp.productos);
             }
 
+            // Espejo canónico del motor de almacenamiento (se actualiza sincrónicamente en cada guardado)
+            try {
+                const colSb = window.ViasaStorage && typeof window.ViasaStorage.getItem === 'function'
+                    ? window.ViasaStorage.getItem('col_productos', null)
+                    : null;
+                if (Array.isArray(colSb)) fallbackSources.push(...colSb);
+            } catch (_) {}
+
+            // Resolución por recencia: entre copias del mismo SKU/ID (espejo PNV, master, storage, memoria)
+            // gana la de mayor updatedAt/last_modified_at; ninguna copia vieja pisa una edición reciente.
+            {
+                const tsR = (r) => {
+                    let m = 0;
+                    ['last_modified_at', 'updatedAt', 'updated_at', 'imageUpdatedAt', 'actualizadoEn'].forEach((k) => {
+                        const t = Date.parse((r && r[k]) || 0) || 0;
+                        if (t > m) m = t;
+                    });
+                    return m;
+                };
+                const best = new Map();
+                const orden = [];
+                collected.concat(fallbackSources).forEach((r) => {
+                    if (!r || !esProductoPNV(r)) return;
+                    const k = String(r.id || r.sku_interno || r.sku || '').trim().toUpperCase();
+                    if (!k) return;
+                    const cur = best.get(k);
+                    if (!cur) { best.set(k, r); orden.push(k); }
+                    else if (tsR(r) > tsR(cur)) best.set(k, r);
+                });
+                collected.length = 0;
+                orden.forEach((k) => collected.push(best.get(k)));
+            }
+
             const seenKeys = new Set();
             const merged = [];
             let migroMedia = false;
@@ -934,8 +967,8 @@
                     p.origen = 'panv';
                 }
                 p.envasadoViasa = true;
-                const f = String(p.fotoUrl || p.imagen || p.foto || '');
-                const esInvalidoOPlaceholder = !f || f.startsWith('data:image/svg+xml') || f.startsWith('VIASA_System_Data') || /^[A-Za-z]:[\\/]/.test(f) || /\\(Temp|AppData)\\/i.test(f);
+                const f = String(p.imageUrl || p.fotoUrl || p.imagen || p.foto || '');
+                const esInvalidoOPlaceholder = !f || f.startsWith('data:image/svg+xml') || f.startsWith('VIASA_System_Data') || /^[A-Za-z]:[\\/]/.test(f) || /^(file|blob):/i.test(f) || /\\(Temp|AppData)\\/i.test(f);
                 const mediaKey = (p.sku && (p.sku.startsWith('PNV-') || p.sku.startsWith('PRD-'))) ? p.sku : ((p.id && (p.id.startsWith('PRD-') || p.id.startsWith('PNV-'))) ? p.id : '');
                 if (esInvalidoOPlaceholder && mediaKey) {
                     const srvUrl = `/media/products/${mediaKey}.webp`;
@@ -995,7 +1028,7 @@
                         const copy = Object.assign({}, p);
                         const srvFallback = (copy.sku || copy.id) ? `/media/products/${String(copy.sku || copy.id).replace(/[^A-Za-z0-9._-]/g, '_')}.webp` : '';
                         const curFoto = String(copy.fotoUrl || '');
-                        if ((curFoto.startsWith('data:image/') && curFoto.length > 20000) || /^[A-Za-z]:[\\/]/.test(curFoto) || /\\(Temp|AppData)\\/i.test(curFoto) || curFoto.startsWith('VIASA_System_Data')) {
+                        if ((curFoto.startsWith('data:image/') && curFoto.length > 20000) || /^(file|blob):/i.test(curFoto) || /^[A-Za-z]:[\\/]/.test(curFoto) || /\\(Temp|AppData)\\/i.test(curFoto) || curFoto.startsWith('VIASA_System_Data')) {
                             copy.fotoUrl = srvFallback;
                             copy.imagen = srvFallback;
                             copy.foto = srvFallback;
@@ -1242,6 +1275,8 @@
                         imagen: fotoResuelta,
                         foto: fotoResuelta,
                         imageUrl: fotoResuelta,
+                        imageVersion: Number(p.imageVersion || (prev && prev.imageVersion)) || 1,
+                        imageUpdatedAt: p.imageUpdatedAt || (prev && prev.imageUpdatedAt) || p.last_modified_at || '1970-01-01T00:00:00.000Z',
                         imagen_producto: fotoResuelta,
                         foto_url: fotoResuelta,
 
@@ -1782,6 +1817,8 @@
                     p.imageUrl = urlFinal;
                     p.imagen_producto = urlFinal;
                     p.foto_url = urlFinal;
+                    p.imageVersion = (Number(p.imageVersion) || 0) + 1;
+                    p.imageUpdatedAt = new Date().toISOString();
                     if (uriFinal) p._fotoUri = uriFinal;
                     p.last_modified_at = new Date().toISOString();
                     p.sync_status = 'pending';

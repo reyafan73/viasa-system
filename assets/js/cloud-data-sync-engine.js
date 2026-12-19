@@ -225,6 +225,16 @@
             return raw !== undefined && raw !== null && String(raw).trim() !== '' ? String(raw).trim() : null;
         }
 
+        _tsRegistro(r) {
+            if (!r || typeof r !== 'object') return 0;
+            let max = 0;
+            ['last_modified_at', 'updatedAt', 'updated_at', 'imageUpdatedAt'].forEach((k) => {
+                const t = Date.parse(r[k] || 0) || 0;
+                if (t > max) max = t;
+            });
+            return max;
+        }
+
         _hashRegistroContenido(rec) {
             if (!rec || typeof rec !== 'object') return '';
             const clone = { ...rec };
@@ -232,6 +242,7 @@
             delete clone.server_synced_at;
             delete clone.last_modified_at;
             delete clone.device_id;
+            delete clone.__viasaFromRemote;
             return JSON.stringify(clone);
         }
 
@@ -440,11 +451,20 @@
 
             const idx = col.findIndex((r) => this._resolverKey(r) === key);
             const existing = idx >= 0 ? col[idx] : null;
-            const existingTs = existing ? (Date.parse(existing.last_modified_at || existing.updatedAt || 0) || 0) : 0;
-            const incomingTs = Date.parse(ev.last_modified_at || (ev.record && ev.record.last_modified_at) || 0) || 0;
+            const existingTs = this._tsRegistro(existing);
+            const incomingTs = Math.max(
+                Date.parse(ev.last_modified_at || 0) || 0,
+                this._tsRegistro(ev.record)
+            );
 
-            // Validar Last-Write-Wins también en el nodo cliente
-            if (existingTs > 0 && incomingTs > 0 && incomingTs < existingTs) {
+            // Last-Write-Wins por registro: un evento viejo, sin fecha o igual a un registro local
+            // con cambios pendientes NUNCA pisa la edición local más reciente.
+            if (existing && op !== 'delete') {
+                if (incomingTs === 0 && existingTs > 0) return;
+                if (incomingTs < existingTs) return;
+                if (incomingTs === existingTs && existing.sync_status === 'pending') return;
+            }
+            if (existing && op === 'delete' && existingTs > 0 && incomingTs > 0 && incomingTs < existingTs) {
                 return;
             }
 
@@ -641,9 +661,10 @@
             (Array.isArray(localRecs) ? localRecs : []).forEach((r) => {
                 const k = this._resolverKey(r);
                 if (!k) return;
-                const ts = Date.parse(r.last_modified_at || 0) || 0;
+                const ts = this._tsRegistro(r);
                 const tomb = tombstones[k];
-                if (tomb && tomb.deletedAtMs > ts) {
+                // Un registro local con cambios pendientes de subir jamás se borra por una tumba anterior a su edición
+                if (tomb && tomb.deletedAtMs > ts && !(r.sync_status === 'pending' && ts === 0)) {
                     changed = true;
                     return; // Eliminado más recientemente en servidor
                 }
@@ -653,10 +674,11 @@
             for (const rem of remoteRecs) {
                 const k = this._resolverKey(rem);
                 if (!k) continue;
-                const remTs = Date.parse(rem.last_modified_at || 0) || 0;
+                const remTs = this._tsRegistro(rem);
                 const loc = map.get(k);
-                const locTs = loc ? (Date.parse(loc.last_modified_at || 0) || 0) : 0;
-                if (!loc || remTs > locTs || (remTs === locTs && rem.sync_status === 'synced' && this._hashRegistroContenido(loc) !== this._hashRegistroContenido(rem))) {
+                const locTs = loc ? this._tsRegistro(loc) : 0;
+                if (loc && loc.sync_status === 'pending' && remTs <= locTs) continue; // la edición local gana y sube por outbox
+                if (!loc || remTs > locTs || (remTs === locTs && rem.sync_status === 'synced' && this._hashRegistroContenido(loc) !== this._hashRegistroContenido(rem) && (!loc || loc.sync_status !== 'pending'))) {
                     map.set(k, { ...rem, sync_status: 'synced' });
                     changed = true;
                 }
@@ -831,9 +853,14 @@
             };
 
             storage.guardarColeccion = async function (storeName, coleccion, opts = {}) {
+                // Fijar la línea base ANTES de escribir: así solo los registros realmente editados generan deltas
+                // (evita que un snapshot viejo re-estampe todo con "ahora" y pise ediciones de otros nodos).
+                if (!self._recordHashes.has(storeName) && !self._applyingRemote && !opts.fromRemoteSync) {
+                    try { self._actualizarHashLocal(storeName, storage.getItem(`col_${storeName}`, []) || []); } catch (_) {}
+                }
                 const res = await origGuardarColeccion(storeName, coleccion, opts);
                 if (!self._applyingRemote && !opts.fromRemoteSync && storeName !== 'casillero_respaldos_generales') {
-                    const items = Array.isArray(coleccion) ? coleccion : [];
+                    const items = Array.isArray(res) ? res : (Array.isArray(coleccion) ? coleccion : []);
                     const deltas = self._calcularDeltasColeccion(storeName, items, Boolean(opts.pruneMissing));
                     if (deltas.length > 0) {
                         self._registrarCambioLocal(storeName, deltas);
@@ -891,17 +918,20 @@
                 }
             }
 
-            if (allowDeleteMissing || prevIds.size > 0) {
-                for (const oldId of prevIds) {
-                    if (!currentIds.has(oldId)) {
-                        deltas.push({
-                            storeName,
-                            op: 'delete',
-                            recordId: String(oldId),
-                            last_modified_at: nowIso,
-                            device_id: this.nodeId
-                        });
-                    }
+            // Borrado implícito solo si falta una fracción pequeña: una lista parcial (filtrada o vieja)
+            // jamás debe interpretarse como "eliminar todo lo demás". El borrado masivo exige pruneMissing.
+            const faltantes = [];
+            for (const oldId of prevIds) { if (!currentIds.has(oldId)) faltantes.push(oldId); }
+            const limiteImplicito = Math.max(1, Math.floor(prevIds.size * 0.1));
+            if (allowDeleteMissing || (faltantes.length > 0 && faltantes.length <= limiteImplicito)) {
+                for (const oldId of faltantes) {
+                    deltas.push({
+                        storeName,
+                        op: 'delete',
+                        recordId: String(oldId),
+                        last_modified_at: nowIso,
+                        device_id: this.nodeId
+                    });
                 }
             }
 
@@ -961,8 +991,20 @@
 
         guardarOutbox() {
             try {
-                if (this.outbox.length > 300) {
-                    this.outbox = this.outbox.slice(-300);
+                // Coalescer por tienda+registro (queda solo el cambio más reciente) en vez de truncar
+                // y perder en silencio ediciones aún no enviadas.
+                if (this.outbox.length > 300 && !this._flushingOutbox) {
+                    const vistos = new Map();
+                    const sinClave = [];
+                    this.outbox.forEach((ch) => {
+                        const k = ch && (ch.recordId || this._resolverKey(ch.record));
+                        if (!k || !ch.storeName) { sinClave.push(ch); return; }
+                        vistos.set(`${ch.storeName}::${k}`, ch);
+                    });
+                    this.outbox = [...sinClave, ...vistos.values()];
+                }
+                if (this.outbox.length > 5000) {
+                    this.outbox = this.outbox.slice(-5000);
                 }
                 localStorage.setItem(OUTBOX_KEY, JSON.stringify(this.outbox));
             } catch (_) {}

@@ -647,3 +647,57 @@ ALTER TABLE public.contabilidad_ncu_registros ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Acceso lectura/escritura Contabilidad NCU Registros" ON public.contabilidad_ncu_registros;
 CREATE POLICY "Acceso lectura/escritura Contabilidad NCU Registros"
     ON public.contabilidad_ncu_registros FOR ALL USING (true) WITH CHECK (true);
+
+
+-- ==============================================================================
+-- 20. BLINDAJE DE PERSISTENCIA (v4.37.0) - esquema de imagen de SKU + guardia anti-versión-vieja
+-- ==============================================================================
+-- 20.1 Esquema de imagen de SKU: URL/clave remota + versión + fecha de la última imagen
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS image_url TEXT DEFAULT '';
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS image_version INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE IF EXISTS public.products ADD COLUMN IF NOT EXISTS image_updated_at TIMESTAMPTZ;
+
+-- 20.2 Limpieza no destructiva de rutas locales/temporales (file://, C:\, blob:). No elimina filas.
+UPDATE public.products SET foto_url = '' WHERE foto_url ~* '^(file:|blob:|[a-z]:[\\/])';
+UPDATE public.products SET imagen_url = '' WHERE imagen_url ~* '^(file:|blob:|[a-z]:[\\/])';
+UPDATE public.products SET image_url = COALESCE(NULLIF(image_url, ''), NULLIF(imagen_url, ''), NULLIF(foto_url, ''), '')
+    WHERE COALESCE(image_url, '') = '';
+
+-- 20.3 Guardia de versión: una escritura con updated_at anterior al registro almacenado se ignora
+--      (impide que un snapshot viejo de otro nodo pise ediciones recientes).
+CREATE OR REPLACE FUNCTION public.viasa_guard_stale_update()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.updated_at IS NOT NULL AND OLD.updated_at IS NOT NULL AND NEW.updated_at < OLD.updated_at THEN
+        RETURN OLD;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DO $$
+DECLARE
+    t TEXT;
+    tablas TEXT[] := ARRAY[
+        'viasa_cloud_store', 'products', 'providers', 'crm_clients', 'provider_categories',
+        'provider_payment_methods', 'client_payment_methods', 'cashea_operaciones',
+        'contabilidad_cuentas', 'contabilidad_comprobantes', 'contabilidad_config',
+        'contabilidad_bancos_cuentas', 'contabilidad_bancos_extractos', 'contabilidad_cierres_periodo',
+        'contabilidad_inv_art177_movs', 'contabilidad_inv_art177_config', 'contabilidad_ncu_registros',
+        'fiscal_reportes_z', 'fiscal_compras_iva', 'fiscal_forma30', 'fiscal_retenciones_islr',
+        'fiscal_iae_municipal', 'fiscal_parafiscales', 'fiscal_empresa_config', 'fiscal_guias_despacho'
+    ];
+BEGIN
+    FOREACH t IN ARRAY tablas LOOP
+        IF EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = t AND column_name = 'updated_at'
+        ) THEN
+            EXECUTE format('DROP TRIGGER IF EXISTS trg_viasa_guard_stale ON public.%I', t);
+            EXECUTE format(
+                'CREATE TRIGGER trg_viasa_guard_stale BEFORE UPDATE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.viasa_guard_stale_update()',
+                t
+            );
+        END IF;
+    END LOOP;
+END $$;

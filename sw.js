@@ -11,7 +11,7 @@
  *  5. Control de Versiones -> skipWaiting + clientsClaim + NotificaciÃ³n Interactiva
  */
 
-const SW_VERSION = '4.36.0';
+const SW_VERSION = '4.37.0';
 const STATIC_CACHE = `viasa-static-v${SW_VERSION}`;
 const DYNAMIC_CACHE = `viasa-dynamic-v${SW_VERSION}`;
 const MEDIA_CACHE = `viasa-media-v${SW_VERSION}`;
@@ -56,6 +56,8 @@ const APP_SHELL_ASSETS = [
     './assets/js/contabilidad-viasa-engine.js?v=4.36.0',
     './assets/js/contabilidad-sync-bridge.js',
     './assets/js/contabilidad-sync-bridge.js?v=4.35.0',
+    './assets/js/contabilidad-metas-kpi-engine.js',
+    './assets/js/contabilidad-metas-kpi-engine.js?v=4.37.0',
     './assets/js/productos-nueva-viasa-engine.js',
     './assets/js/productos-nueva-viasa-engine.js?v=4.31.0',
     './data/viveres_nueva_viasa_seed.js',
@@ -171,24 +173,38 @@ async function networkFirstWithTimeout(request, timeoutMs = 3500) {
     } catch (err) {
         const cached = await cache.match(request);
         if (cached) return cached;
+        // 503 explícito: jamás devolver un 200 falso que la app pueda confundir con datos reales y guardar encima
         return new Response(
             JSON.stringify({ offline: true, timestamp: new Date().toISOString(), source: 'VIASA_SW_FALLBACK' }),
-            { status: 200, headers: { 'Content-Type': 'application/json' } }
+            { status: 503, headers: { 'Content-Type': 'application/json', 'X-VIASA-Offline': '1' } }
         );
     }
 }
 
-async function staleWhileRevalidateNavigation(request) {
-    const cached = await caches.match('./index.html') || await caches.match(request);
-    const networkFetch = fetch(request).then(async (netRes) => {
+// Código de la app (HTML/JS/CSS/JSON): RED PRIMERO. Así una recarga siempre ejecuta la versión vigente
+// y nunca un snapshot viejo del código (p. ej. lógica de guardado ya corregida). La caché solo es respaldo offline.
+async function networkFirstAppCode(request, { navigation = false, timeoutMs = 4000 } = {}) {
+    const cacheKey = navigation ? './index.html' : request;
+    try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        const netRes = await fetch(request, { cache: 'no-cache', signal: controller.signal });
+        clearTimeout(timer);
         if (netRes && netRes.status === 200) {
             const cache = await caches.open(STATIC_CACHE);
-            cache.put('./index.html', netRes.clone());
+            cache.put(cacheKey, netRes.clone());
         }
         return netRes;
-    }).catch(() => cached);
+    } catch (err) {
+        const cached = await caches.match(cacheKey, { ignoreVary: true }) || await caches.match(request, { ignoreVary: true });
+        if (cached) return cached;
+        if (navigation) return caches.match('./index.html');
+        return new Response('', { status: 504 });
+    }
+}
 
-    return cached || networkFetch;
+async function staleWhileRevalidateNavigation(request) {
+    return networkFirstAppCode(request, { navigation: true });
 }
 
 // 4. INTERCEPTOR DE PETICIONES (FETCH)
@@ -280,6 +296,13 @@ self.addEventListener('fetch', (event) => {
     }
 
     // E. Activos EstÃ¡ticos del Sistema (JS, CSS, PNG, ICO, JSON) -> Cache First (< 1s)
+    // E1. Código y datos de la app (JS, CSS, JSON, webmanifest) -> Network First (nunca código obsoleto)
+    if (/\.(js|mjs|css|json|webmanifest)$/i.test(url.pathname) && url.origin === self.location.origin) {
+        event.respondWith(networkFirstAppCode(request));
+        return;
+    }
+
+    // E2. Activos binarios estáticos (PNG, ICO, WASM, fuentes) -> Cache First
     event.respondWith(cacheFirstStrategy(request, STATIC_CACHE));
 });
 

@@ -13,7 +13,7 @@
     const VIASA_STORAGE_PREFIX = 'viasa_sys_';
     const DB_NAME = 'VIASA_SYSTEM_DB_v1';
     const DB_VERSION = 20;
-    const VIASA_DB_SCHEMA_VERSION = '1.5.0';
+    const VIASA_DB_SCHEMA_VERSION = '1.5.1';
 
     const STORES = [
         'categorias',
@@ -138,7 +138,8 @@
                         item.sucursalId = 'SEDE-PRINCIPAL';
                     }
                     if (!item.updatedAt) {
-                        item.updatedAt = item.fechaActualizacion || item.fecha || new Date().toISOString();
+                        // Nunca fabricar "ahora": un registro viejo sin fecha no debe ganar contra ediciones reales.
+                        item.updatedAt = item.last_modified_at || item.fechaActualizacion || item.fecha || '1970-01-01T00:00:00.000Z';
                     }
                     if (!item.syncStatus) {
                         item.syncStatus = 'synced';
@@ -190,8 +191,11 @@
                     } catch (eCol) {}
                 }
 
+                // 3. Normalizar esquema de imágenes de SKUs (imageUrl/imageVersion/imageUpdatedAt) sin borrar productos
+                try { await this.normalizarImagenesProductos(); } catch (eImg) { console.warn('[VIASA Schema] Normalización de imágenes:', eImg); }
+
                 localStorage.setItem('viasa_db_schema_version', VIASA_DB_SCHEMA_VERSION);
-                console.log(`[VIASA Schema] Migración a V1.5.0 completada exitosamente sin alterar registros previos.`);
+                console.log(`[VIASA Schema] Migración a V${VIASA_DB_SCHEMA_VERSION} completada exitosamente sin alterar registros previos.`);
                 return { yaMigrado: false, version: VIASA_DB_SCHEMA_VERSION };
             } catch (err) {
                 console.error('[VIASA Schema] Error no fatal en migración V1.5.0:', err);
@@ -427,7 +431,98 @@
         _esRutaLocalProhibida(val) {
             if (typeof val !== 'string') return false;
             const s = val.trim();
-            return /^[A-Za-z]:[\\/]/.test(s) || /^file:\/\//i.test(s) || /fakepath/i.test(s) || /\\(Temp|AppData)\\/i.test(s);
+            return /^[A-Za-z]:[\\/]/.test(s) || /^file:/i.test(s) || /^blob:/i.test(s) || /fakepath/i.test(s) || /\\(Temp|AppData)\\/i.test(s) || s === 'undefined' || s === 'null';
+        }
+
+        /** Marca de tiempo (ms) más reciente de un registro: base de la resolución por versión/updatedAt. */
+        _tsRegistro(r) {
+            if (!r || typeof r !== 'object') return 0;
+            let max = 0;
+            ['last_modified_at', 'updatedAt', 'updated_at', 'imageUpdatedAt'].forEach((k) => {
+                const t = Date.parse(r[k] || 0) || 0;
+                if (t > max) max = t;
+            });
+            return max;
+        }
+
+        _claveRegistro(storeName, r) {
+            if (!r || typeof r !== 'object') return '';
+            const raw = storeName === 'configuracion' ? r.clave : (r.id ?? r.sku ?? r.codigo ?? r.numeroFactura ?? r.numero ?? r.cedula ?? r.uid);
+            return raw !== undefined && raw !== null ? String(raw).trim() : '';
+        }
+
+        /**
+         * Esquema de imagen de SKU: imageUrl (URL/clave remota) + imageVersion + imageUpdatedAt.
+         * Descarta rutas locales/temporales (file://, C:\, blob:) sin tocar el resto del registro.
+         */
+        _normalizarImagenRegistro(rec, prev) {
+            if (!rec || typeof rec !== 'object') return rec;
+            const llaves = ['imageUrl', 'fotoUrl', 'imagen_url', 'imagen', 'foto', 'imagen_producto', 'foto_url'];
+            let canon = '';
+            for (const k of llaves) {
+                const v = rec[k];
+                if (typeof v === 'string' && v.trim() && !this._esRutaLocalProhibida(v) && !/^VIASA_System_Data/i.test(v.trim())) {
+                    canon = v.trim();
+                    break;
+                }
+            }
+            llaves.forEach((k) => {
+                if (typeof rec[k] === 'string' && (this._esRutaLocalProhibida(rec[k]) || /^VIASA_System_Data/i.test(rec[k].trim()))) {
+                    rec[k] = '';
+                }
+            });
+            if (!canon) {
+                if ('imageUrl' in rec && rec.imageUrl !== '') rec.imageUrl = '';
+                return rec;
+            }
+            rec.imageUrl = canon;
+            llaves.slice(1).forEach((k) => { if (k in rec && !rec[k]) rec[k] = canon; });
+            const prevUrl = prev && typeof prev.imageUrl === 'string' ? prev.imageUrl : (prev ? String(prev.fotoUrl || prev.imagen_url || '') : '');
+            const prevVer = Number(prev && prev.imageVersion) || 0;
+            let ver = Number(rec.imageVersion) || 0;
+            if (prev && prevUrl && prevUrl !== canon) {
+                if (ver <= prevVer) {
+                    ver = prevVer + 1;
+                    rec.imageUpdatedAt = new Date().toISOString();
+                }
+            } else {
+                ver = Math.max(ver, prevVer, 1);
+            }
+            rec.imageVersion = ver;
+            if (!rec.imageUpdatedAt) rec.imageUpdatedAt = (prev && prev.imageUpdatedAt) || rec.last_modified_at || rec.updatedAt || '1970-01-01T00:00:00.000Z';
+            return rec;
+        }
+
+        /** Limpia imágenes inválidas/temporales de todo el catálogo existente (sin borrar registros). */
+        async normalizarImagenesProductos() {
+            let cambiados = 0;
+            const firma = (r) => JSON.stringify([r.imageUrl, r.imageVersion, r.imageUpdatedAt, r.fotoUrl, r.imagen_url, r.imagen, r.foto, r.imagen_producto, r.foto_url]);
+            const col = this.getItem('col_productos', []);
+            if (!Array.isArray(col) || col.length === 0) return 0;
+            const next = col.map((r) => {
+                if (!r || typeof r !== 'object') return r;
+                const antes = firma(r);
+                const c = this._normalizarImagenRegistro({ ...r }, null);
+                if (firma(c) !== antes) { cambiados++; return c; }
+                return r;
+            });
+            if (cambiados === 0) return 0;
+            this.setItem('col_productos', next);
+            this.setItem('productos', next);
+            if (this.db && this.db.objectStoreNames.contains('productos')) {
+                await new Promise((resolve) => {
+                    try {
+                        const tx = this.db.transaction('productos', 'readwrite');
+                        const st = tx.objectStore('productos');
+                        next.forEach((r) => { if (r && r.id !== undefined) st.put(r); });
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = () => resolve();
+                        tx.onabort = () => resolve();
+                    } catch (_) { resolve(); }
+                });
+            }
+            this._sincronizarEspejoProductos(next);
+            return cambiados;
         }
 
         _prepararRegistroSync(storeName, registro, opts = {}) {
@@ -436,13 +531,16 @@
             const isRemote = Boolean(opts.fromRemoteSync || clone.__viasaFromRemote);
             if ('__viasaFromRemote' in clone) delete clone.__viasaFromRemote;
 
-            // Prohibido almacenar rutas locales volátiles de Windows (C:\..., Temp, AppData)
-            const mediaKeys = ['fotoUrl', 'imagen', 'foto', 'imageUrl', 'imagen_producto', 'foto_url'];
+            // Prohibido almacenar rutas locales volátiles (C:\..., file://, blob:, Temp, AppData)
+            const mediaKeys = ['fotoUrl', 'imagen', 'foto', 'imageUrl', 'imagen_producto', 'foto_url', 'imagen_url'];
             mediaKeys.forEach((mk) => {
                 if (this._esRutaLocalProhibida(clone[mk])) {
                     clone[mk] = '';
                 }
             });
+            if (storeName === 'productos') {
+                this._normalizarImagenRegistro(clone, opts.prev || null);
+            }
 
             if (storeName === 'casillero_respaldos_generales') return clone;
 
@@ -452,9 +550,13 @@
                 return clone;
             }
             clone.sync_status = isRemote ? 'synced' : (opts.syncStatus || 'pending');
+            // Registro remoto sin fecha: conservar su propia versión (updatedAt) o época; nunca "ahora"
+            const tsPropio = isRemote ? this._tsRegistro(clone) : 0;
             clone.last_modified_at = isRemote && clone.last_modified_at
                 ? clone.last_modified_at
-                : (opts.preserveTimestamp && clone.last_modified_at ? clone.last_modified_at : nowIso);
+                : (isRemote
+                    ? new Date(tsPropio).toISOString()
+                    : (opts.preserveTimestamp && clone.last_modified_at ? clone.last_modified_at : nowIso));
             clone.device_id = isRemote && clone.device_id
                 ? clone.device_id
                 : (opts.preserveDevice && clone.device_id ? clone.device_id : this.getDeviceId());
@@ -522,7 +624,13 @@
          */
         async guardarRegistro(storeName, registro, opts = {}) {
             await this.initPromise;
-            registro = this._prepararRegistroSync(storeName, registro, opts);
+            let prevReg = null;
+            if (storeName === 'productos' && registro && typeof registro === 'object') {
+                const kPrev = this._claveRegistro(storeName, registro);
+                const colPrev = this.getItem(`col_${storeName}`, []);
+                if (kPrev && Array.isArray(colPrev)) prevReg = colPrev.find((x) => this._claveRegistro(storeName, x) === kPrev) || null;
+            }
+            registro = this._prepararRegistroSync(storeName, registro, { ...opts, prev: prevReg });
             
             // 1. Guardar en IndexedDB
             if (this.db && this.db.objectStoreNames.contains(storeName)) {
@@ -625,16 +733,24 @@
             await this.initPromise;
 
             if (this.db && this.db.objectStoreNames.contains(storeName)) {
-                try {
-                    const tx = this.db.transaction(storeName, 'readwrite');
-                    tx.objectStore(storeName).delete(id);
-                } catch (e) {}
+                await new Promise((resolve) => {
+                    try {
+                        const tx = this.db.transaction(storeName, 'readwrite');
+                        tx.objectStore(storeName).delete(id);
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = () => resolve();
+                        tx.onabort = () => resolve();
+                    } catch (e) { resolve(); }
+                });
             }
 
+            // Quitar de TODOS los espejos (col_X y X) para que el registro no reaparezca tras recargar
             const idField = storeName === 'configuracion' ? 'clave' : 'id';
             let coleccion = this.getItem(`col_${storeName}`, []);
-            coleccion = coleccion.filter(item => item[idField] !== id);
+            coleccion = (Array.isArray(coleccion) ? coleccion : []).filter(item => !item || item[idField] !== id);
             this.setItem(`col_${storeName}`, coleccion);
+            this.setItem(storeName, coleccion);
+            if (storeName === 'productos') this._sincronizarEspejoProductos(coleccion);
             return true;
         }
 
@@ -642,8 +758,25 @@
          * Guardar colección completa en IndexedDB y LocalStorage
          */
         async guardarColeccion(storeName, coleccion, opts = {}) {
+            // Guardia anti-snapshot viejo: un registro entrante con marca de tiempo anterior a la ya
+            // almacenada NO pisa la edición más reciente (salvo restauración autoritativa o sync remoto).
+            const prevMap = new Map();
+            const prevList = this.getItem(`col_${storeName}`, []);
+            if (Array.isArray(prevList)) {
+                prevList.forEach((r) => { const k = this._claveRegistro(storeName, r); if (k) prevMap.set(k, r); });
+            }
+            const protegerRecientes = !opts.authoritative && !opts.fromRemoteSync && storeName !== 'casillero_respaldos_generales';
             const colOpts = { ...opts, isCollectionSave: true };
-            const items = (Array.isArray(coleccion) ? coleccion : []).map(it => this._prepararRegistroSync(storeName, it, colOpts));
+            const items = (Array.isArray(coleccion) ? coleccion : []).map((it) => {
+                const k = this._claveRegistro(storeName, it);
+                const prev = k ? prevMap.get(k) : null;
+                if (protegerRecientes && prev && it && typeof it === 'object' && !it.__viasaFromRemote) {
+                    const tIn = this._tsRegistro(it);
+                    const tPrev = this._tsRegistro(prev);
+                    if (tIn > 0 && tPrev > tIn) return prev;
+                }
+                return this._prepararRegistroSync(storeName, it, { ...colOpts, prev });
+            });
 
             // 1. Sincronizar inmediatamente en LocalStorage Sandbox (Respaldo Síncrono)
             this.setItem(`col_${storeName}`, items);
@@ -890,7 +1023,7 @@
                     if (storeName === 'ventas') ventasRestauradas = items.length;
                     if (storeName === 'clientes') clientesRestaurados = items.length;
                     if (storeName === 'materia_prima') inventarioRestaurado = items.length;
-                    await this.guardarColeccion(storeName, items);
+                    await this.guardarColeccion(storeName, items, { authoritative: true });
                 }
             }
 
@@ -909,7 +1042,8 @@
                     actualizado: new Date().toISOString(),
                     productos: prodsRestaurar
                 }));
-                await this.guardarColeccion('productos', prodsRestaurar);
+                await this.guardarColeccion('productos', prodsRestaurar, { authoritative: true });
+                try { await this.normalizarImagenesProductos(); } catch (_) {}
             }
 
             // Restauración integral de Medios e Imágenes en IndexedDB
