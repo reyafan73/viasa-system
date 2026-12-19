@@ -1,32 +1,32 @@
-/**
+﻿/**
  * ==============================================================================
- * VIASA SYSTEM - MEDIA STORAGE SERVICE (ARQUITECTURA HÍBRIDA DE ALMACENAMIENTO)
- * Panadería y Pastelería Nueva Viasa, C.A. (RIF: J-31163165-8)
+ * VIASA SYSTEM - MEDIA STORAGE SERVICE (ARQUITECTURA HÃBRIDA DE ALMACENAMIENTO)
+ * PanaderÃ­a y PastelerÃ­a Nueva Viasa, C.A. (RIF: J-31163165-8)
  * ==============================================================================
- * Resuelve de forma definitiva y permanente el límite de 5MB de LocalStorage
+ * Resuelve de forma definitiva y permanente el lÃ­mite de 5MB de LocalStorage
  * implementando una arquitectura de 4 capas:
  *
  * 1. IndexedDB Ilimitado (Database: VIASA_MEDIA_DB_v1, Store: media_files)
- *    Almacena gigabytes de imágenes, fotos y códigos en disco local sin restricciones.
+ *    Almacena gigabytes de imÃ¡genes, fotos y cÃ³digos en disco local sin restricciones.
  *
- * 2. Carpetas Físicas en la Laptop (/VIASA_System_Data/...)
- *    Sincronización directa vía File System Access API o exportación a disco:
+ * 2. Carpetas FÃ­sicas en la Laptop (/VIASA_System_Data/...)
+ *    SincronizaciÃ³n directa vÃ­a File System Access API o exportaciÃ³n a disco:
  *    - /VIASA_System_Data/imagenes_productos/
  *    - /VIASA_System_Data/imagenes_servicios/
  *    - /VIASA_System_Data/imagenes_personal_laboral/
  *    - /VIASA_System_Data/codigos_barras_y_qr/
  *
  * 3. Servidor Online / Cloud Storage
- *    Sincronización con Supabase Storage o API Cloud en segundo plano.
+ *    SincronizaciÃ³n con Supabase Storage o API Cloud en segundo plano.
  *
- * 4. Optimización Canvas Inteligente
- *    Redimensionamiento a máx 1200px para fotografías y preservación 100%
- *    crisp-edges en PNG para Códigos de Barras y Códigos QR.
+ * 4. OptimizaciÃ³n Canvas Inteligente
+ *    Redimensionamiento a mÃ¡x 1200px para fotografÃ­as y preservaciÃ³n 100%
+ *    crisp-edges en PNG para CÃ³digos de Barras y CÃ³digos QR.
  *
- * 5. Nomenclatura Automática Estandarizada
+ * 5. Nomenclatura AutomÃ¡tica Estandarizada
  *    - Productos: [SKU]_[Nombre_Producto_Limpio].[ext]
- *    - Códigos de Barras: BARCODE_[SKU]_[Numero_Codigo]_[Nombre_Producto].png
- *    - Códigos QR: QR_[SKU]_[Nombre_Producto].png
+ *    - CÃ³digos de Barras: BARCODE_[SKU]_[Numero_Codigo]_[Nombre_Producto].png
+ *    - CÃ³digos QR: QR_[SKU]_[Nombre_Producto].png
  *    - Personal: PERSONAL_[Cedula_o_ID]_[Nombre_Apellido]_[Cargo].jpg
  *    - Servicios: SERVICIO_[Codigo]_[Nombre_Servicio].jpg
  */
@@ -69,13 +69,13 @@
             try {
                 this.db = await this._openIndexedDB();
                 this.isReady = true;
-                // Cargar todas las imágenes a caché en memoria como Blob URLs para acceso síncrono instantáneo
+                // Cargar todas las imÃ¡genes a cachÃ© en memoria como Blob URLs para acceso sÃ­ncrono instantÃ¡neo
                 await this._precargarCache();
                 // Migrar Base64 antiguos de LocalStorage para liberar espacio inmediatamente
                 this.migrarBase64Existentes().catch(err => {
-                    console.warn('[ViasaMediaStorage] Advertencia en migración inicial:', err);
+                    console.warn('[ViasaMediaStorage] Advertencia en migraciÃ³n inicial:', err);
                 });
-                console.log('[ViasaMediaStorage] Servicio de Almacenamiento Híbrido inicializado con éxito.');
+                console.log('[ViasaMediaStorage] Servicio de Almacenamiento HÃ­brido inicializado con Ã©xito.');
             } catch (err) {
                 console.error('[ViasaMediaStorage] Error inicializando IndexedDB de medios:', err);
                 this.isReady = true;
@@ -118,7 +118,7 @@
                     };
                     req.onblocked = () => {
                         clearTimeout(safetyTimer);
-                        console.warn('[ViasaMediaStorage] Base de datos IndexedDB bloqueada por otra pestaña.');
+                        console.warn('[ViasaMediaStorage] Base de datos IndexedDB bloqueada por otra pestaÃ±a.');
                         resolve(null);
                     };
                 } catch (e) {
@@ -129,7 +129,7 @@
         }
 
         /**
-         * Precarga Blob URLs en memoria para que resolveUrl sea síncrono e instantáneo
+         * Precarga Blob URLs en memoria para que resolveUrl sea sÃ­ncrono e instantÃ¡neo
          */
         async _precargarCache() {
             if (!this.db) return;
@@ -155,14 +155,14 @@
                         }
                     }
                 });
-                console.log(`[ViasaMediaStorage] ${this._urlCache.size} medios precargados en caché en memoria.`);
+                console.log(`[ViasaMediaStorage] ${this._urlCache.size} medios precargados en cachÃ© en memoria.`);
             } catch (err) {
-                console.warn('[ViasaMediaStorage] Error precargando caché de medios:', err);
+                console.warn('[ViasaMediaStorage] Error precargando cachÃ© de medios:', err);
             }
         }
 
         /**
-         * Registra un recurso en caché bajo su URI y variantes de extensión para resolución tolerante
+         * Registra un recurso en cachÃ© bajo su URI y variantes de extensiÃ³n para resoluciÃ³n tolerante
          */
         cacheUrl(uri, resolvedUrl) {
             if (!uri || !resolvedUrl) return;
@@ -183,7 +183,7 @@
         }
 
         // =====================================================================
-        // 1. SANITIZACIÓN Y NOMENCLATURA INTELIGENTE
+        // 1. SANITIZACIÃ“N Y NOMENCLATURA INTELIGENTE
         // =====================================================================
 
         limpiarCadena(str) {
@@ -191,13 +191,13 @@
             return String(str)
                 .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // Quitar acentos
                 .replace(/[^a-zA-Z0-9_\-\.]/g, '_') // Caracteres no permitidos a guion bajo
-                .replace(/_+/g, '_') // Evitar múltiples guiones bajos continuos
+                .replace(/_+/g, '_') // Evitar mÃºltiples guiones bajos continuos
                 .replace(/^_|_$/g, '') // Recortar guiones de bordes
                 .slice(0, 90);
         }
 
         /**
-         * Genera el nombre de archivo estandarizado según la especificación exacta
+         * Genera el nombre de archivo estandarizado segÃºn la especificaciÃ³n exacta
          */
         generarNombreArchivo({ categoria, sku, nombre, codigo, cedula, cargo, extension = 'webp', esBarcode = false, esQR = false }) {
             const ext = extension.replace(/^\./, '').toLowerCase() || 'webp';
@@ -240,12 +240,12 @@
         }
 
         // =====================================================================
-        // 2. OPTIMIZACIÓN EN CANVAS SIN PÉRDIDA VISUAL
+        // 2. OPTIMIZACIÃ“N EN CANVAS SIN PÃ‰RDIDA VISUAL
         // =====================================================================
 
         /**
-         * Optimiza y redimensiona imágenes en Canvas en segundo plano
-         * Por defecto WebP al 75% y max 500px para fotos de productos; PNG nítido para códigos
+         * Optimiza y redimensiona imÃ¡genes en Canvas en segundo plano
+         * Por defecto WebP al 75% y max 500px para fotos de productos; PNG nÃ­tido para cÃ³digos
          */
         async optimizarImagen(input, { esCodigo = false, tipo = 'products', maxDim, maxW, maxH, calidad = 0.75, maxBytes = 50000 } = {}) {
             let dataUrl = '';
@@ -254,13 +254,13 @@
             }
             if (typeof input === 'string') {
                 if (/^[A-Za-z]:[\\/]/.test(input) || /^file:\/\//i.test(input) || /\\(Temp|AppData)\\/i.test(input)) {
-                    throw new Error('Ruta local de Windows prohibida para imágenes.');
+                    throw new Error('Ruta local de Windows prohibida para imÃ¡genes.');
                 }
                 dataUrl = input;
             } else if (input && (input instanceof Blob || input instanceof File || typeof input.slice === 'function')) {
                 dataUrl = await this.fileToDataUrl(input);
             } else {
-                throw new Error('Entrada de imagen no válida para optimizar.');
+                throw new Error('Entrada de imagen no vÃ¡lida para optimizar.');
             }
 
             if (dataUrl.startsWith('data:image/svg+xml')) {
@@ -354,11 +354,11 @@
         }
 
         // =====================================================================
-        // 3. PERSISTENCIA EN INDEXEDDB + CACHÉ
+        // 3. PERSISTENCIA EN INDEXEDDB + CACHÃ‰
         // =====================================================================
 
         /**
-         * Guarda una imagen en el almacenamiento híbrido y retorna su URI ligero
+         * Guarda una imagen en el almacenamiento hÃ­brido y retorna su URI ligero
          */
         _mapearCategoriaServidor(categoria) {
             const c = String(categoria || '').toLowerCase();
@@ -490,8 +490,8 @@
         }
 
         /**
-         * Método unificado de subida al servidor cloud (/api/v1/media/upload):
-         * Comprime a WebP < 50KB (800x800 productos / 400x400 personal), guarda caché híbrida
+         * MÃ©todo unificado de subida al servidor cloud (/api/v1/media/upload):
+         * Comprime a WebP < 50KB (800x800 productos / 400x400 personal), guarda cachÃ© hÃ­brida
          * en IndexedDB + Cache API y devuelve la URL persistente del servidor.
          */
         async subirImagenServidor({
@@ -547,7 +547,7 @@
                 bytes: saved.tamanoBytes,
                 tamanoKB: saved.tamanoKB,
                 syncedServer: saved.syncedServer,
-                storageLabel: 'Imagen en Servidor Cloud • PANADERÍA NUEVA VIASA, C.A.'
+                storageLabel: 'Imagen en Servidor Cloud â€¢ PANADERÃA NUEVA VIASA, C.A.'
             };
         }
 
@@ -569,7 +569,7 @@
             await this.initPromise;
             if (!input) return null;
             if (typeof input === 'string' && this._esRutaLocalProhibida(input)) {
-                throw new Error('Ruta local de Windows prohibida; seleccione archivo válido.');
+                throw new Error('Ruta local de Windows prohibida; seleccione archivo vÃ¡lido.');
             }
 
             const folder = this._mapearCategoriaServidor(categoria);
@@ -587,7 +587,7 @@
                     maxBytes: maxBytesTarget
                 });
             } catch (errOpt) {
-                console.warn('[ViasaMediaStorage] Optimización canvas falló, usando entrada directa:', errOpt);
+                console.warn('[ViasaMediaStorage] OptimizaciÃ³n canvas fallÃ³, usando entrada directa:', errOpt);
                 const rawDataUrl = typeof input === 'string' ? input : await this.fileToDataUrl(input && input.files ? input.files[0] : input);
                 opt = {
                     blob: this.dataUrlToBlob(rawDataUrl),
@@ -617,10 +617,10 @@
                 esQR
             });
 
-            // 3. URI canónico + URL persistente servidor
+            // 3. URI canÃ³nico + URL persistente servidor
             const uri = `viasa-media://${categoria}/${nombreArchivo}`;
 
-            // 4. Registrar en caché offline en memoria + Cache API
+            // 4. Registrar en cachÃ© offline en memoria + Cache API
             let blobUrl = '';
             try {
                 blobUrl = URL.createObjectURL(opt.blob);
@@ -660,7 +660,7 @@
             await this._guardarEnIndexedDB({ ...record, uri: serverUrl });
             await this._guardarEnCacheApi(serverUrl, opt.blob);
 
-            // 6. Subir al endpoint central /api/v1/media/upload + Bucket Supabase si está conectado
+            // 6. Subir al endpoint central /api/v1/media/upload + Bucket Supabase si estÃ¡ conectado
             let syncedServer = false;
             let fullUrl = serverUrl;
             let cloudUrl = null;
@@ -797,11 +797,11 @@
             if (!str.startsWith('viasa-media://')) {
                 return str; // Ya es data:, http://, https://, blob: o ruta relativa
             }
-            // 1. Buscar en memoria caché por coincidencia directa
+            // 1. Buscar en memoria cachÃ© por coincidencia directa
             let cached = this._urlCache.get(str);
             if (cached) return cached;
 
-            // 1b. Buscar por stem sin extensión (.webp vs .png vs .jpg)
+            // 1b. Buscar por stem sin extensiÃ³n (.webp vs .png vs .jpg)
             const stem = str.replace(/\.[a-zA-Z0-9]+$/, '');
             cached = this._urlCache.get(stem);
             if (cached) {
@@ -809,7 +809,7 @@
                 return cached;
             }
 
-            // 1c. Búsqueda flexible en caché por coincidencia de nombre de archivo
+            // 1c. BÃºsqueda flexible en cachÃ© por coincidencia de nombre de archivo
             const clean = str.replace('viasa-media://', '');
             const baseStem = clean.split('/').pop().replace(/\.[a-zA-Z0-9]+$/, '');
             if (baseStem) {
@@ -832,7 +832,7 @@
             const filePart = segs.slice(1).join('_') || `${baseStem || 'media'}.webp`;
             const serverPath = `/media/${folder}/${folder === 'codes' ? filePart : filePart.replace(/\.(png|jpe?g)$/i, '.webp')}`;
 
-            // Disparar carga asíncrona para actualizar caché desde IndexedDB
+            // Disparar carga asÃ­ncrona para actualizar cachÃ© desde IndexedDB
             this._hidratarUri(str).catch(() => {});
             return serverPath;
         }
@@ -874,7 +874,7 @@
         async _hidratarUri(uri) {
             let item = await this.obtenerMedia(uri);
             if (!item) {
-                // Búsqueda tolerante en IndexedDB por coincidencia de stem si difiere la extensión
+                // BÃºsqueda tolerante en IndexedDB por coincidencia de stem si difiere la extensiÃ³n
                 const clean = uri.replace('viasa-media://', '');
                 const stem = clean.replace(/\.[a-zA-Z0-9]+$/, '');
                 const baseStem = stem.split('/').pop();
@@ -912,11 +912,11 @@
         }
 
         // =====================================================================
-        // 4. LIMPIEZA DE LOCALSTORAGE Y PREVENCIÓN DE QuotaExceededError
+        // 4. LIMPIEZA DE LOCALSTORAGE Y PREVENCIÃ“N DE QuotaExceededError
         // =====================================================================
 
         /**
-         * Prepara el catálogo de productos para LocalStorage:
+         * Prepara el catÃ¡logo de productos para LocalStorage:
          * Extrae cadenas Base64 o Blob URLs grandes, las guarda en IndexedDB y deja solo 'viasa-media://...'
          * Garantiza que el JSON guardado en LocalStorage mida apenas ~20KB.
          */
@@ -927,7 +927,7 @@
             for (const prod of productos) {
                 const clon = Object.assign({}, prod);
 
-                // 1. Fotografía de producto
+                // 1. FotografÃ­a de producto
                 if (clon.fotoUrl && (clon.fotoUrl.startsWith('data:image/') || clon.fotoUrl.startsWith('blob:'))) {
                     try {
                         const guardado = await this.guardarMedia({
@@ -943,7 +943,7 @@
                     }
                 }
 
-                // 2. Código de barras personalizado
+                // 2. CÃ³digo de barras personalizado
                 if (clon.customBarcodeImage && (clon.customBarcodeImage.startsWith('data:image/') || clon.customBarcodeImage.startsWith('blob:'))) {
                     try {
                         const guardado = await this.guardarMedia({
@@ -962,7 +962,7 @@
                     }
                 }
 
-                // 3. Código QR personalizado
+                // 3. CÃ³digo QR personalizado
                 if (clon.customQrImage && (clon.customQrImage.startsWith('data:image/') || clon.customQrImage.startsWith('blob:'))) {
                     try {
                         const guardado = await this.guardarMedia({
@@ -987,7 +987,7 @@
         }
 
         /**
-         * Hidrata los productos cargados desde LocalStorage asignándoles sus Blob URLs
+         * Hidrata los productos cargados desde LocalStorage asignÃ¡ndoles sus Blob URLs
          */
         hidratarProductos(productos) {
             if (!Array.isArray(productos)) return [];
@@ -996,7 +996,13 @@
                 if (hydrated.fotoUrl) hydrated.fotoUrl = this.resolveUrl(hydrated.fotoUrl);
                 if (hydrated.customBarcodeImage) hydrated.customBarcodeImage = this.resolveUrl(hydrated.customBarcodeImage);
                 if (hydrated.customQrImage) hydrated.customQrImage = this.resolveUrl(hydrated.customQrImage);
-                return hydrated;
+                /* VIASA_MEDIA_FALLBACK_PATCH_V1 */
+            if (!hydrated.fotoUrl && !hydrated.imageUrl && hydrated.sku) {
+                const cleanSku = String(hydrated.sku).trim();
+                hydrated.fotoUrl = '/media/products/' + cleanSku + '.webp';
+                hydrated.imageUrl = hydrated.fotoUrl;
+            }
+            return hydrated;
             });
         }
 
@@ -1035,7 +1041,7 @@
         }
 
         /**
-         * Purga de emergencia en caso de que alguna clave huérfana sature LocalStorage
+         * Purga de emergencia en caso de que alguna clave huÃ©rfana sature LocalStorage
          */
         purgarBase64AntiguosDeLocalStorage() {
             if (typeof localStorage === 'undefined') return;
@@ -1070,26 +1076,26 @@
         }
 
         // =====================================================================
-        // 5. SINCRONIZACIÓN CON CARPETAS FÍSICAS EN LAPTOP (File System Access)
+        // 5. SINCRONIZACIÃ“N CON CARPETAS FÃSICAS EN LAPTOP (File System Access)
         // =====================================================================
 
         /**
-         * Permite al usuario seleccionar la carpeta raíz /VIASA_System_Data/ en su laptop
-         * y vuelca automáticamente todos los medios a las 4 subcarpetas físicas.
+         * Permite al usuario seleccionar la carpeta raÃ­z /VIASA_System_Data/ en su laptop
+         * y vuelca automÃ¡ticamente todos los medios a las 4 subcarpetas fÃ­sicas.
          */
         async sincronizarConCarpetaLocal(promptSelector = true) {
             await this.initPromise;
             const todos = await this.obtenerTodosLosMedios();
 
             if (!todos || todos.length === 0) {
-                this.toast('ℹ️ No hay imágenes almacenadas actualmente para sincronizar.', 'info');
+                this.toast('â„¹ï¸ No hay imÃ¡genes almacenadas actualmente para sincronizar.', 'info');
                 return { success: true, total: 0 };
             }
 
             // Si el navegador soporta File System Access API
             if (window.showDirectoryPicker && promptSelector) {
                 try {
-                    this.toast('📂 Seleccione la carpeta /VIASA_System_Data/ o el directorio del proyecto en su laptop...', 'info');
+                    this.toast('ðŸ“‚ Seleccione la carpeta /VIASA_System_Data/ o el directorio del proyecto en su laptop...', 'info');
                     const rootHandle = await window.showDirectoryPicker({
                         id: 'viasa-media-directory',
                         mode: 'readwrite',
@@ -1098,7 +1104,7 @@
 
                     this.directoryHandle = rootHandle;
 
-                    // Crear o acceder a las 4 subcarpetas físicas
+                    // Crear o acceder a las 4 subcarpetas fÃ­sicas
                     const dirHandles = {
                         [CATEGORIAS_VALIDAS.PRODUCTOS]: await rootHandle.getDirectoryHandle(CATEGORIAS_VALIDAS.PRODUCTOS, { create: true }),
                         [CATEGORIAS_VALIDAS.SERVICIOS]: await rootHandle.getDirectoryHandle(CATEGORIAS_VALIDAS.SERVICIOS, { create: true }),
@@ -1123,11 +1129,11 @@
                     }
 
                     if (window.ViasaAudio) window.ViasaAudio.playSuccess();
-                    this.toast(`✅ ¡Éxito! ${sincronizados} imágenes sincronizadas en las 4 carpetas locales de la laptop.`, 'success');
+                    this.toast(`âœ… Â¡Ã‰xito! ${sincronizados} imÃ¡genes sincronizadas en las 4 carpetas locales de la laptop.`, 'success');
                     return { success: true, total: sincronizados };
                 } catch (userErr) {
                     if (userErr.name === 'AbortError') {
-                        console.log('[ViasaMediaStorage] Usuario canceló selección de carpeta.');
+                        console.log('[ViasaMediaStorage] Usuario cancelÃ³ selecciÃ³n de carpeta.');
                         return { success: false, reason: 'Cancelado por el usuario' };
                     }
                     console.warn('[ViasaMediaStorage] Error en File System Access API:', userErr);
@@ -1154,7 +1160,7 @@
                 } catch (e) {}
             }
 
-            // 2. Subida en segundo plano a Supabase Storage si está configurado
+            // 2. Subida en segundo plano a Supabase Storage si estÃ¡ configurado
             const cloudClient = window.ViasaCloud || window.ViasaCloudSync || window.ViasaSupabase;
             if (cloudClient && (cloudClient.isConnected || typeof cloudClient.sincronizarTodoHaciaNube === 'function') && navigator.onLine) {
                 try {
@@ -1191,26 +1197,26 @@
                     return { success: true, publicUrl };
                 }
             } catch (e) {
-                console.warn('[ViasaMediaStorage] Falló subida cloud a Supabase:', e);
+                console.warn('[ViasaMediaStorage] FallÃ³ subida cloud a Supabase:', e);
             }
             return null;
         }
 
         // =====================================================================
-        // 6. EXPORTACIÓN EN PAQUETE ZIP (AUTÓNOMO SIN DEPENDENCIAS EXTERNAS)
+        // 6. EXPORTACIÃ“N EN PAQUETE ZIP (AUTÃ“NOMO SIN DEPENDENCIAS EXTERNAS)
         // =====================================================================
 
         /**
-         * Generador ZIP estándar en JavaScript puro (Uint8Array) compatible con Windows y Linux
+         * Generador ZIP estÃ¡ndar en JavaScript puro (Uint8Array) compatible con Windows y Linux
          */
         async exportarZipDeMedios() {
             const todos = await this.obtenerTodosLosMedios();
             if (!todos || todos.length === 0) {
-                this.toast('ℹ️ No hay imágenes en la base de datos para exportar.', 'info');
+                this.toast('â„¹ï¸ No hay imÃ¡genes en la base de datos para exportar.', 'info');
                 return { success: false };
             }
 
-            this.toast(`📦 Comprimiendo ${todos.length} archivos clasificados en sus 4 carpetas...`, 'info');
+            this.toast(`ðŸ“¦ Comprimiendo ${todos.length} archivos clasificados en sus 4 carpetas...`, 'info');
 
             try {
                 const archivosParaZip = [];
@@ -1238,17 +1244,17 @@
                 setTimeout(() => URL.revokeObjectURL(a.href), 15000);
 
                 if (window.ViasaAudio) window.ViasaAudio.playSuccess();
-                this.toast(`✅ Descargado: ${nombreZip} con las 4 carpetas de imágenes.`, 'success');
+                this.toast(`âœ… Descargado: ${nombreZip} con las 4 carpetas de imÃ¡genes.`, 'success');
                 return { success: true, total: archivosParaZip.length };
             } catch (err) {
                 console.error('[ViasaMediaStorage] Error generando paquete ZIP:', err);
-                this.toast('⚠️ Error generando el paquete de imágenes.', 'error');
+                this.toast('âš ï¸ Error generando el paquete de imÃ¡genes.', 'error');
                 return { success: false, error: err };
             }
         }
 
         /**
-         * Constructor ZIP estándar PKZIP (Stored/Deflate básico) en memoria
+         * Constructor ZIP estÃ¡ndar PKZIP (Stored/Deflate bÃ¡sico) en memoria
          */
         _construirZip(archivos) {
             const records = [];
@@ -1281,9 +1287,9 @@
                 const localHeader = new Uint8Array(30 + nombreBytes.length);
                 const v = new DataView(localHeader.buffer);
                 v.setUint32(0, 0x04034B50, true); // Firma
-                v.setUint16(4, 20, true); // Versión necesaria
+                v.setUint16(4, 20, true); // VersiÃ³n necesaria
                 v.setUint16(6, 0x0800, true); // UTF-8 flag
-                v.setUint16(8, 0, true); // Sin compresión (stored para máxima velocidad)
+                v.setUint16(8, 0, true); // Sin compresiÃ³n (stored para mÃ¡xima velocidad)
                 v.setUint16(10, dosTime, true);
                 v.setUint16(12, dosDate, true);
                 v.setUint32(14, crc, true);
@@ -1440,7 +1446,7 @@
             return '';
         },
 
-        // 2. Optimizador de Código de Barras: PNG nítido, max 600x120
+        // 2. Optimizador de CÃ³digo de Barras: PNG nÃ­tido, max 600x120
         procesarBarcode(fileOrUrl, maxW = 600, maxH = 120) {
             return new Promise((resolve) => {
                 if (!fileOrUrl) return resolve('');
@@ -1488,7 +1494,7 @@
             });
         },
 
-        // 3. Optimizador de Código QR: PNG nítido, max 256x256
+        // 3. Optimizador de CÃ³digo QR: PNG nÃ­tido, max 256x256
         procesarQR(fileOrUrl, maxDim = 256) {
             return new Promise((resolve) => {
                 if (!fileOrUrl) return resolve('');
@@ -1610,7 +1616,7 @@
             for (const p of productos) {
                 if (!p) continue;
 
-                // 1. Fotografía del producto
+                // 1. FotografÃ­a del producto
                 const fotoRaw = p.fotoUrl || p.imagen || p.foto || p.imageUrl || p.imagen_producto || p.foto_url;
                 let fotoRes = '';
                 if (fotoRaw) {
@@ -1636,7 +1642,7 @@
                     if (p.id) ViasaImageResolver.register(p.id, fotoRes);
                 }
 
-                // 2. Imagen de Código de Barras
+                // 2. Imagen de CÃ³digo de Barras
                 const bcRaw = p.customBarcodeImage || p.barcodeImage || p.imagen_codigo_barras || p.customBarcodeImg || p.codigo_barras_img || p.barcode_img;
                 let bcRes = null;
                 if (bcRaw && p.usar_imagen_barras_propia !== false) {
@@ -1676,7 +1682,7 @@
                     p.usar_imagen_barras_propia = false;
                 }
 
-                // 3. Imagen de Código QR
+                // 3. Imagen de CÃ³digo QR
                 const qrRaw = p.customQrImage || p.qrImage || p.imagen_qr || p.customQrImg || p.qr_img;
                 let qrRes = null;
                 if (qrRaw && p.usar_imagen_qr_propia !== false) {
@@ -1719,3 +1725,4 @@
     }
 
 })(window);
+
