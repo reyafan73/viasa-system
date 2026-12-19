@@ -1,8 +1,8 @@
-/**
+﻿/**
  * ==============================================================================
- * VIASA SYSTEM - MOTOR DE SEGURIDAD, AUTENTICACIÓN Y CONTROL RBAC 5 NIVELES
- * Panadería y Pastelería Nueva Viasa, C.A. (RIF: J-31163165-8)
- * Ciudad Bolívar, Estado Bolívar, Venezuela
+ * VIASA SYSTEM - MOTOR DE SEGURIDAD, AUTENTICACIÃ“N Y CONTROL RBAC 5 NIVELES
+ * PanaderÃ­a y PastelerÃ­a Nueva Viasa, C.A. (RIF: J-31163165-8)
+ * Ciudad BolÃ­var, Estado BolÃ­var, Venezuela
  * ==============================================================================
  */
 
@@ -10,8 +10,8 @@
     'use strict';
 
     /**
-     * Algoritmo Criptográfico SHA-256 Puro (Self-Contained y Determinístico)
-     * Proporciona soporte universal síncrono e inmutable sin depender de HTTPS.
+     * Algoritmo CriptogrÃ¡fico SHA-256 Puro (Self-Contained y DeterminÃ­stico)
+     * Proporciona soporte universal sÃ­ncrono e inmutable sin depender de HTTPS.
      */
     function sha256Pure(ascii) {
         function rightRotate(value, amount) {
@@ -97,12 +97,12 @@
         }
 
         /**
-         * Inicializa la sesión guardada y el monitor de inactividad
+         * Inicializa la sesiÃ³n guardada y el monitor de inactividad
          */
         init() {
             if (this.initialized && this.currentUser) return this.currentUser;
 
-            // Recuperar configuración de timeout
+            // Recuperar configuraciÃ³n de timeout
             const savedTimeout = window.ViasaStorage ? window.ViasaStorage.getItem(this.timeoutKey, 10) : 10;
             this.inactivityMinutes = parseInt(savedTimeout, 10) || 10;
 
@@ -127,7 +127,7 @@
 
             this.currentUser = savedSession;
             this.isAuthenticated = true;
-            console.log(`[VIASA Auth] Sesión activa: ${this.currentUser.nombreCompleto} (${this.currentUser.rol})`);
+            console.log(`[VIASA Auth] SesiÃ³n activa: ${this.currentUser.nombreCompleto} (${this.currentUser.rol})`);
 
             this.iniciarMonitorInactividad();
             this.initialized = true;
@@ -135,7 +135,7 @@
         }
 
         /**
-         * Genera un Salt criptográfico determinístico y seguro para el usuario
+         * Genera un Salt criptogrÃ¡fico determinÃ­stico y seguro para el usuario
          */
         generarSalt(user) {
             const uid = user.id || 'USR_' + Math.random().toString(36).substring(2, 8);
@@ -144,7 +144,7 @@
         }
 
         /**
-         * Calcula el hash SHA-256 de una contraseña + salt
+         * Calcula el hash SHA-256 de una contraseÃ±a + salt
          */
         hashearPassword(password, salt) {
             const str = `${String(password).trim()}::${String(salt).trim()}`;
@@ -160,7 +160,7 @@
                 const usuarios = window.ViasaStorage.getItem('usuarios', catalogoDefecto);
                 let modificado = false;
 
-                // Asegurar que la cuenta de Gerente Administrativa (USR-007) esté presente si fue agregada al catálogo base
+                // Asegurar que la cuenta de Gerente Administrativa (USR-007) estÃ© presente si fue agregada al catÃ¡logo base
                 catalogoDefecto.forEach(defUser => {
                     const existe = usuarios.some(u => u.id === defUser.id || (u.username || '').toLowerCase() === (defUser.username || '').toLowerCase());
                     if (!existe) {
@@ -210,7 +210,7 @@
                 return inputHash === user.passwordHash;
             }
 
-            // Si aún conserva pin en plano (migración inmediata)
+            // Si aÃºn conserva pin en plano (migraciÃ³n inmediata)
             if (user.pin && String(user.pin).trim() === input) {
                 user.salt = this.generarSalt(user);
                 user.passwordHash = this.hashearPassword(input, user.salt);
@@ -223,7 +223,7 @@
         }
 
         /**
-         * Inicio de sesión con usuario y contraseña/PIN
+         * Inicio de sesiÃ³n con usuario y contraseÃ±a/PIN
          */
         login(username, password) {
             const usuarios = this.obtenerUsuarios();
@@ -245,7 +245,7 @@
             const passwordValido = this.verificarPassword(user, password);
             if (!passwordValido) {
                 if (window.ViasaAudio) window.ViasaAudio.playAlert();
-                this.registrarEventoSeguridad('LOGIN_FALLIDO', `Contraseña o PIN incorrecto para "${user.username}"`, user.username);
+                this.registrarEventoSeguridad('LOGIN_FALLIDO', `ContraseÃ±a o PIN incorrecto para "${user.username}"`, user.username);
                 return { success: false, message: 'Clave o PIN de acceso incorrecto. Verifique sus credenciales.' };
             }
 
@@ -270,14 +270,14 @@
             this.isLocked = false;
             this.reiniciarTemporizadorInactividad();
 
-            this.registrarEventoSeguridad('LOGIN_EXITOSO', `Inicio de sesión exitoso desde estación principal (${this.currentUser.cargo})`, user.username);
+            this.registrarEventoSeguridad('LOGIN_EXITOSO', `Inicio de sesiÃ³n exitoso desde estaciÃ³n principal (${this.currentUser.cargo})`, user.username);
 
             if (window.ViasaAudio) window.ViasaAudio.playCashChime();
             return { success: true, user: this.currentUser };
         }
 
         /**
-         * Acceso Rápido por Rol
+         * Acceso RÃ¡pido por Rol
          */
         quickLoginByRole(roleId) {
             const usuarios = this.obtenerUsuarios();
@@ -302,15 +302,22 @@
                 const testPin = defaultPins[targetRole] || '1234';
                 return this.login(user.username, testPin);
             }
-            return { success: false, message: `No se encontró usuario activo para el rol "${roleId}".` };
+            return { success: false, message: `No se encontrÃ³ usuario activo para el rol "${roleId}".` };
         }
 
         /**
-         * Cerrar sesión del sistema
+         * Cerrar sesiÃ³n del sistema
          */
         logout() {
+        try {
+            if (window.ViasaGlobalSave && typeof window.ViasaGlobalSave.guardarTodo === 'function') {
+                window.ViasaGlobalSave.guardarTodo({ silent: true, source: 'logout_flush' });
+            } else if (window.ViasaCloudSync && typeof window.ViasaCloudSync.flushPendientes === 'function') {
+                window.ViasaCloudSync.flushPendientes('logout');
+            }
+        } catch (_e) {}
             if (this.currentUser) {
-                this.registrarEventoSeguridad('LOGOUT', `Cierre de sesión voluntario por ${this.currentUser.nombreCompleto}`, this.currentUser.username);
+                this.registrarEventoSeguridad('LOGOUT', `Cierre de sesiÃ³n voluntario por ${this.currentUser.nombreCompleto}`, this.currentUser.username);
             }
             this.currentUser = null;
             this.isLocked = false;
@@ -320,7 +327,7 @@
         }
 
         /**
-         * Obtener nivel numérico de un rol (1..5)
+         * Obtener nivel numÃ©rico de un rol (1..5)
          */
         getNivelJerarquico(rolId) {
             const rol = rolId || (this.currentUser ? this.currentUser.rol : 'alfa');
@@ -333,7 +340,7 @@
         }
 
         /**
-         * Verificar si el usuario autenticado tiene permiso para una vista o acción
+         * Verificar si el usuario autenticado tiene permiso para una vista o acciÃ³n
          */
         hasPermission(permiso) {
             if (!this.currentUser) return false;
@@ -352,7 +359,7 @@
                     .some(p => rolInfo.permisos.includes(p));
             }
 
-            // Carnets y Control de Personal: accesible para RRHH, administración, guardias y roles operativos
+            // Carnets y Control de Personal: accesible para RRHH, administraciÃ³n, guardias y roles operativos
             if (permiso === 'carnets-personal') {
                 return ['carnets-personal', 'rrhh', 'guardias-hub', 'configuracion', 'reportes', 'usuarios']
                     .some(p => rolInfo.permisos.includes(p));
@@ -412,7 +419,7 @@
         }
 
         /**
-         * Obtener catálogo de usuarios desde almacenamiento
+         * Obtener catÃ¡logo de usuarios desde almacenamiento
          */
         obtenerUsuarios() {
             const catalogoDefecto = window.ViasaDatabase?.usuarios || [];
@@ -438,7 +445,7 @@
          */
         crearUsuario(datos) {
             if (!this.canManageUsers()) {
-                return { success: false, message: 'No tiene privilegios jerárquicos para crear usuarios.' };
+                return { success: false, message: 'No tiene privilegios jerÃ¡rquicos para crear usuarios.' };
             }
 
             const { username, nombreCompleto, rol, cargo, departamento, pin, avatar, cedula, telefono, correo, activo } = datos;
@@ -449,7 +456,7 @@
             const cleanUname = String(username).toLowerCase().trim();
             const usuarios = this.obtenerUsuarios();
             if (usuarios.some(u => (u.username || '').toLowerCase().trim() === cleanUname)) {
-                return { success: false, message: `El nombre de usuario "${cleanUname}" ya está en uso.` };
+                return { success: false, message: `El nombre de usuario "${cleanUname}" ya estÃ¡ en uso.` };
             }
 
             // Validar que Omega no cree un Master Senior
@@ -459,7 +466,7 @@
                 return { success: false, message: 'Solo un Master Senior puede designar cuentas de Nivel 1.' };
             }
 
-            // Generar ID único secuencial sin colisión
+            // Generar ID Ãºnico secuencial sin colisiÃ³n
             let maxNum = usuarios.reduce((max, u) => {
                 const m = String(u.id || '').match(/USR-(\d+)/);
                 return m ? Math.max(max, parseInt(m[1], 10)) : max;
@@ -513,7 +520,7 @@
             }
 
             if (!this.canEditTargetUser(user)) {
-                return { success: false, message: 'Su nivel jerárquico no le permite modificar esta cuenta.' };
+                return { success: false, message: 'Su nivel jerÃ¡rquico no le permite modificar esta cuenta.' };
             }
 
             // Validar cambio de username si fue modificado
@@ -521,7 +528,7 @@
                 const nuevoUname = String(datos.username).toLowerCase().trim();
                 if (nuevoUname !== (user.username || '').toLowerCase().trim()) {
                     if (usuarios.some(u => u.id !== id && (u.username || '').toLowerCase().trim() === nuevoUname)) {
-                        return { success: false, message: `El nombre de usuario "${nuevoUname}" ya está asignado a otra cuenta.` };
+                        return { success: false, message: `El nombre de usuario "${nuevoUname}" ya estÃ¡ asignado a otra cuenta.` };
                     }
                     user.username = nuevoUname;
                 }
@@ -546,7 +553,7 @@
             if (datos.avatar) user.avatar = datos.avatar;
             if (datos.activo !== undefined) user.activo = !!datos.activo;
 
-            // Si se suministró una nueva contraseña/PIN en la edición, actualizar su hash SHA-256
+            // Si se suministrÃ³ una nueva contraseÃ±a/PIN en la ediciÃ³n, actualizar su hash SHA-256
             if (datos.pin && String(datos.pin).trim().length >= 4) {
                 const pinLimpio = String(datos.pin).trim();
                 const nuevoSalt = this.generarSalt(user);
@@ -560,7 +567,7 @@
 
             window.ViasaStorage.setItem('usuarios', usuarios);
 
-            // Si el usuario modificado es el actual en sesión, actualizar sesión
+            // Si el usuario modificado es el actual en sesiÃ³n, actualizar sesiÃ³n
             if (this.currentUser && this.currentUser.id === user.id) {
                 this.currentUser.username = user.username;
                 this.currentUser.nombreCompleto = user.nombreCompleto;
@@ -581,7 +588,7 @@
         }
 
         /**
-         * Resetear / Cambiar contraseña o PIN de un usuario
+         * Resetear / Cambiar contraseÃ±a o PIN de un usuario
          */
         cambiarPasswordUsuario(id, nuevoPin) {
             if (!this.canManageUsers()) {
@@ -600,7 +607,7 @@
             }
 
             if (!this.canEditTargetUser(user)) {
-                return { success: false, message: 'Su nivel jerárquico no le autoriza a cambiar la clave de este usuario.' };
+                return { success: false, message: 'Su nivel jerÃ¡rquico no le autoriza a cambiar la clave de este usuario.' };
             }
 
             const salt = user.salt || this.generarSalt(user);
@@ -617,11 +624,11 @@
                 user.username
             );
 
-            return { success: true, message: `Contraseña/PIN de ${user.username} restablecida con éxito.` };
+            return { success: true, message: `ContraseÃ±a/PIN de ${user.username} restablecida con Ã©xito.` };
         }
 
         /**
-         * Alternar estado Activo / Inactivo (Baja lógica)
+         * Alternar estado Activo / Inactivo (Baja lÃ³gica)
          */
         alternarEstadoUsuario(id) {
             if (!this.canManageUsers()) {
@@ -635,11 +642,11 @@
             }
 
             if (this.currentUser && this.currentUser.id === user.id) {
-                return { success: false, message: 'No puede desactivar su propia cuenta en sesión.' };
+                return { success: false, message: 'No puede desactivar su propia cuenta en sesiÃ³n.' };
             }
 
             if (!this.canEditTargetUser(user)) {
-                return { success: false, message: 'No tiene autorización para cambiar el estado de este usuario.' };
+                return { success: false, message: 'No tiene autorizaciÃ³n para cambiar el estado de este usuario.' };
             }
 
             user.activo = !user.activo;
@@ -677,11 +684,11 @@
                 return { success: false, message: 'No tiene privilegios para eliminar a este usuario.' };
             }
 
-            // Evitar eliminar al último Master Senior
+            // Evitar eliminar al Ãºltimo Master Senior
             if (this.getNivelJerarquico(user.rol) === 1) {
                 const masters = usuarios.filter(u => this.getNivelJerarquico(u.rol) === 1);
                 if (masters.length <= 1) {
-                    return { success: false, message: 'Acción rechazada: Debe existir al menos una cuenta de Master Senior activa en el sistema.' };
+                    return { success: false, message: 'AcciÃ³n rechazada: Debe existir al menos una cuenta de Master Senior activa en el sistema.' };
                 }
             }
 
@@ -690,7 +697,7 @@
 
             this.registrarEventoSeguridad(
                 'USUARIO_ELIMINADO',
-                `Eliminación permanente de la cuenta ${user.username} (${user.nombreCompleto})`,
+                `EliminaciÃ³n permanente de la cuenta ${user.username} (${user.nombreCompleto})`,
                 user.username
             );
 
@@ -805,7 +812,7 @@
 
         /**
          * =========================================================================
-         * REGISTRO DE AUDITORÍA CRIPTOGRÁFICA INMUTABLE (SHA-256)
+         * REGISTRO DE AUDITORÃA CRIPTOGRÃFICA INMUTABLE (SHA-256)
          * =========================================================================
          */
         async registrarEventoSeguridad(accion, detalles, usuarioAfectado) {
@@ -837,7 +844,7 @@
 
                 await window.ViasaStorage.guardarRegistro('audit_logs_crypto', logEntry);
             } catch (e) {
-                console.warn('[VIASA Auth Audit] Error registrando auditoría:', e);
+                console.warn('[VIASA Auth Audit] Error registrando auditorÃ­a:', e);
             }
         }
 
@@ -869,7 +876,7 @@
         }
 
         /**
-         * Obtener información del rol
+         * Obtener informaciÃ³n del rol
          */
         getRoleInfo(roleId) {
             const rId = roleId || (this.currentUser ? this.currentUser.rol : 'alfa');
@@ -887,3 +894,4 @@
     window.ViasaAuth = new ViasaAuthService();
 
 })(window);
+
